@@ -80,6 +80,9 @@ export function validateBlocks(blocks = []) {
         errors.push(position + " : adresse d'image invalide.");
       }
     }
+    if (position.includes("/") && ["button", "image", "section"].includes(block.type)) {
+      warnings.push(position + " : ce bloc visuel n'est pas encore généré à l'intérieur d'une structure logique.");
+    }
     if (block.type === "condition" && !parseCondition(block.value)) {
       errors.push(position + " : condition invalide. Utilise une comparaison simple, par exemple score > 0.");
     }
