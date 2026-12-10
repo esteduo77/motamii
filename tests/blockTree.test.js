@@ -1,0 +1,40 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { findBlock, moveBlock } from "../src/engine/blockTree.js";
+
+const tree = () => [
+  { id: "if", type: "condition", then: [{ id: "a", type: "text" }], else: [] },
+  { id: "repeat", type: "repeat", body: [{ id: "b", type: "text" }] },
+  { id: "c", type: "text" },
+];
+
+test("moves a root block into a condition branch", () => {
+  const result = moveBlock(tree(), "c", { parentId: "if", slot: "then" });
+  assert.deepEqual(result[0].then.map((block) => block.id), ["a", "c"]);
+  assert.equal(result.some((block) => block.id === "c"), false);
+});
+
+test("moves a nested block between condition branches", () => {
+  const result = moveBlock(tree(), "a", { parentId: "if", slot: "else" });
+  assert.deepEqual(result[0].then, []);
+  assert.deepEqual(result[0].else.map((block) => block.id), ["a"]);
+});
+
+test("reorders blocks in the same stack", () => {
+  const result = moveBlock(tree(), "c", { index: 0 });
+  assert.deepEqual(result.map((block) => block.id), ["c", "if", "repeat"]);
+});
+
+test("rejects moving a parent into its own descendant", () => {
+  const original = tree();
+  const result = moveBlock(original, "if", { parentId: "repeat", slot: "body" });
+  assert.deepEqual(result, original);
+  assert.equal(result, original);
+});
+
+test("finds blocks at arbitrary nesting depth", () => {
+  const nested = [{ id: "outer", type: "repeat", body: [
+    { id: "inner", type: "condition", then: [{ id: "deep", type: "text" }], else: [] },
+  ] }];
+  assert.equal(findBlock(nested, "deep").id, "deep");
+});
