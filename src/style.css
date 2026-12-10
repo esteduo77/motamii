@@ -8,3 +8,15 @@
 .nested-child{width:100%;padding:6px 8px;border-radius:5px;background:#242736;color:#d4d6e2;font-size:9px;cursor:pointer}
 .nested-slot button{border:1px solid #49445f;border-radius:5px;background:#252239;color:#c5b7ff;padding:5px 8px;font-size:9px;cursor:pointer}
 .nested-slot button:hover{border-color:#9c85ff;background:#302a49}
+
+
+/* Recursive nested block stacks and drag targets */
+.nested-stack{display:flex;flex-direction:column;align-items:stretch;gap:7px;width:100%;min-height:12px}
+.nested-slot{width:100%;min-height:48px}
+.nested-slot .workspace-block{width:100%;max-width:none;margin:0;padding:8px 9px}
+.nested-slot .workspace-block .block-summary{padding-left:24px}
+.nested-slot .block-connector{height:8px;margin-left:12px}
+.nested-slot .nested-slots{margin-left:18px}
+.nested-slot .nested-stack:empty{min-height:18px;border:1px dashed #35394b;border-radius:5px}
+.workspace-block[draggable="true"]{cursor:grab}
+.workspace-block[draggable="true"]:active{cursor:grabbing}
