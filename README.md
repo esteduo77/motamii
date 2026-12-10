@@ -38,7 +38,8 @@ npm run preview
 - Export du premier lot web en trois fichiers : `index.html`, `styles.css` et `main.js`.
 - Format JSON Motamii versionné avec fonctions de sérialisation et de lecture.
 - Validation de base des blocs et avertissements pour les blocs dont le moteur n'est pas encore implémenté.
-- Interpréteur logique initial pour variables, listes, conditions, boucles, attentes, événements et sortie texte (`src/engine/blockRuntime.js`).
+- Zones imbriquées dans les blocs « Si / sinon » et « Répéter », avec ajout de blocs enfants.
+- Exécution depuis le bouton « Exécuter » via l'interpréteur logique pour conditions, répétitions, variables, attentes et sortie texte.
 - Tests automatisés des générateurs et du runtime (`npm test`).
 
 ## Règles du produit
@@ -49,7 +50,7 @@ Les variables cloud et le multijoueur sont des fonctionnalités futures des appl
 
 ## Architecture et feuille de route
 
-1. **Moteur de blocs** : un premier interpréteur asynchrone existe dans `src/engine/blockRuntime.js`. Il exécute des piles imbriquées, variables, listes, conditions, répétitions, attentes et événements, avec des limites d'exécution. L'interface doit encore être adaptée pour construire et lancer ces piles.
+1. **Moteur de blocs** : un interpréteur asynchrone existe dans `src/engine/blockRuntime.js`. L'interface permet de construire des zones imbriquées « Si / sinon » et « Répéter », et le bouton « Exécuter » lance les blocs pris en charge.
 2. **Générateur web** : compléter le runtime JavaScript, les interactions, les pages, les styles et les ressources.
 3. **Données** : variables, listes, stockage local structuré, fichiers et import/export.
 4. **Jeux 2D** : scènes, sprites, costumes, collisions, audio, score et animations.
@@ -60,7 +61,7 @@ Les variables cloud et le multijoueur sont des fonctionnalités futures des appl
 
 ## Limites actuelles
 
-Le moteur web ne génère pour l'instant que les blocs simples explicitement pris en charge. Le runtime logique existe comme module séparé, mais il n'est pas encore relié à l'interface et ne génère pas encore du JavaScript autonome pour toutes les familles de blocs. Les blocs conditionnels, événements génériques, cloud, API et multijoueur ne constituent pas encore un runtime fonctionnel. Les cibles mobile, jeu 2D et automatisation sont des objectifs d'architecture, pas des exports disponibles.
+Le moteur web ne génère pour l'instant que les blocs simples explicitement pris en charge. L'exécution depuis l'interface prend en charge les variables simples, les conditions « Si / sinon » (comparaisons simples), les répétitions, les attentes et l'affichage de texte. Les événements génériques, le cloud, les API et le multijoueur ne constituent pas encore un runtime fonctionnel. Le déplacement des blocs dans les zones imbriquées et l'export JavaScript autonome de ces structures restent à compléter. Les cibles mobile, jeu 2D et automatisation sont des objectifs d'architecture, pas des exports disponibles.
 
 Le dossier `supabase/` contient une première exploration de schéma cloud. Il n'est pas connecté à l'interface et devra être adapté à l'usage sans comptes Motamii avant d'activer les variables cloud. Ne place jamais de clé secrète ou service-role dans le navigateur.
 
