@@ -1,24 +1,48 @@
 /**
- * Motamii block engine — first web-generation milestone.
- * Keeps the project format independent from React so future generators can reuse it.
+ * Motamii block engine — web project generator.
+ * The generator stays independent from React so other editors can reuse it.
  */
 const escapeHtml = (value = "") => String(value).replace(/[&<>"']/g, (char) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
 })[char]);
-
-const safeIdentifier = (value, fallback = "motamiiValue") => {
-  const cleaned = String(value || "").normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9_$]/g, "_");
-  const identifier = /^[a-zA-Z_$]/.test(cleaned) ? cleaned : "_" + cleaned;
-  return identifier && identifier !== "_" ? identifier : fallback;
-};
-const quoteJs = (value) => JSON.stringify(String(value ?? ""));
-// Only include blocks that generate executable behavior. Placeholder comments
-// must remain warnings so exported projects are not presented as fully working.
+const quoteJs = (value) => JSON.stringify(value ?? "");
 const supportedTypes = new Set([
   "heading", "text", "button", "image", "section",
   "variable", "local-save", "local-read", "game-score",
+  "condition", "repeat",
 ]);
+
+function parseCondition(source) {
+  const match = String(source || "").trim().match(/^([a-zA-Z_$][\w$-]*)\s*(==|!=|>=|<=|>|<)\s*(.+)$/);
+  if (!match) return null;
+  const parseOperand = (raw) => {
+    const value = raw.trim();
+    if (/^-?(?:\d+\.?\d*|\.\d+)$/.test(value)) return value;
+    if (value === "true" || value === "false" || value === "null") return value;
+    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+      return quoteJs(value.slice(1, -1));
+    }
+    if (/^[a-zA-Z_$][\w$-]*$/.test(value)) return "motamiiVars[" + quoteJs(value) + "]";
+    return null;
+  };
+  const right = parseOperand(match[3]);
+  if (right === null) return null;
+  const operator = match[2] === "==" ? "===" : match[2] === "!=" ? "!==" : match[2];
+  return "motamiiVars[" + quoteJs(match[1]) + "] " + operator + " " + right;
+}
+
+function walkBlocks(blocks, visit, path = "Bloc") {
+  blocks.forEach((block, index) => {
+    const position = path + " " + (index + 1);
+    visit(block, position);
+    if (block && block.type === "condition") {
+      walkBlocks(Array.isArray(block.then) ? block.then : [], visit, position + " / ALORS");
+      walkBlocks(Array.isArray(block.else) ? block.else : [], visit, position + " / SINON");
+    } else if (block && block.type === "repeat") {
+      walkBlocks(Array.isArray(block.body) ? block.body : [], visit, position + " / FAIRE");
+    }
+  });
+}
 
 export function validateBlocks(blocks = []) {
   const errors = [];
@@ -27,15 +51,15 @@ export function validateBlocks(blocks = []) {
   if (!Array.isArray(blocks)) {
     return { valid: false, errors: ["La liste des blocs doit être un tableau."], warnings };
   }
-  blocks.forEach((block, index) => {
-    const position = "Bloc " + (index + 1);
-    if (!block || typeof block !== "object") {
+  walkBlocks(blocks, (block, position) => {
+    if (!block || typeof block !== "object" || Array.isArray(block)) {
       errors.push(position + " : bloc invalide.");
       return;
     }
     if (!block.type) errors.push(position + " : type manquant.");
     if (block.type === "variable") {
-      const variableName = safeIdentifier(block.value);
+      const variableName = String(block.value || "").trim();
+      if (!variableName) errors.push(position + " : nom de variable manquant.");
       if (declaredVariables.has(variableName)) errors.push(position + " : la variable " + variableName + " est déclarée plusieurs fois.");
       declaredVariables.add(variableName);
     }
@@ -56,11 +80,75 @@ export function validateBlocks(blocks = []) {
         errors.push(position + " : adresse d'image invalide.");
       }
     }
+    if (block.type === "condition" && !parseCondition(block.value)) {
+      errors.push(position + " : condition invalide. Utilise une comparaison simple, par exemple score > 0.");
+    }
+    if (block.type === "repeat" && (!Number.isFinite(Number(block.value)) || Number(block.value) < 0)) {
+      errors.push(position + " : le nombre de répétitions doit être positif ou nul.");
+    }
   });
   return { valid: errors.length === 0, errors, warnings };
 }
 
-/** Generate the first supported web output as three downloadable text files. */
+function initialValue(block) {
+  const value = block.initial ?? "";
+  if (value !== "" && Number.isFinite(Number(value))) return String(Number(value));
+  return quoteJs(value);
+}
+
+function compileStatements(blocks, path = "root") {
+  const statements = [];
+  blocks.forEach((block, index) => {
+    const id = path + "_" + index;
+    switch (block.type) {
+      case "variable":
+        statements.push("motamiiVars[" + quoteJs(String(block.value || "")) + "] = " + initialValue(block) + ";");
+        break;
+      case "condition":
+        statements.push("if (" + parseCondition(block.value) + ") {");
+        statements.push(compileStatements(block.then || [], id + "_then"));
+        if ((block.else || []).length) {
+          statements.push("} else {");
+          statements.push(compileStatements(block.else || [], id + "_else"));
+        }
+        statements.push("}");
+        break;
+      case "repeat": {
+        const count = Math.min(10000, Math.max(0, Math.floor(Number(block.value) || 0)));
+        const loopName = "motamiiLoop_" + id.replace(/[^a-zA-Z0-9_$]/g, "_");
+        statements.push("for (let " + loopName + " = 0; " + loopName + " < " + count + "; " + loopName + " += 1) {");
+        statements.push(compileStatements(block.body || [], id + "_body"));
+        statements.push("}");
+        break;
+      }
+      case "wait": {
+        const milliseconds = Math.min(30000, Math.max(0, Number(block.value) || 0) * 1000);
+        statements.push("await new Promise((resolve) => setTimeout(resolve, " + milliseconds + "));");
+        break;
+      }
+      case "local-save":
+        statements.push("localStorage.setItem(" + quoteJs(block.value) + ", " + quoteJs(block.initial || "") + ");");
+        break;
+      case "local-read":
+        statements.push("motamiiVars[" + quoteJs("stored_" + id) + "] = localStorage.getItem(" + quoteJs(block.value) + ");");
+        break;
+      case "game-score":
+        statements.push("window.motamiiScore = " + (Number(block.value) || 0) + ";");
+        break;
+      case "text":
+      case "heading": {
+        const tag = block.type === "heading" ? "h2" : "p";
+        statements.push("{ const node = document.createElement(" + quoteJs(tag) + "); node.textContent = " + quoteJs(block.value) + "; document.getElementById('motamii-runtime-output')?.append(node); }");
+        break;
+      }
+      default:
+        break;
+    }
+  });
+  return statements.filter(Boolean).join("\n");
+}
+
+/** Generate HTML, CSS and JavaScript files for a supported web project. */
 export function generateWebProject({ name = "Mon projet Motamii", blocks = [] } = {}) {
   const validation = validateBlocks(blocks);
   if (!validation.valid) {
@@ -69,7 +157,6 @@ export function generateWebProject({ name = "Mon projet Motamii", blocks = [] } 
     throw error;
   }
 
-  const title = escapeHtml(name);
   const elements = [];
   const scripts = [];
   const styles = [
@@ -99,48 +186,24 @@ export function generateWebProject({ name = "Mon projet Motamii", blocks = [] } 
       case "section":
         elements.push('<section class="motamii-section" id="' + id + '"><h2>' + escapeHtml(value) + "</h2></section>");
         break;
-      case "variable":
-        scripts.push("let " + safeIdentifier(value) + " = " +
-          (block.initial !== undefined && block.initial !== "" && Number.isFinite(Number(block.initial))
-            ? String(Number(block.initial)) : quoteJs(block.initial || "")) + ";");
+      default:
         break;
-      case "local-save":
-        scripts.push("localStorage.setItem(" + quoteJs(value) + ", " + quoteJs(block.initial || "") + ");");
-        break;
-      case "local-read":
-        scripts.push("const motamiiStored_" + (index + 1) + " = localStorage.getItem(" + quoteJs(value) + ");");
-        break;
-      case "navigate":
-        scripts.push("// Navigation à déclencher depuis un événement utilisateur : window.location.assign(" + quoteJs(value) + ");");
-        break;
-      case "wait":
-        scripts.push("// Bloc attendre : " + Math.max(0, Number(value) || 0) + " seconde(s).");
-        break;
-      case "click":
-        scripts.push("// Événement au clic : cible " + quoteJs(value) + ". À associer à un bouton dans l'éditeur.");
-        break;
-      case "load":
-        scripts.push("// Message au chargement : " + quoteJs(value));
-        break;
-      case "condition":
-        scripts.push("// Condition à configurer dans l'éditeur : " + quoteJs(value));
-        break;
-      case "game-score":
-        scripts.push("window.motamiiScore = " + (Number(value) || 0) + ";");
-        break;
-      default: break;
     }
   });
 
+  const logic = compileStatements(blocks);
   const html = '<!doctype html>\n<html lang="fr">\n<head>\n' +
     '  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n' +
     '  <meta name="description" content="Projet créé avec Motamii Studio">\n' +
-    "  <title>" + title + "</title>\n  <link rel=\"stylesheet\" href=\"./styles.css\">\n</head>\n<body>\n" +
+    "  <title>" + escapeHtml(name) + "</title>\n  <link rel=\"stylesheet\" href=\"./styles.css\">\n</head>\n<body>\n" +
     elements.map((element) => "  " + element).join("\n") +
-    '\n  <script type="module" src="./main.js"></script>\n</body>\n</html>\n';
-  const javascript = '// Généré par Motamii Studio. Les fonctions non prises en charge sont signalées dans l’éditeur.\n' +
-    'document.addEventListener("DOMContentLoaded", () => {\n' +
-    scripts.map((line) => "  " + line).join("\n") + "\n});\n";
+    '\n  <div id="motamii-runtime-output" aria-live="polite"></div>\n  <script type="module" src="./main.js"></script>\n</body>\n</html>\n';
+  const javascript = '// Généré par Motamii Studio. Les structures logiques imbriquées sont exécutées dans ce fichier.\n' +
+    'const motamiiVars = Object.create(null);\n' +
+    'document.addEventListener("DOMContentLoaded", async () => {\n' +
+    (scripts.length ? scripts.map((line) => "  " + line).join("\n") + "\n" : "") +
+    (logic ? logic.split("\n").map((line) => "  " + line).join("\n") + "\n" : "") +
+    '});\n';
 
   return {
     validation,
