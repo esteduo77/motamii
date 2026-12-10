@@ -13,10 +13,11 @@ const safeIdentifier = (value, fallback = "motamiiValue") => {
   return identifier && identifier !== "_" ? identifier : fallback;
 };
 const quoteJs = (value) => JSON.stringify(String(value ?? ""));
+// Only include blocks that generate executable behavior. Placeholder comments
+// must remain warnings so exported projects are not presented as fully working.
 const supportedTypes = new Set([
-  "heading", "text", "button", "image", "section", "click", "load",
-  "variable", "condition", "wait", "local-save", "local-read",
-  "navigate", "game-score",
+  "heading", "text", "button", "image", "section",
+  "variable", "local-save", "local-read", "game-score",
 ]);
 
 export function validateBlocks(blocks = []) {
