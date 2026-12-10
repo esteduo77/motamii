@@ -9,6 +9,7 @@ import {
 import "./style.css";
 import { generateWebProject } from "./engine/blockEngine.js";
 import { runBlocks } from "./engine/blockRuntime.js";
+import { findBlock as findBlockInTree, moveBlock } from "./engine/blockTree.js";
 
 const catalog = [
   { group: "Structure", color: "purple", items: [
@@ -85,15 +86,7 @@ function App() {
   const [runMessage, setRunMessage] = useState("");
   const [projectType, setProjectType] = useState("site");
   const dragId = useRef(null);
-  const findBlock = (items, id) => {
-    for (const block of items) {
-      if (block.id === id) return block;
-      const nested = findBlock([...(block.then || []), ...(block.else || []), ...(block.body || [])], id);
-      if (nested) return nested;
-    }
-    return null;
-  };
-  const current = findBlock(blocks, selected);
+  const current = findBlockInTree(blocks, selected);
 
   const notify = (message) => {
     setToast(message);
@@ -128,20 +121,48 @@ function App() {
     if (selected === id) setSelected(null);
   };
 
-  const onDrop = (event, targetId) => {
+  const onDrop = (event, target = {}) => {
     event.preventDefault();
+    event.stopPropagation();
     const source = dragId.current;
-    if (!source || source === targetId) return;
-    setBlocks((old) => {
-      const copy = [...old];
-      const from = copy.findIndex((b) => b.id === source);
-      const to = copy.findIndex((b) => b.id === targetId);
-      if (from < 0 || to < 0) return old;
-      const [moved] = copy.splice(from, 1);
-      copy.splice(to, 0, moved);
-      return copy;
-    });
+    if (source == null) return;
+    if (typeof source === "string" && source.startsWith("new:")) {
+      addBlock(source.slice(4), target.parentId ?? null, target.slot ?? "then");
+    } else {
+      setBlocks((old) => moveBlock(old, source, target));
+      setSelected(source);
+    }
     dragId.current = null;
+  };
+
+  const renderBlock = (block, index, parentId = null, slot = null) => {
+    const meta = catalog.flatMap((category) => category.items).find((item) => item[0] === block.type);
+    const Icon = meta?.[3] || Blocks;
+    const color = catalog.find((category) => category.items.some((item) => item[0] === block.type))?.color || "purple";
+    const slots = block.type === "condition"
+      ? [{ key: "then", label: "ALORS", items: block.then || [] }, { key: "else", label: "SINON", items: block.else || [] }]
+      : block.type === "repeat" ? [{ key: "body", label: "FAIRE", items: block.body || [] }] : [];
+
+    return <React.Fragment key={block.id}>
+      <div className="block-connector"/>
+      <article draggable
+        onDragStart={(event) => { event.stopPropagation(); dragId.current = block.id; event.dataTransfer?.setData("text/plain", String(block.id)); }}
+        onDragEnd={() => { dragId.current = null; }}
+        onDragOver={(event) => event.preventDefault()}
+        onDrop={(event) => onDrop(event, { parentId, slot, index })}
+        onClick={() => setSelected(block.id)}
+        className={`workspace-block ${selected === block.id ? "selected" : ""} ${color}`}>
+        <div className="block-topline"><span className="drag-grip">⠿</span><span className="block-type-icon"><Icon size={15}/></span><b>{block.label}</b><span className="block-index">#{index + 1}</span><button className="delete-block" onClick={(event) => { event.stopPropagation(); removeBlock(block.id); }} title="Supprimer"><X size={14}/></button></div>
+        <div className="block-summary">{block.value || "Configurer ce bloc"}{block.action ? <span className="block-action"> → {block.action}</span> : null}</div>
+        {slots.length > 0 && <div className="nested-slots">{slots.map((nested) =>
+          <div className="nested-slot" key={nested.key} onDragOver={(event) => event.preventDefault()} onDrop={(event) => onDrop(event, { parentId: block.id, slot: nested.key })}>
+            <b>{nested.label}</b>
+            <div className="nested-stack">{nested.items.map((child, childIndex) => renderBlock(child, childIndex, block.id, nested.key))}</div>
+            <button onClick={(event) => { event.stopPropagation(); addBlock("text", block.id, nested.key); }}>+ Ajouter un bloc</button>
+          </div>
+        )}</div>}
+      </article>
+    </React.Fragment>;
   };
 
   const previewHtml = useMemo(() => {
@@ -237,15 +258,10 @@ function App() {
 
         <section className="editor-area">
           <div className="editor-toolbar"><div className="editor-title"><span className="live-dot"/><b>Espace de travail</b><span className="muted-count">{blocks.length} blocs racine</span></div><div className="editor-controls"><button className="mini-control" onClick={() => setBlocks([])}><Trash2 size={14}/> Vider</button><button className="mini-control" onClick={() => addBlock("heading")}><Plus size={14}/> Ajouter</button></div></div>
-          <div className="block-canvas" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const source = dragId.current; if (source?.startsWith("new:")) addBlock(source.slice(4)); }}>
+          <div className="block-canvas" onDragOver={(event) => event.preventDefault()} onDrop={(event) => onDrop(event, { index: blocks.length })}>
             <div className="canvas-grid"/>
             {blocks.length === 0 ? <div className="empty-workspace"><span className="empty-icon"><Blocks size={28}/></span><h3>Ton espace de création est vide</h3><p>Choisis un bloc dans la bibliothèque à gauche pour commencer.</p><button onClick={() => addBlock("heading")}><Plus size={16}/> Ajouter un titre</button></div> :
-              <div className="stack">{blocks.map((block, index) => {
-                const meta = catalog.flatMap(c => c.items).find(i => i[0] === block.type);
-                const Icon = meta?.[3] || Blocks;
-                const color = catalog.find(c => c.items.some(i => i[0] === block.type))?.color || "purple";
-                return <React.Fragment key={block.id}><div className="block-connector"/><article draggable onDragStart={() => { dragId.current = block.id; }} onDragOver={(e) => e.preventDefault()} onDrop={(e) => onDrop(e, block.id)} onClick={() => setSelected(block.id)} className={`workspace-block ${selected === block.id ? "selected" : ""} ${color}`}><div className="block-topline"><span className="drag-grip">⠿</span><span className="block-type-icon"><Icon size={15}/></span><b>{block.label}</b><span className="block-index">#{index + 1}</span><button className="delete-block" onClick={(e) => { e.stopPropagation(); removeBlock(block.id); }} title="Supprimer"><X size={14}/></button></div><div className="block-summary">{block.value || "Configurer ce bloc"}{block.action ? <span className="block-action"> → {block.action}</span> : null}</div>{(block.type === "condition" || block.type === "repeat") && <div className="nested-slots">{(block.type === "condition" ? [{ key: "then", label: "ALORS", items: block.then || [] }, { key: "else", label: "SINON", items: block.else || [] }] : [{ key: "body", label: "FAIRE", items: block.body || [] }]).map((slot) => <div className="nested-slot" key={slot.key}><b>{slot.label}</b>{slot.items.map((child) => <div className="nested-child" key={child.id} onClick={(e) => { e.stopPropagation(); setSelected(child.id); }}>{child.label} : {child.value || "…"}</div>)}<button onClick={(e) => { e.stopPropagation(); addBlock("text", block.id, slot.key); }}>+ Ajouter un bloc</button></div>)}</div>}</article></React.Fragment>;
-              })}<div className="block-connector end-connector"/><button className="add-here" onClick={() => addBlock("text")}><Plus size={15}/> Ajouter un bloc ici</button></div>}
+              <div className="stack">{blocks.map((block, index) => renderBlock(block, index))}<div className="block-connector end-connector"/><button className="add-here" onClick={() => addBlock("text")}><Plus size={15}/> Ajouter un bloc ici</button></div>}
           </div>
           <div className="canvas-footer"><span>Exporte les fichiers pour récupérer ton code</span><span>Glisse les blocs pour les réorganiser</span></div>
         </section>
