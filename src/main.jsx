@@ -85,7 +85,15 @@ function App() {
   const [runMessage, setRunMessage] = useState("");
   const [projectType, setProjectType] = useState("site");
   const dragId = useRef(null);
-  const current = blocks.find((b) => b.id === selected);
+  const findBlock = (items, id) => {
+    for (const block of items) {
+      if (block.id === id) return block;
+      const nested = findBlock([...(block.then || []), ...(block.else || []), ...(block.body || [])], id);
+      if (nested) return nested;
+    }
+    return null;
+  };
+  const current = findBlock(blocks, selected);
 
   const notify = (message) => {
     setToast(message);
