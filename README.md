@@ -2,6 +2,10 @@
 
 Motamii Studio est un éditeur visuel en blocs destiné à une équipe, pour produire des fichiers de code sans devoir tout écrire à la main.
 
+## Exécution dans l'éditeur
+
+`src/engine/editorRuntime.js` convertit les blocs visuels en instructions du runtime commun. Les conditions, répétitions, variables, attentes et sorties texte sont exécutées dans l'ordre, y compris à plusieurs niveaux d'imbrication. Les blocs non pris en charge sont listés dans les avertissements d'exécution. Des tests dédiés couvrent la conversion, les conditions, les limites et les extensions indisponibles.
+
 ## Formats ciblés
 
 - HTML, CSS et JavaScript
