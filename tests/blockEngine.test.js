@@ -34,7 +34,7 @@ test("generates separate HTML, CSS and JavaScript files", () => {
   assert.match(result.files["index.html"], /&lt;script&gt;/);
   assert.match(result.files["index.html"], /styles\.css/);
   assert.match(result.files["main.js"], /addEventListener/);
-  assert.match(result.files["main.js"], /score_total/);
+  assert.match(result.files["main.js"], /motamiiVars\["score total"\]/);
   assert.match(result.files["styles.css"], /motamii-button/);
 });
 
