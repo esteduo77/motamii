@@ -182,10 +182,10 @@ function App() {
 
   const runProject = async () => {
     const parseCondition = (value) => {
-      const match = String(value || "").trim().match(/^([\\w-]+)\\s*(==|!=|>=|<=|>|<)\\s*(.+)$/);
+      const match = String(value || "").trim().match(/^([\w-]+)\s*(==|!=|>=|<=|>|<)\s*(.+)$/);
       if (!match) return { left: Boolean(value), operator: "==", right: true };
       const rightText = match[3].trim();
-      const right = /^-?\\d+(\\.\\d+)?$/.test(rightText) ? Number(rightText) : rightText.replace(/^["']|["']$/g, "");
+      const right = /^-?\d+(\.\d+)?$/.test(rightText) ? Number(rightText) : rightText.replace(/^["']|["']$/g, "");
       return { left: { kind: "variable", name: match[1] }, operator: match[2], right };
     };
     const convert = (items) => items.map((b) => {
