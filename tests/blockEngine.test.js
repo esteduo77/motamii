@@ -113,3 +113,14 @@ test("exports wait blocks as asynchronous delays without warnings", () => {
   assert.equal(result.validation.warnings.length, 0);
   assert.match(result.files["main.js"], /setTimeout\(resolve, 1000\)/);
 });
+
+test("warns when visual controls are nested where the generator cannot render them", () => {
+  const result = validateBlocks([{
+    type: "condition",
+    value: "score > 0",
+    then: [{ type: "button", value: "Continuer" }],
+  }]);
+  assert.equal(result.valid, true);
+  assert.equal(result.warnings.length, 1);
+  assert.match(result.warnings[0], /bloc visuel/);
+});
