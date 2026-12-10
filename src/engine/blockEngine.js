@@ -22,6 +22,7 @@ const supportedTypes = new Set([
 export function validateBlocks(blocks = []) {
   const errors = [];
   const warnings = [];
+  const declaredVariables = new Set();
   if (!Array.isArray(blocks)) {
     return { valid: false, errors: ["La liste des blocs doit être un tableau."], warnings };
   }
@@ -32,6 +33,11 @@ export function validateBlocks(blocks = []) {
       return;
     }
     if (!block.type) errors.push(position + " : type manquant.");
+    if (block.type === "variable") {
+      const variableName = safeIdentifier(block.value);
+      if (declaredVariables.has(variableName)) errors.push(position + " : la variable " + variableName + " est déclarée plusieurs fois.");
+      declaredVariables.add(variableName);
+    }
     if (block.type && !supportedTypes.has(block.type)) {
       warnings.push(position + " (" + (block.label || block.type) + ") : cette fonction nécessite encore son moteur dédié.");
     }
@@ -101,8 +107,7 @@ export function generateWebProject({ name = "Mon projet Motamii", blocks = [] } 
         scripts.push("localStorage.setItem(" + quoteJs(value) + ", " + quoteJs(block.initial || "") + ");");
         break;
       case "local-read":
-        scripts.push("const " + safeIdentifier(value, "storedValue" + (index + 1)) +
-          " = localStorage.getItem(" + quoteJs(value) + ");");
+        scripts.push("const motamiiStored_" + (index + 1) + " = localStorage.getItem(" + quoteJs(value) + ");");
         break;
       case "navigate":
         scripts.push("// Navigation à déclencher depuis un événement utilisateur : window.location.assign(" + quoteJs(value) + ");");
@@ -120,7 +125,7 @@ export function generateWebProject({ name = "Mon projet Motamii", blocks = [] } 
         scripts.push("// Condition à configurer dans l'éditeur : " + quoteJs(value));
         break;
       case "game-score":
-        scripts.push("let score = " + (Number(value) || 0) + ";");
+        scripts.push("window.motamiiScore = " + (Number(value) || 0) + ";");
         break;
       default: break;
     }
