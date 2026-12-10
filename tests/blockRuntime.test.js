@@ -54,3 +54,35 @@ test("enforces execution limits", async () => {
 test("does not execute unknown block types", async () => {
   await assert.rejects(runBlocks([{ type: "run-javascript", value: "alert(1)" }]), /non pris en charge/);
 });
+
+
+test("runs conditions nested inside repeat blocks", async () => {
+  const result = await runBlocks([
+    { type: "set-variable", name: "count", value: 0 },
+    {
+      type: "repeat",
+      count: 4,
+      body: [{
+        type: "if",
+        condition: {
+          left: { kind: "variable", name: "count" },
+          operator: "<",
+          right: 2,
+        },
+        then: [{ type: "change-variable", name: "count", value: 1 }],
+        else: [{ type: "log", value: "limite atteinte" }],
+      }],
+    },
+  ]);
+  assert.equal(result.variables.count, 2);
+  assert.deepEqual(result.output, ["limite atteinte", "limite atteinte"]);
+});
+
+test("rejects a wait longer than the configured maximum", async () => {
+  await assert.rejects(
+    runBlocks([{ type: "wait", milliseconds: 500 }], {
+      limits: { maxWaitMs: 100 },
+    }),
+    /Durée d'attente trop longue/,
+  );
+});
