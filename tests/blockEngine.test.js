@@ -109,3 +109,9 @@ test("rejects malformed nested conditions rather than exporting a placeholder", 
   assert.equal(result.valid, false);
   assert.match(result.errors[0], /condition invalide/);
 });
+
+test("exports wait blocks as asynchronous delays without warnings", () => {
+  const result = generateWebProject({ blocks: [{ type: "wait", value: "1" }] });
+  assert.equal(result.validation.warnings.length, 0);
+  assert.match(result.files["main.js"], /setTimeout\(resolve, 1000\)/);
+});
