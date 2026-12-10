@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import "./style.css";
 import { generateWebProject } from "./engine/blockEngine.js";
-import { runBlocks } from "./engine/blockRuntime.js";
+import { runEditorProject } from "./engine/editorRuntime.js";
 import { findBlock as findBlockInTree, moveBlock } from "./engine/blockTree.js";
 
 const catalog = [
@@ -202,26 +202,11 @@ function App() {
   };
 
   const runProject = async () => {
-    const parseCondition = (value) => {
-      const match = String(value || "").trim().match(/^([\w-]+)\s*(==|!=|>=|<=|>|<)\s*(.+)$/);
-      if (!match) return { left: Boolean(value), operator: "==", right: true };
-      const rightText = match[3].trim();
-      const right = /^-?\d+(\.\d+)?$/.test(rightText) ? Number(rightText) : rightText.replace(/^["']|["']$/g, "");
-      return { left: { kind: "variable", name: match[1] }, operator: match[2], right };
-    };
-    const convert = (items) => items.map((b) => {
-      if (b.type === "condition") return { type: "if", condition: parseCondition(b.value), then: convert(b.then || []), else: convert(b.else || []) };
-      if (b.type === "repeat") return { type: "repeat", count: Number(b.value) || 0, body: convert(b.body || []) };
-      if (b.type === "variable") return { type: "set-variable", name: b.value || "variable", value: Number.isNaN(Number(b.initial)) ? b.initial : Number(b.initial) };
-      if (b.type === "wait") return { type: "wait", milliseconds: Math.max(0, Number(b.value) || 0) * 1000 };
-      if (b.type === "text" || b.type === "heading") return { type: "log", value: b.value };
-      return null;
-    }).filter(Boolean);
     try {
-      const result = await runBlocks(convert(blocks));
+      const result = await runEditorProject(blocks);
       const details = result.output.length ? " Sortie : " + result.output.join(" · ") : "";
-      const pending = blocks.some((b) => ["cloud-variable", "cloud-save", "multiplayer", "api"].includes(b.type));
-      setRunMessage("Exécution terminée : " + result.steps + " instructions." + details + (pending ? " Les extensions cloud/API restent à connecter." : ""));
+      const warnings = result.warnings.length ? " Non exécutés : " + result.warnings.join(" ; ") : "";
+      setRunMessage("Exécution terminée : " + result.steps + " instructions." + details + warnings);
     } catch (error) {
       setRunMessage("Erreur d’exécution : " + error.message);
     }
