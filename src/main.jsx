@@ -7,6 +7,7 @@ import {
   X, Zap
 } from "lucide-react";
 import "./style.css";
+import { generateWebProject } from "./engine/blockEngine.js";
 
 const catalog = [
   { group: "Structure", color: "purple", items: [
@@ -150,10 +151,27 @@ function App() {
   }, [blocks]);
 
   const exportHtml = () => {
-    const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${projectName}</title><style>body{font-family:Inter,Arial,sans-serif;max-width:900px;margin:60px auto;padding:24px;color:#182033}h1{font-size:42px}p{line-height:1.7;color:#586174}button{background:#7557f6;color:white;border:0;border-radius:10px;padding:13px 22px;font-size:15px;cursor:pointer}img{max-width:100%;border-radius:14px}section{padding:24px;background:#f2efff;border-radius:14px}</style></head><body>${previewHtml}</body></html>`;
-    const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
-    const a = document.createElement("a"); a.href = url; a.download = "motamii-site.html"; a.click(); URL.revokeObjectURL(url);
-    notify("Fichier HTML exporté");
+    try {
+      const result = generateWebProject({ name: projectName, blocks });
+      Object.entries(result.files).forEach(([filename, content], index) => {
+        window.setTimeout(() => {
+          const url = URL.createObjectURL(new Blob([content], {
+            type: filename.endsWith(".html") ? "text/html" : filename.endsWith(".css") ? "text/css" : "text/javascript",
+          }));
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = filename;
+          a.click();
+          window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }, index * 250);
+      });
+      notify("Les 3 fichiers du site ont été générés.");
+      if (result.validation.warnings.length) {
+        setRunMessage(result.validation.warnings.join(" "));
+      }
+    } catch (error) {
+      notify(error.validation?.errors?.join(" ") || "Impossible de générer le projet.");
+    }
   };
 
   const runProject = () => {
