@@ -142,7 +142,7 @@ function App() {
     return blocks.map((b) => {
       if (b.type === "heading") return `<h1>${esc(b.value)}</h1>`;
       if (b.type === "text") return `<p>${esc(b.value)}</p>`;
-      if (b.type === "button") return `<button onclick="alert('${esc(b.action || "Bonjour !").replace(/'/g, "\\'")}')">${esc(b.value)}</button>`;
+      if (b.type === "button") return '<button onclick="alert(' + esc(JSON.stringify(String(b.action || "Bonjour !"))) + ')">' + esc(b.value) + '</button>';
       if (b.type === "image") return `<img src="${esc(b.value)}" alt="${esc(b.alt)}" />`;
       if (b.type === "section") return `<section><h2>${esc(b.value)}</h2></section>`;
       return "";
