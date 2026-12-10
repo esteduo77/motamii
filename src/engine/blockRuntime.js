@@ -1,0 +1,166 @@
+/**
+ * Motamii runtime — deterministic interpreter for nested logic blocks.
+ * No eval(), Function(), or arbitrary source execution is used.
+ */
+
+const DEFAULT_LIMITS = {
+  maxSteps: 10000,
+  maxLoopIterations: 1000,
+  maxWaitMs: 30000,
+};
+
+const cloneValue = (value) => {
+  if (Array.isArray(value)) return value.map(cloneValue);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, cloneValue(item)]));
+  }
+  return value;
+};
+
+const getValue = (input, context) => {
+  if (input && typeof input === "object" && input.kind === "variable") {
+    return context.variables[input.name];
+  }
+  if (input && typeof input === "object" && input.kind === "list") {
+    return context.lists[input.name];
+  }
+  return input;
+};
+
+const compare = (left, operator, right) => {
+  switch (operator) {
+    case "==": return left === right;
+    case "!=": return left !== right;
+    case ">": return Number(left) > Number(right);
+    case ">=": return Number(left) >= Number(right);
+    case "<": return Number(left) < Number(right);
+    case "<=": return Number(left) <= Number(right);
+    case "contains": return Array.isArray(left) || typeof left === "string"
+      ? left.includes(right) : false;
+    case "and": return Boolean(left) && Boolean(right);
+    case "or": return Boolean(left) || Boolean(right);
+    default: throw new Error("Opérateur inconnu : " + operator);
+  }
+};
+
+const evaluate = (expression, context) => {
+  if (!expression || typeof expression !== "object" || !expression.operator) {
+    return Boolean(getValue(expression, context));
+  }
+  return compare(
+    getValue(expression.left, context),
+    expression.operator,
+    getValue(expression.right, context),
+  );
+};
+
+const sleep = (ms, signal) => new Promise((resolve, reject) => {
+  if (signal?.aborted) return reject(new Error("Exécution interrompue."));
+  const timer = setTimeout(resolve, ms);
+  signal?.addEventListener("abort", () => {
+    clearTimeout(timer);
+    reject(new Error("Exécution interrompue."));
+  }, { once: true });
+});
+
+export async function runBlocks(blocks, options = {}) {
+  const limits = { ...DEFAULT_LIMITS, ...options.limits };
+  const context = {
+    variables: cloneValue(options.variables || {}),
+    lists: cloneValue(options.lists || {}),
+    events: [],
+    output: [],
+    steps: 0,
+    stopped: false,
+  };
+
+  const checkExecution = () => {
+    if (options.signal?.aborted) throw new Error("Exécution interrompue.");
+    context.steps += 1;
+    if (context.steps > limits.maxSteps) throw new Error("Limite d'instructions atteinte.");
+  };
+
+  const execute = async (stack = []) => {
+    if (!Array.isArray(stack)) throw new Error("Un groupe de blocs doit être une liste.");
+    for (const block of stack) {
+      checkExecution();
+      if (!block || typeof block !== "object") throw new Error("Bloc invalide.");
+
+      switch (block.type) {
+        case "set-variable":
+          context.variables[block.name] = cloneValue(getValue(block.value, context));
+          break;
+        case "change-variable":
+          context.variables[block.name] = (Number(context.variables[block.name]) || 0)
+            + (Number(getValue(block.value, context)) || 0);
+          break;
+        case "list-create":
+          context.lists[block.name] = [];
+          break;
+        case "list-add":
+          if (!Array.isArray(context.lists[block.name])) context.lists[block.name] = [];
+          context.lists[block.name].push(cloneValue(getValue(block.value, context)));
+          break;
+        case "list-remove":
+          if (Array.isArray(context.lists[block.name])) {
+            const index = Number(block.index);
+            if (Number.isInteger(index) && index >= 0) context.lists[block.name].splice(index, 1);
+          }
+          break;
+        case "if":
+          await execute(evaluate(block.condition, context) ? block.then : block.else || []);
+          break;
+        case "repeat": {
+          const count = Math.max(0, Math.floor(Number(getValue(block.count, context)) || 0));
+          if (count > limits.maxLoopIterations) throw new Error("Limite de répétitions atteinte.");
+          for (let i = 0; i < count; i += 1) {
+            checkExecution();
+            await execute(block.body || []);
+          }
+          break;
+        }
+        case "while": {
+          let iterations = 0;
+          while (evaluate(block.condition, context)) {
+            checkExecution();
+            iterations += 1;
+            if (iterations > limits.maxLoopIterations) throw new Error("Limite de répétitions atteinte.");
+            await execute(block.body || []);
+          }
+          break;
+        }
+        case "wait": {
+          const ms = Math.max(0, Number(getValue(block.milliseconds, context)) || 0);
+          if (ms > limits.maxWaitMs) throw new Error("Durée d'attente trop longue.");
+          await sleep(ms, options.signal);
+          break;
+        }
+        case "emit":
+          context.events.push({
+            name: String(block.name || "message"),
+            value: cloneValue(getValue(block.value, context)),
+          });
+          break;
+        case "log":
+          context.output.push(String(getValue(block.value, context) ?? ""));
+          break;
+        case "stop":
+          context.stopped = true;
+          return;
+        default:
+          throw new Error("Type de bloc non pris en charge par le moteur : " + block.type);
+      }
+      if (context.stopped) return;
+    }
+  };
+
+  await execute(blocks);
+  return {
+    variables: context.variables,
+    lists: context.lists,
+    events: context.events,
+    output: context.output,
+    steps: context.steps,
+    stopped: context.stopped,
+  };
+}
