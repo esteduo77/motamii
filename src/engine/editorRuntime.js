@@ -1,0 +1,86 @@
+import { runBlocks } from "./blockRuntime.js";
+
+function parseOperand(source) {
+  const value = String(source ?? "").trim();
+  if (!value) throw new Error("Valeur manquante dans la condition.");
+  if (/^-?(?:\d+\.?\d*|\.\d+)$/.test(value)) return Number(value);
+  if (value === "true") return true;
+  if (value === "false") return false;
+  if (value === "null") return null;
+  if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+    return value.slice(1, -1);
+  }
+  if (/^[\p{L}_$][\p{L}\p{N}_$-]*$/u.test(value)) {
+    return { kind: "variable", name: value };
+  }
+  throw new Error("Valeur de condition invalide : " + value);
+}
+
+export function parseEditorCondition(source) {
+  const match = String(source || "").trim().match(/^(.+?)\s*(==|!=|>=|<=|>|<)\s*(.+)$/);
+  if (!match) throw new Error("Condition invalide. Exemple : score > 0.");
+  const leftName = match[1].trim().replace(/^["']|["']$/g, "");
+  if (!leftName) throw new Error("Variable manquante dans la condition.");
+  return {
+    left: { kind: "variable", name: leftName },
+    operator: match[2],
+    right: parseOperand(match[3]),
+  };
+}
+
+function parseInitialValue(value) {
+  if (value === undefined || value === null || value === "") return "";
+  const text = String(value).trim();
+  if (/^-?(?:\d+\.?\d*|\.\d+)$/.test(text)) return Number(text);
+  if (text === "true") return true;
+  if (text === "false") return false;
+  return String(value);
+}
+
+const supported = new Set(["condition", "repeat", "variable", "wait", "text", "heading"]);
+
+export function convertEditorBlocks(blocks = []) {
+  if (!Array.isArray(blocks)) throw new Error("Les blocs du projet doivent être une liste.");
+  const warnings = [];
+  const convert = (items, location = "racine") => items.flatMap((block, index) => {
+    const where = location + " / bloc " + (index + 1);
+    if (!block || typeof block !== "object") throw new Error(where + " est invalide.");
+    if (!supported.has(block.type)) {
+      warnings.push(where + " (" + (block.label || block.type || "inconnu") + ") n'est pas encore exécutable.");
+      return [];
+    }
+    switch (block.type) {
+      case "condition":
+        return [{
+          type: "if",
+          condition: parseEditorCondition(block.value),
+          then: convert(block.then || [], where + " / ALORS"),
+          else: convert(block.else || [], where + " / SINON"),
+        }];
+      case "repeat": {
+        const count = Number(block.value);
+        if (!Number.isFinite(count) || count < 0) throw new Error(where + " : nombre de répétitions invalide.");
+        return [{ type: "repeat", count, body: convert(block.body || [], where + " / FAIRE") }];
+      }
+      case "variable":
+        return [{ type: "set-variable", name: String(block.value || "").trim(), value: parseInitialValue(block.initial) }];
+      case "wait": {
+        const seconds = Number(block.value);
+        if (!Number.isFinite(seconds) || seconds < 0) throw new Error(where + " : durée d'attente invalide.");
+        return [{ type: "wait", milliseconds: seconds * 1000 }];
+      }
+      case "text":
+      case "heading":
+        return [{ type: "log", value: String(block.value ?? "") }];
+      default:
+        return [];
+    }
+  });
+  return { blocks: convert(blocks), warnings };
+}
+
+export async function runEditorProject(blocks, options = {}) {
+  const converted = convertEditorBlocks(blocks);
+  const result = await runBlocks(converted.blocks, options);
+  return { ...result, warnings: converted.warnings };
+}
