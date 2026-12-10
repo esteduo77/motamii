@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import "./style.css";
 import { generateWebProject } from "./engine/blockEngine.js";
+import { runBlocks } from "./engine/blockRuntime.js";
 
 const catalog = [
   { group: "Structure", color: "purple", items: [
@@ -23,7 +24,8 @@ const catalog = [
   ]},
   { group: "Logique & variables", color: "blue", items: [
     ["variable", "Variable", "Créer ou modifier une variable", Braces],
-    ["condition", "Si / sinon", "Tester une condition", Code2],
+    ["condition", "Si / sinon", "Exécuter des blocs selon une condition", Code2],
+    ["repeat", "Répéter", "Répéter des blocs un nombre de fois", Code2],
     ["wait", "Attendre", "Mettre en pause", Play],
   ]},
   { group: "Données", color: "green", items: [
@@ -49,7 +51,8 @@ const templates = {
   click: { label: "Au clic", value: "mon-bouton", action: "Afficher un message" },
   load: { label: "Au chargement", value: "Bienvenue !" },
   variable: { label: "Variable", value: "score", initial: "0" },
-  condition: { label: "Si / sinon", value: "score > 0" },
+  condition: { label: "Si / sinon", value: "score > 0", then: [], else: [] },
+  repeat: { label: "Répéter", value: "3", body: [] },
   wait: { label: "Attendre", value: "1" },
   "local-save": { label: "Sauvegarder localement", value: "pseudo", initial: "Visiteur" },
   "local-read": { label: "Lire le stockage local", value: "pseudo" },
@@ -192,7 +195,7 @@ function App() {
         </aside>
 
         <section className="editor-area">
-          <div className="editor-toolbar"><div className="editor-title"><span className="live-dot"/><b>Espace de travail</b><span className="muted-count">{blocks.length} blocs</span></div><div className="editor-controls"><button className="mini-control" onClick={() => setBlocks([])}><Trash2 size={14}/> Vider</button><button className="mini-control" onClick={() => addBlock("heading")}><Plus size={14}/> Ajouter</button></div></div>
+          <div className="editor-toolbar"><div className="editor-title"><span className="live-dot"/><b>Espace de travail</b><span className="muted-count">{blocks.length} blocs racine</span></div><div className="editor-controls"><button className="mini-control" onClick={() => setBlocks([])}><Trash2 size={14}/> Vider</button><button className="mini-control" onClick={() => addBlock("heading")}><Plus size={14}/> Ajouter</button></div></div>
           <div className="block-canvas" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const source = dragId.current; if (source?.startsWith("new:")) addBlock(source.slice(4)); }}>
             <div className="canvas-grid"/>
             {blocks.length === 0 ? <div className="empty-workspace"><span className="empty-icon"><Blocks size={28}/></span><h3>Ton espace de création est vide</h3><p>Choisis un bloc dans la bibliothèque à gauche pour commencer.</p><button onClick={() => addBlock("heading")}><Plus size={16}/> Ajouter un titre</button></div> :
@@ -200,7 +203,7 @@ function App() {
                 const meta = catalog.flatMap(c => c.items).find(i => i[0] === block.type);
                 const Icon = meta?.[3] || Blocks;
                 const color = catalog.find(c => c.items.some(i => i[0] === block.type))?.color || "purple";
-                return <React.Fragment key={block.id}><div className="block-connector"/><article draggable onDragStart={() => { dragId.current = block.id; }} onDragOver={(e) => e.preventDefault()} onDrop={(e) => onDrop(e, block.id)} onClick={() => setSelected(block.id)} className={`workspace-block ${selected === block.id ? "selected" : ""} ${color}`}><div className="block-topline"><span className="drag-grip">⠿</span><span className="block-type-icon"><Icon size={15}/></span><b>{block.label}</b><span className="block-index">#{index + 1}</span><button className="delete-block" onClick={(e) => { e.stopPropagation(); removeBlock(block.id); }} title="Supprimer"><X size={14}/></button></div><div className="block-summary">{block.value || "Configurer ce bloc"}{block.action ? <span className="block-action"> → {block.action}</span> : null}</div></article></React.Fragment>;
+                return <React.Fragment key={block.id}><div className="block-connector"/><article draggable onDragStart={() => { dragId.current = block.id; }} onDragOver={(e) => e.preventDefault()} onDrop={(e) => onDrop(e, block.id)} onClick={() => setSelected(block.id)} className={`workspace-block ${selected === block.id ? "selected" : ""} ${color}`}><div className="block-topline"><span className="drag-grip">⠿</span><span className="block-type-icon"><Icon size={15}/></span><b>{block.label}</b><span className="block-index">#{index + 1}</span><button className="delete-block" onClick={(e) => { e.stopPropagation(); removeBlock(block.id); }} title="Supprimer"><X size={14}/></button></div><div className="block-summary">{block.value || "Configurer ce bloc"}{block.action ? <span className="block-action"> → {block.action}</span> : null}</div>{(block.type === "condition" || block.type === "repeat") && <div className="nested-slots">{(block.type === "condition" ? [{ key: "then", label: "ALORS", items: block.then || [] }, { key: "else", label: "SINON", items: block.else || [] }] : [{ key: "body", label: "FAIRE", items: block.body || [] }]).map((slot) => <div className="nested-slot" key={slot.key}><b>{slot.label}</b>{slot.items.map((child) => <div className="nested-child" key={child.id} onClick={(e) => { e.stopPropagation(); setSelected(child.id); }}>{child.label} : {child.value || "…"}</div>)}<button onClick={(e) => { e.stopPropagation(); addBlock("text", block.id, slot.key); }}>+ Ajouter un bloc</button></div>)}</div>}</article></React.Fragment>;
               })}<div className="block-connector end-connector"/><button className="add-here" onClick={() => addBlock("text")}><Plus size={15}/> Ajouter un bloc ici</button></div>}
           </div>
           <div className="canvas-footer"><span>Exporte les fichiers pour récupérer ton code</span><span>Glisse les blocs pour les réorganiser</span></div>
