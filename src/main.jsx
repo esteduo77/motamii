@@ -1,0 +1,236 @@
+import React, { useMemo, useRef, useState } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  Blocks, Braces, Cloud, Code2, Download, Eye, FilePlus2, Gamepad2,
+  Globe2, HardDrive, Layers3, MousePointer2, Play, Plus, Rocket,
+  Save, Settings2, Smartphone, Sparkles, Trash2, Type, WandSparkles,
+  X, Zap
+} from "lucide-react";
+import "./style.css";
+
+const catalog = [
+  { group: "Structure", color: "purple", items: [
+    ["heading", "Titre", "Ajouter un titre", Type],
+    ["text", "Texte", "Afficher un paragraphe", Type],
+    ["button", "Bouton", "Créer un bouton interactif", MousePointer2],
+    ["image", "Image", "Ajouter une image", Layers3],
+    ["section", "Section", "Créer une section", Layers3],
+  ]},
+  { group: "Événements", color: "yellow", items: [
+    ["click", "Au clic", "Quand un bouton est cliqué", Zap],
+    ["load", "Au chargement", "Quand la page démarre", Play],
+  ]},
+  { group: "Logique & variables", color: "blue", items: [
+    ["variable", "Variable", "Créer ou modifier une variable", Braces],
+    ["condition", "Si / sinon", "Tester une condition", Code2],
+    ["wait", "Attendre", "Mettre en pause", Play],
+  ]},
+  { group: "Données", color: "green", items: [
+    ["local-save", "Sauvegarder localement", "Stocker une valeur sur cet appareil", HardDrive],
+    ["local-read", "Lire le stockage local", "Récupérer une valeur enregistrée", HardDrive],
+    ["cloud-variable", "Variable cloud", "Synchronisation en ligne — à connecter", Cloud],
+    ["cloud-save", "Stockage cloud", "Base de données distante — à connecter", Cloud],
+  ]},
+  { group: "Web & jeux", color: "pink", items: [
+    ["navigate", "Ouvrir une page", "Naviguer vers une URL", Globe2],
+    ["game-score", "Score du jeu", "Gérer un score", Gamepad2],
+    ["multiplayer", "Multijoueur", "Salon et joueurs — à connecter", Gamepad2],
+    ["api", "Appeler une API", "Envoyer une requête HTTP", Code2],
+  ]},
+];
+
+const templates = {
+  heading: { label: "Titre", value: "Bienvenue sur mon site", tag: "h1" },
+  text: { label: "Texte", value: "Crée quelque chose d'extraordinaire avec Motamii Studio.", tag: "p" },
+  button: { label: "Bouton", value: "Clique ici", action: "Afficher un message", tag: "button" },
+  image: { label: "Image", value: "https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=900", alt: "Illustration" },
+  section: { label: "Section", value: "Ma nouvelle section" },
+  click: { label: "Au clic", value: "mon-bouton", action: "Afficher un message" },
+  load: { label: "Au chargement", value: "Bienvenue !" },
+  variable: { label: "Variable", value: "score", initial: "0" },
+  condition: { label: "Si / sinon", value: "score > 0" },
+  wait: { label: "Attendre", value: "1" },
+  "local-save": { label: "Sauvegarder localement", value: "pseudo", initial: "Visiteur" },
+  "local-read": { label: "Lire le stockage local", value: "pseudo" },
+  "cloud-variable": { label: "Variable cloud", value: "meilleur-score" },
+  "cloud-save": { label: "Stockage cloud", value: "profil" },
+  navigate: { label: "Ouvrir une page", value: "https://example.com" },
+  "game-score": { label: "Score du jeu", value: "10" },
+  multiplayer: { label: "Multijoueur", value: "salon-principal" },
+  api: { label: "Appeler une API", value: "https://api.example.com" },
+};
+
+const initialBlocks = [
+  { id: 1, type: "heading", ...templates.heading },
+  { id: 2, type: "text", ...templates.text },
+  { id: 3, type: "button", ...templates.button },
+];
+
+function makeBlock(type) {
+  return { id: Date.now() + Math.random(), type, ...templates[type] };
+}
+
+function App() {
+  const [blocks, setBlocks] = useState(initialBlocks);
+  const [selected, setSelected] = useState(1);
+  const [activeGroup, setActiveGroup] = useState("Structure");
+  const [tab, setTab] = useState("blocks");
+  const [projectName, setProjectName] = useState("Mon premier projet");
+  const [device, setDevice] = useState("desktop");
+  const [toast, setToast] = useState("");
+  const [runMessage, setRunMessage] = useState("");
+  const [projectType, setProjectType] = useState("site");
+  const dragId = useRef(null);
+  const current = blocks.find((b) => b.id === selected);
+
+  const notify = (message) => {
+    setToast(message);
+    window.clearTimeout(notify.timer);
+    notify.timer = window.setTimeout(() => setToast(""), 2400);
+  };
+
+  const addBlock = (type) => {
+    const next = makeBlock(type);
+    setBlocks((old) => [...old, next]);
+    setSelected(next.id);
+  };
+
+  const updateBlock = (key, value) => {
+    setBlocks((old) => old.map((b) => b.id === selected ? { ...b, [key]: value } : b));
+  };
+
+  const removeBlock = (id) => {
+    setBlocks((old) => old.filter((b) => b.id !== id));
+    if (selected === id) setSelected(null);
+  };
+
+  const onDrop = (event, targetId) => {
+    event.preventDefault();
+    const source = dragId.current;
+    if (!source || source === targetId) return;
+    setBlocks((old) => {
+      const copy = [...old];
+      const from = copy.findIndex((b) => b.id === source);
+      const to = copy.findIndex((b) => b.id === targetId);
+      if (from < 0 || to < 0) return old;
+      const [moved] = copy.splice(from, 1);
+      copy.splice(to, 0, moved);
+      return copy;
+    });
+    dragId.current = null;
+  };
+
+  const saveProject = () => {
+    localStorage.setItem("motamii-project", JSON.stringify({ projectName, projectType, blocks }));
+    notify("Projet enregistré sur cet appareil");
+  };
+
+  const loadProject = () => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("motamii-project") || "null");
+      if (!saved) return notify("Aucun projet enregistré");
+      setProjectName(saved.projectName || "Mon projet");
+      setProjectType(saved.projectType || "site");
+      setBlocks(saved.blocks || []);
+      setSelected(saved.blocks?.[0]?.id ?? null);
+      notify("Projet chargé");
+    } catch { notify("Impossible de lire le projet"); }
+  };
+
+  const previewHtml = useMemo(() => {
+    const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    return blocks.map((b) => {
+      if (b.type === "heading") return `<h1>${esc(b.value)}</h1>`;
+      if (b.type === "text") return `<p>${esc(b.value)}</p>`;
+      if (b.type === "button") return `<button onclick="alert('${esc(b.action || "Bonjour !").replace(/'/g, "\\'")}')">${esc(b.value)}</button>`;
+      if (b.type === "image") return `<img src="${esc(b.value)}" alt="${esc(b.alt)}" />`;
+      if (b.type === "section") return `<section><h2>${esc(b.value)}</h2></section>`;
+      return "";
+    }).join("\n");
+  }, [blocks]);
+
+  const exportHtml = () => {
+    const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${projectName}</title><style>body{font-family:Inter,Arial,sans-serif;max-width:900px;margin:60px auto;padding:24px;color:#182033}h1{font-size:42px}p{line-height:1.7;color:#586174}button{background:#7557f6;color:white;border:0;border-radius:10px;padding:13px 22px;font-size:15px;cursor:pointer}img{max-width:100%;border-radius:14px}section{padding:24px;background:#f2efff;border-radius:14px}</style></head><body>${previewHtml}</body></html>`;
+    const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+    const a = document.createElement("a"); a.href = url; a.download = "motamii-site.html"; a.click(); URL.revokeObjectURL(url);
+    notify("Fichier HTML exporté");
+  };
+
+  const runProject = () => {
+    const unsupported = blocks.filter((b) => ["cloud-variable", "cloud-save", "multiplayer", "api"].includes(b.type));
+    setRunMessage(unsupported.length ? "Aperçu lancé. Certaines fonctions nécessitent encore un service connecté." : "Aperçu lancé avec succès !");
+  };
+
+  const visibleItems = catalog.find((c) => c.group === activeGroup)?.items || [];
+
+  return (
+    <div className="app-shell">
+      <header className="topbar">
+        <a className="brand" href="#" aria-label="Motamii Studio"><span className="brand-mark"><Blocks size={21}/></span><span>motamii<span className="brand-light"> studio</span></span></a>
+        <div className="project-title"><span className="status-dot"/><input value={projectName} onChange={(e) => setProjectName(e.target.value)} aria-label="Nom du projet"/><span className="saved-label">Brouillon</span></div>
+        <div className="top-actions">
+          <button className="top-button subtle" onClick={loadProject}><HardDrive size={16}/> Ouvrir</button>
+          <button className="top-button subtle" onClick={saveProject}><Save size={16}/> Enregistrer</button>
+          <button className="top-button export" onClick={exportHtml}><Download size={16}/> Exporter</button>
+          <button className="top-button publish" onClick={() => notify("La publication sera disponible dans une prochaine version.")}><Rocket size={16}/> Publier</button>
+        </div>
+      </header>
+
+      <div className="subbar">
+        <div className="project-switch"><button className={projectType === "site" ? "switch-active" : ""} onClick={() => setProjectType("site")}><Globe2 size={15}/> Site web</button><button className={projectType === "app" ? "switch-active" : ""} onClick={() => setProjectType("app")}><Smartphone size={15}/> Application</button><button className={projectType === "game" ? "switch-active" : ""} onClick={() => setProjectType("game")}><Gamepad2 size={15}/> Jeu</button></div>
+        <div className="subbar-right"><span className="autosave"><span className="tiny-dot"/> Éditeur visuel</span><button className="icon-button" title="Paramètres" onClick={() => notify("Paramètres du projet bientôt disponibles")}><Settings2 size={17}/></button></div>
+      </div>
+
+      <main className="workspace">
+        <aside className="toolbox">
+          <div className="panel-tabs"><button className={tab === "blocks" ? "active" : ""} onClick={() => setTab("blocks")}><Blocks size={16}/> Blocs</button><button className={tab === "extensions" ? "active" : ""} onClick={() => setTab("extensions")}><Sparkles size={16}/> Extensions</button></div>
+          {tab === "blocks" ? <>
+            <div className="panel-heading"><div><strong>Bibliothèque</strong><small>Glisse les blocs dans l'espace de travail</small></div><span className="count-pill">{catalog.reduce((n, c) => n + c.items.length, 0)}</span></div>
+            <nav className="category-list">{catalog.map((cat) => <button key={cat.group} className={activeGroup === cat.group ? "category active-category" : "category"} onClick={() => setActiveGroup(cat.group)}><span className={`category-dot ${cat.color}`}/>{cat.group}<span className="category-count">{cat.items.length}</span></button>)}</nav>
+            <div className="block-library"><div className="library-label">{activeGroup}</div>{visibleItems.map(([type, label, description, Icon]) => <button key={type} className="library-block" draggable onDragStart={() => { dragId.current = "new:" + type; }} onDragEnd={() => { dragId.current = null; }} onClick={() => addBlock(type)}><span className={`block-icon ${catalog.find(c => c.items.some(i => i[0] === type))?.color}`}><Icon size={16}/></span><span className="library-copy"><b>{label}</b><small>{description}</small></span><Plus size={15} className="add-icon"/></button>)}</div>
+            <div className="toolbox-hint"><WandSparkles size={16}/><span><b>Astuce</b> Clique sur un bloc pour l'ajouter, ou fais-le glisser dans l'espace de travail.</span></div>
+          </> : <div className="extensions-panel"><div className="panel-heading"><div><strong>Extensions</strong><small>Ajoute des capacités à ton projet</small></div></div>{[["Cloud & comptes","Connexion, profils, variables cloud",Cloud],["Temps réel","Multijoueur et synchronisation",Zap],["Web & API","Requêtes, cartes et services externes",Globe2],["Média","Audio, vidéo et caméra",Layers3],["Intelligence artificielle","Assistants et génération",Sparkles]].map(([name, desc, Icon]) => <div className="extension-card" key={name}><span className="extension-icon"><Icon size={18}/></span><div><b>{name}</b><small>{desc}</small><em>À connecter</em></div></div>)}</div>}
+        </aside>
+
+        <section className="editor-area">
+          <div className="editor-toolbar"><div className="editor-title"><span className="live-dot"/><b>Espace de travail</b><span className="muted-count">{blocks.length} blocs</span></div><div className="editor-controls"><button className="mini-control" onClick={() => setBlocks([])}><Trash2 size={14}/> Vider</button><button className="mini-control" onClick={() => addBlock("heading")}><Plus size={14}/> Ajouter</button></div></div>
+          <div className="block-canvas" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const source = dragId.current; if (source?.startsWith("new:")) addBlock(source.slice(4)); }}>
+            <div className="canvas-grid"/>
+            {blocks.length === 0 ? <div className="empty-workspace"><span className="empty-icon"><Blocks size={28}/></span><h3>Ton espace de création est vide</h3><p>Choisis un bloc dans la bibliothèque à gauche pour commencer.</p><button onClick={() => addBlock("heading")}><Plus size={16}/> Ajouter un titre</button></div> :
+              <div className="stack">{blocks.map((block, index) => {
+                const meta = catalog.flatMap(c => c.items).find(i => i[0] === block.type);
+                const Icon = meta?.[3] || Blocks;
+                const color = catalog.find(c => c.items.some(i => i[0] === block.type))?.color || "purple";
+                return <React.Fragment key={block.id}><div className="block-connector"/><article draggable onDragStart={() => { dragId.current = block.id; }} onDragOver={(e) => e.preventDefault()} onDrop={(e) => onDrop(e, block.id)} onClick={() => setSelected(block.id)} className={`workspace-block ${selected === block.id ? "selected" : ""} ${color}`}><div className="block-topline"><span className="drag-grip">⠿</span><span className="block-type-icon"><Icon size={15}/></span><b>{block.label}</b><span className="block-index">#{index + 1}</span><button className="delete-block" onClick={(e) => { e.stopPropagation(); removeBlock(block.id); }} title="Supprimer"><X size={14}/></button></div><div className="block-summary">{block.value || "Configurer ce bloc"}{block.action ? <span className="block-action"> → {block.action}</span> : null}</div></article></React.Fragment>;
+              })}<div className="block-connector end-connector"/><button className="add-here" onClick={() => addBlock("text")}><Plus size={15}/> Ajouter un bloc ici</button></div>}
+          </div>
+          <div className="canvas-footer"><span><span className="keyboard-key">⌘</span> + <span className="keyboard-key">S</span> pour enregistrer</span><span>Glisse les blocs pour les réorganiser</span></div>
+        </section>
+
+        <aside className="right-panel">
+          <div className="right-tabs"><span className="right-tab-active"><Settings2 size={15}/> Propriétés</span><span><Code2 size={15}/> Code</span></div>
+          {current ? <div className="properties"><div className="property-heading"><div><small>BLOC SÉLECTIONNÉ</small><h3>{current.label}</h3></div><span className="property-symbol"><Settings2 size={18}/></span></div><label className="field-label">Nom du bloc<input value={current.label} onChange={(e) => updateBlock("label", e.target.value)}/></label><label className="field-label">{["image"].includes(current.type) ? "URL de l'image" : ["click","load","condition","navigate","api","cloud-variable","cloud-save","multiplayer"].includes(current.type) ? "Valeur / paramètre" : "Contenu"}<textarea rows={3} value={current.value || ""} onChange={(e) => updateBlock("value", e.target.value)}/></label>{["button","click"].includes(current.type) && <label className="field-label">Action au clic<input value={current.action || ""} onChange={(e) => updateBlock("action", e.target.value)}/></label>}{["variable","local-save"].includes(current.type) && <label className="field-label">Valeur initiale<input value={current.initial || ""} onChange={(e) => updateBlock("initial", e.target.value)}/></label>}{current.type === "image" && <label className="field-label">Texte alternatif<input value={current.alt || ""} onChange={(e) => updateBlock("alt", e.target.value)}/></label>}<div className="property-note"><Sparkles size={15}/><span>Les modifications sont visibles dans l'aperçu dès que le bloc est pris en charge.</span></div><button className="delete-property" onClick={() => removeBlock(current.id)}><Trash2 size={15}/> Supprimer ce bloc</button></div> : <div className="no-selection"><Settings2 size={24}/><b>Aucun bloc sélectionné</b><span>Sélectionne un bloc pour modifier ses propriétés.</span></div>}
+          <div className="right-bottom"><div className="mini-section-title">PROJET</div><div className="project-info"><span>Type</span><b>{projectType === "site" ? "Site web" : projectType === "app" ? "Application" : "Jeu"}</b></div><div className="project-info"><span>Blocs utilisés</span><b>{blocks.length}</b></div><div className="project-info"><span>Stockage</span><b><HardDrive size={13}/> Local</b></div></div>
+        </aside>
+      </main>
+
+      <section className="preview-section">
+        <div className="preview-head"><div className="preview-label"><Eye size={16}/><b>Aperçu du projet</b><span className="preview-live">EN DIRECT</span></div><div className="preview-actions"><button className={device === "desktop" ? "device active-device" : "device"} onClick={() => setDevice("desktop")}><Globe2 size={15}/></button><button className={device === "mobile" ? "device active-device" : "device"} onClick={() => setDevice("mobile")}><Smartphone size={15}/></button><button className="run-button" onClick={runProject}><Play size={14} fill="currentColor"/> Exécuter</button></div></div>
+        <div className="preview-stage"><div className={`preview-browser ${device === "mobile" ? "mobile-preview" : ""}`}><div className="browser-bar"><div className="browser-dots"><i/><i/><i/></div><div className="browser-address"><span><Globe2 size={11}/></span> aperçu.motamii.local</div><span className="browser-more">•••</span></div><div className="site-preview">{blocks.map((b) => {
+          if (b.type === "heading") return <h1 key={b.id}>{b.value}</h1>;
+          if (b.type === "text") return <p key={b.id}>{b.value}</p>;
+          if (b.type === "button") return <button key={b.id} className="site-button" onClick={() => setRunMessage(b.action || "Bonjour !")}>{b.value}</button>;
+          if (b.type === "image") return <img key={b.id} src={b.value} alt={b.alt || ""} onError={(e) => { e.currentTarget.style.display = "none"; }}/>;
+          if (b.type === "section") return <section className="site-section" key={b.id}><h2>{b.value}</h2></section>;
+          if (["cloud-variable","cloud-save","multiplayer","api"].includes(b.type)) return <div className="preview-placeholder" key={b.id}><Cloud size={14}/>{b.label} : extension à connecter</div>;
+          return null;
+        })}{blocks.every(b => !["heading","text","button","image","section"].includes(b.type)) && <div className="preview-empty">Ajoute des blocs de contenu pour construire ta page.</div>}</div></div></div>
+        {runMessage && <div className="run-message"><span>{runMessage}</span><button onClick={() => setRunMessage("")}><X size={13}/></button></div>}
+      </section>
+      {toast && <div className="toast"><span className="toast-check">✓</span>{toast}</div>}
+      <footer className="statusbar"><span><span className="status-green"/> Motamii Studio <span className="version">v0.1.0 · Prototype</span></span><span>Conçu pour créer sans coder <Sparkles size={13}/></span></footer>
+    </div>
+  );
+}
+
+createRoot(document.getElementById("root")).render(<App />);
