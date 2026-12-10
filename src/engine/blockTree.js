@@ -41,6 +41,20 @@ function extractBlock(items, id) {
   return { items: next, moved };
 }
 
+function locateBlock(items, id, parentId = null, slot = null) {
+  for (let index = 0; index < items.length; index += 1) {
+    const block = items[index];
+    if (block.id === id) return { parentId, slot, index };
+    for (const childSlot of ["then", "else", "body"]) {
+      const children = block[childSlot];
+      if (!Array.isArray(children)) continue;
+      const found = locateBlock(children, id, block.id, childSlot);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
 function insertBlock(items, block, index) {
   const next = [...items];
   const position = Number.isInteger(index)
@@ -70,16 +84,22 @@ export function moveBlock(tree, sourceId, target = {}) {
     return tree;
   }
 
+  const sourceLocation = locateBlock(tree, sourceId);
+  const targetLocation = parentId == null
+    ? { parentId: null, slot: null }
+    : { parentId, slot };
+  const sameStack = sourceLocation
+    && sourceLocation.parentId === targetLocation.parentId
+    && sourceLocation.slot === targetLocation.slot;
+  const destinationIndex = Number.isInteger(target.index)
+    ? target.index - (sameStack && sourceLocation.index < target.index ? 1 : 0)
+    : target.index;
+
   const extracted = extractBlock(tree, sourceId);
   if (!extracted.moved) return tree;
 
   if (parentId == null) {
-    const destinationIndex = target.index;
-    const sameRoot = !slot && tree.some((block) => block.id === sourceId);
-    const adjustedIndex = Number.isInteger(destinationIndex) && sameRoot
-      ? destinationIndex
-      : destinationIndex;
-    return insertBlock(extracted.items, extracted.moved, adjustedIndex);
+    return insertBlock(extracted.items, extracted.moved, destinationIndex);
   }
 
   let inserted = false;
@@ -88,7 +108,7 @@ export function moveBlock(tree, sourceId, target = {}) {
       inserted = true;
       return {
         ...block,
-        [slot]: insertBlock(block[slot] || [], extracted.moved, target.index),
+        [slot]: insertBlock(block[slot] || [], extracted.moved, destinationIndex),
       };
     }
     const updated = { ...block };
