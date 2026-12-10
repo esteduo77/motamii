@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import {
   Blocks, Braces, Cloud, Code2, Download, Eye, FilePlus2, Gamepad2,
   Globe2, HardDrive, Layers3, MousePointer2, Play, Plus, Rocket,
-  Save, Settings2, Smartphone, Sparkles, Trash2, Type, WandSparkles,
+  Settings2, Smartphone, Sparkles, Trash2, Type, WandSparkles,
   X, Zap
 } from "lucide-react";
 import "./style.css";
@@ -121,23 +121,6 @@ function App() {
     dragId.current = null;
   };
 
-  const saveProject = () => {
-    localStorage.setItem("motamii-project", JSON.stringify({ projectName, projectType, blocks }));
-    notify("Projet enregistré sur cet appareil");
-  };
-
-  const loadProject = () => {
-    try {
-      const saved = JSON.parse(localStorage.getItem("motamii-project") || "null");
-      if (!saved) return notify("Aucun projet enregistré");
-      setProjectName(saved.projectName || "Mon projet");
-      setProjectType(saved.projectType || "site");
-      setBlocks(saved.blocks || []);
-      setSelected(saved.blocks?.[0]?.id ?? null);
-      notify("Projet chargé");
-    } catch { notify("Impossible de lire le projet"); }
-  };
-
   const previewHtml = useMemo(() => {
     const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     return blocks.map((b) => {
@@ -185,10 +168,8 @@ function App() {
     <div className="app-shell">
       <header className="topbar">
         <a className="brand" href="#" aria-label="Motamii Studio"><span className="brand-mark"><Blocks size={21}/></span><span>motamii<span className="brand-light"> studio</span></span></a>
-        <div className="project-title"><span className="status-dot"/><input value={projectName} onChange={(e) => setProjectName(e.target.value)} aria-label="Nom du projet"/><span className="saved-label">Brouillon</span></div>
+        <div className="project-title"><span className="status-dot"/><input value={projectName} onChange={(e) => setProjectName(e.target.value)} aria-label="Nom du projet"/><span className="saved-label">Session temporaire</span></div>
         <div className="top-actions">
-          <button className="top-button subtle" onClick={loadProject}><HardDrive size={16}/> Ouvrir</button>
-          <button className="top-button subtle" onClick={saveProject}><Save size={16}/> Enregistrer</button>
           <button className="top-button export" onClick={exportHtml}><Download size={16}/> Exporter</button>
           <button className="top-button publish" onClick={() => notify("La publication sera disponible dans une prochaine version.")}><Rocket size={16}/> Publier</button>
         </div>
@@ -222,7 +203,7 @@ function App() {
                 return <React.Fragment key={block.id}><div className="block-connector"/><article draggable onDragStart={() => { dragId.current = block.id; }} onDragOver={(e) => e.preventDefault()} onDrop={(e) => onDrop(e, block.id)} onClick={() => setSelected(block.id)} className={`workspace-block ${selected === block.id ? "selected" : ""} ${color}`}><div className="block-topline"><span className="drag-grip">⠿</span><span className="block-type-icon"><Icon size={15}/></span><b>{block.label}</b><span className="block-index">#{index + 1}</span><button className="delete-block" onClick={(e) => { e.stopPropagation(); removeBlock(block.id); }} title="Supprimer"><X size={14}/></button></div><div className="block-summary">{block.value || "Configurer ce bloc"}{block.action ? <span className="block-action"> → {block.action}</span> : null}</div></article></React.Fragment>;
               })}<div className="block-connector end-connector"/><button className="add-here" onClick={() => addBlock("text")}><Plus size={15}/> Ajouter un bloc ici</button></div>}
           </div>
-          <div className="canvas-footer"><span><span className="keyboard-key">⌘</span> + <span className="keyboard-key">S</span> pour enregistrer</span><span>Glisse les blocs pour les réorganiser</span></div>
+          <div className="canvas-footer"><span>Exporte les fichiers pour récupérer ton code</span><span>Glisse les blocs pour les réorganiser</span></div>
         </section>
 
         <aside className="right-panel">
