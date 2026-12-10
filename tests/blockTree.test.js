@@ -25,9 +25,12 @@ test("reorders blocks in the same stack", () => {
   assert.deepEqual(result.map((block) => block.id), ["c", "if", "repeat"]);
 });
 
-test("reorders a block downward before the target in the same stack", () => {
-  const result = moveBlock(tree(), "a", { parentId: "if", slot: "then", index: 1 });
-  assert.deepEqual(result[0].then.map((block) => block.id), ["a"]);
+test("reorders blocks within a nested stack", () => {
+  const original = [{ id: "if", type: "condition", then: [
+    { id: "a", type: "text" }, { id: "b", type: "text" },
+  ], else: [] }];
+  const result = moveBlock(original, "b", { parentId: "if", slot: "then", index: 0 });
+  assert.deepEqual(result[0].then.map((block) => block.id), ["b", "a"]);
 });
 
 test("rejects moving a parent into its own descendant", () => {
