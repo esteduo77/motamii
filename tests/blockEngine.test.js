@@ -64,3 +64,48 @@ test("warns when web blocks export placeholders instead of executable behavior",
   assert.equal(result.valid, true);
   assert.equal(result.warnings.length, 5);
 });
+
+test("exports nested conditions and repeat loops as executable JavaScript", () => {
+  const result = generateWebProject({
+    blocks: [
+      { type: "variable", value: "score", initial: "2" },
+      {
+        type: "condition",
+        value: "score > 0",
+        then: [{
+          type: "repeat",
+          value: "3",
+          body: [{ type: "text", value: "Gagné" }],
+        }],
+        else: [{ type: "text", value: "Perdu" }],
+      },
+    ],
+  });
+  const js = result.files["main.js"];
+  assert.match(js, /if \(motamiiVars\["score"\] > 0\)/);
+  assert.match(js, /for \(let motamiiLoop_/);
+  assert.match(js, /node\.textContent = "Gagné"/);
+  assert.match(js, /node\.textContent = "Perdu"/);
+  assert.doesNotMatch(js, /Condition à configurer|Bloc attendre/);
+});
+
+test("validates nested blocks and reports unsupported nested extensions", () => {
+  const result = validateBlocks([{
+    type: "condition",
+    value: "score > 0",
+    then: [{ type: "multiplayer", value: "room" }],
+  }]);
+  assert.equal(result.valid, true);
+  assert.equal(result.warnings.length, 1);
+  assert.match(result.warnings[0], /ALORS/);
+});
+
+test("rejects malformed nested conditions rather than exporting a placeholder", () => {
+  const result = validateBlocks([{
+    type: "condition",
+    value: "score + 1",
+    then: [{ type: "text", value: "OK" }],
+  }]);
+  assert.equal(result.valid, false);
+  assert.match(result.errors[0], /condition invalide/);
+});
