@@ -38,9 +38,11 @@ npm run preview
 - Export du premier lot web en trois fichiers : `index.html`, `styles.css` et `main.js`.
 - Format JSON Motamii versionné avec fonctions de sérialisation et de lecture.
 - Validation de base des blocs et avertissements pour les blocs dont le moteur n'est pas encore implémenté.
-- Zones imbriquées dans les blocs « Si / sinon » et « Répéter », avec ajout de blocs enfants.
+- Zones imbriquées récursives dans les blocs « Si / sinon » et « Répéter » ; les blocs peuvent être glissés entre la racine et les branches imbriquées, puis réorganisés dans une même branche.
+- Déplacement d'arbre immuable avec prévention des déplacements qui créeraient une boucle parent/enfant (`src/engine/blockTree.js`).
+- Tests unitaires dédiés aux déplacements, changements de branche, réordonnancement et prévention des cycles (`tests/blockTree.test.js`).
 - Exécution depuis le bouton « Exécuter » via l'interpréteur logique pour conditions, répétitions, variables, attentes et sortie texte.
-- Tests automatisés des générateurs et du runtime (`npm test`).
+- Tests automatisés des générateurs, du runtime et des arbres de blocs (`npm test`).
 
 ## Règles du produit
 
@@ -61,7 +63,7 @@ Les variables cloud et le multijoueur sont des fonctionnalités futures des appl
 
 ## Limites actuelles
 
-Le moteur web ne génère pour l'instant que les blocs simples explicitement pris en charge. L'exécution depuis l'interface prend en charge les variables simples, les conditions « Si / sinon » (comparaisons simples), les répétitions, les attentes et l'affichage de texte. Les événements génériques, le cloud, les API et le multijoueur ne constituent pas encore un runtime fonctionnel. Le déplacement des blocs dans les zones imbriquées et l'export JavaScript autonome de ces structures restent à compléter. Les cibles mobile, jeu 2D et automatisation sont des objectifs d'architecture, pas des exports disponibles.
+Le moteur web ne génère pour l'instant que les blocs simples explicitement pris en charge. L'exécution depuis l'interface prend en charge les variables simples, les conditions « Si / sinon » (comparaisons simples), les répétitions, les attentes et l'affichage de texte. Les événements génériques, le cloud, les API et le multijoueur ne constituent pas encore un runtime fonctionnel. Le glisser-déposer imbriqué est disponible dans l'éditeur, mais l'export JavaScript autonome des structures conditionnelles et répétitives reste à compléter. Les cibles mobile, jeu 2D et automatisation sont des objectifs d'architecture, pas des exports disponibles.
 
 Le dossier `supabase/` contient une première exploration de schéma cloud. Il n'est pas connecté à l'interface et devra être adapté à l'usage sans comptes Motamii avant d'activer les variables cloud. Ne place jamais de clé secrète ou service-role dans le navigateur.
 
