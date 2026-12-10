@@ -93,18 +93,30 @@ function App() {
     notify.timer = window.setTimeout(() => setToast(""), 2400);
   };
 
-  const addBlock = (type) => {
+  const addBlock = (type, parentId = null, branch = "then") => {
     const next = makeBlock(type);
-    setBlocks((old) => [...old, next]);
+    if (!parentId) setBlocks((old) => [...old, next]);
+    else {
+      const insert = (items) => items.map((item) => item.id === parentId
+        ? { ...item, [branch]: [...(item[branch] || []), next] }
+        : { ...item, then: item.then ? insert(item.then) : item.then, else: item.else ? insert(item.else) : item.else, body: item.body ? insert(item.body) : item.body });
+      setBlocks((old) => insert(old));
+    }
     setSelected(next.id);
   };
 
   const updateBlock = (key, value) => {
-    setBlocks((old) => old.map((b) => b.id === selected ? { ...b, [key]: value } : b));
+    const update = (items) => items.map((b) => b.id === selected
+      ? { ...b, [key]: value }
+      : { ...b, then: b.then ? update(b.then) : b.then, else: b.else ? update(b.else) : b.else, body: b.body ? update(b.body) : b.body });
+    setBlocks((old) => update(old));
   };
 
   const removeBlock = (id) => {
-    setBlocks((old) => old.filter((b) => b.id !== id));
+    const remove = (items) => items.filter((b) => b.id !== id).map((b) => ({
+      ...b, then: b.then ? remove(b.then) : b.then, else: b.else ? remove(b.else) : b.else, body: b.body ? remove(b.body) : b.body,
+    }));
+    setBlocks((old) => remove(old));
     if (selected === id) setSelected(null);
   };
 
@@ -160,9 +172,30 @@ function App() {
     }
   };
 
-  const runProject = () => {
-    const unsupported = blocks.filter((b) => ["cloud-variable", "cloud-save", "multiplayer", "api"].includes(b.type));
-    setRunMessage(unsupported.length ? "Aperçu lancé. Certaines fonctions nécessitent encore un service connecté." : "Aperçu lancé avec succès !");
+  const runProject = async () => {
+    const parseCondition = (value) => {
+      const match = String(value || "").trim().match(/^([\\w-]+)\\s*(==|!=|>=|<=|>|<)\\s*(.+)$/);
+      if (!match) return { left: Boolean(value), operator: "==", right: true };
+      const rightText = match[3].trim();
+      const right = /^-?\\d+(\\.\\d+)?$/.test(rightText) ? Number(rightText) : rightText.replace(/^["']|["']$/g, "");
+      return { left: { kind: "variable", name: match[1] }, operator: match[2], right };
+    };
+    const convert = (items) => items.map((b) => {
+      if (b.type === "condition") return { type: "if", condition: parseCondition(b.value), then: convert(b.then || []), else: convert(b.else || []) };
+      if (b.type === "repeat") return { type: "repeat", count: Number(b.value) || 0, body: convert(b.body || []) };
+      if (b.type === "variable") return { type: "set-variable", name: b.value || "variable", value: Number.isNaN(Number(b.initial)) ? b.initial : Number(b.initial) };
+      if (b.type === "wait") return { type: "wait", milliseconds: Math.max(0, Number(b.value) || 0) * 1000 };
+      if (b.type === "text" || b.type === "heading") return { type: "log", value: b.value };
+      return null;
+    }).filter(Boolean);
+    try {
+      const result = await runBlocks(convert(blocks));
+      const details = result.output.length ? " Sortie : " + result.output.join(" · ") : "";
+      const pending = blocks.some((b) => ["cloud-variable", "cloud-save", "multiplayer", "api"].includes(b.type));
+      setRunMessage("Exécution terminée : " + result.steps + " instructions." + details + (pending ? " Les extensions cloud/API restent à connecter." : ""));
+    } catch (error) {
+      setRunMessage("Erreur d’exécution : " + error.message);
+    }
   };
 
   const visibleItems = catalog.find((c) => c.group === activeGroup)?.items || [];
