@@ -57,3 +57,11 @@ Les blocs cloud, API et multijoueur sont actuellement des éléments d'interface
 - Vite 6
 - Lucide React
 - CSS responsive
+
+## Supabase (cloud)
+
+La base d'intégration Supabase est préparée : client navigateur, helpers pour projets et variables cloud, exemple de configuration et migration SQL avec Row Level Security.
+
+Consulte [supabase/README.md](supabase/README.md) pour créer le projet Supabase et appliquer la migration. Copie `.env.example` vers `.env.local` puis renseigne l'URL et la clé publishable/anon du projet. Ne mets jamais une clé service-role dans le navigateur.
+
+**À ce stade, le cloud n'est pas encore connecté à l'interface de l'éditeur** : il faut configurer un projet Supabase et ajouter ensuite les écrans d'authentification, de connexion et de sauvegarde cloud. Le multijoueur nécessite encore des fonctions serveur et des règles d'accès dédiées.
