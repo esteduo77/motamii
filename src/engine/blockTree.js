@@ -1,0 +1,115 @@
+/**
+ * Immutable tree operations for Motamii's nested block stacks.
+ * Supported child stacks are condition.then, condition.else and repeat.body.
+ */
+
+const CHILD_SLOTS = {
+  condition: ["then", "else"],
+  repeat: ["body"],
+};
+
+function containsId(block, id) {
+  if (block.id === id) return true;
+  return ["then", "else", "body"].some((slot) =>
+    (block[slot] || []).some((child) => containsId(child, id)),
+  );
+}
+
+function extractBlock(items, id) {
+  const index = items.findIndex((block) => block.id === id);
+  if (index >= 0) {
+    const next = [...items];
+    const [block] = next.splice(index, 1);
+    return { items: next, moved: block };
+  }
+
+  let moved = null;
+  const next = items.map((block) => {
+    if (moved) return block;
+    const updated = { ...block };
+    for (const slot of ["then", "else", "body"]) {
+      if (!Array.isArray(block[slot])) continue;
+      const result = extractBlock(block[slot], id);
+      if (result.moved) {
+        updated[slot] = result.items;
+        moved = result.moved;
+        break;
+      }
+    }
+    return moved ? updated : block;
+  });
+  return { items: next, moved };
+}
+
+function insertBlock(items, block, index) {
+  const next = [...items];
+  const position = Number.isInteger(index)
+    ? Math.max(0, Math.min(index, next.length))
+    : next.length;
+  next.splice(position, 0, block);
+  return next;
+}
+
+/**
+ * Move a block to the root stack or to a supported nested slot.
+ * target: { parentId?: string|number|null, slot?: string, index?: number }
+ * Returns the original tree when the move is invalid or a no-op.
+ */
+export function moveBlock(tree, sourceId, target = {}) {
+  if (!Array.isArray(tree) || sourceId == null) return tree;
+  const source = findBlock(tree, sourceId);
+  if (!source) return tree;
+
+  const parentId = target.parentId ?? null;
+  const slot = target.slot ?? null;
+  if (parentId != null) {
+    const parent = findBlock(tree, parentId);
+    if (!parent || !CHILD_SLOTS[parent.type]?.includes(slot)) return tree;
+    if (containsId(source, parentId)) return tree;
+  } else if (slot != null) {
+    return tree;
+  }
+
+  const extracted = extractBlock(tree, sourceId);
+  if (!extracted.moved) return tree;
+
+  if (parentId == null) {
+    const destinationIndex = target.index;
+    const sameRoot = !slot && tree.some((block) => block.id === sourceId);
+    const adjustedIndex = Number.isInteger(destinationIndex) && sameRoot
+      ? destinationIndex
+      : destinationIndex;
+    return insertBlock(extracted.items, extracted.moved, adjustedIndex);
+  }
+
+  let inserted = false;
+  const insertIntoParent = (items) => items.map((block) => {
+    if (block.id === parentId) {
+      inserted = true;
+      return {
+        ...block,
+        [slot]: insertBlock(block[slot] || [], extracted.moved, target.index),
+      };
+    }
+    const updated = { ...block };
+    for (const childSlot of ["then", "else", "body"]) {
+      if (Array.isArray(block[childSlot])) {
+        updated[childSlot] = insertIntoParent(block[childSlot]);
+      }
+    }
+    return updated;
+  });
+  const result = insertIntoParent(extracted.items);
+  return inserted ? result : tree;
+}
+
+export function findBlock(tree, id) {
+  for (const block of tree || []) {
+    if (block.id === id) return block;
+    for (const slot of ["then", "else", "body"]) {
+      const found = findBlock(block[slot] || [], id);
+      if (found) return found;
+    }
+  }
+  return null;
+}
