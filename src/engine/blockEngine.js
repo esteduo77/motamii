@@ -9,7 +9,7 @@ const quoteJs = (value) => JSON.stringify(value ?? "");
 const supportedTypes = new Set([
   "heading", "text", "button", "image", "section",
   "variable", "local-save", "local-read", "game-score",
-  "condition", "repeat",
+  "condition", "repeat", "wait",
 ]);
 
 function parseCondition(source) {
@@ -137,8 +137,10 @@ function compileStatements(blocks, path = "root") {
         break;
       case "text":
       case "heading": {
-        const tag = block.type === "heading" ? "h2" : "p";
-        statements.push("{ const node = document.createElement(" + quoteJs(tag) + "); node.textContent = " + quoteJs(block.value) + "; document.getElementById('motamii-runtime-output')?.append(node); }");
+        if (path !== "root") {
+          const tag = block.type === "heading" ? "h2" : "p";
+          statements.push("{ const node = document.createElement(" + quoteJs(tag) + "); node.textContent = " + quoteJs(block.value) + "; document.getElementById('motamii-runtime-output')?.append(node); }");
+        }
         break;
       }
       default:
