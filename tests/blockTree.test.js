@@ -34,10 +34,12 @@ test("reorders blocks within a nested stack", () => {
 });
 
 test("rejects moving a parent into its own descendant", () => {
-  const original = tree();
-  const result = moveBlock(original, "if", { parentId: "repeat", slot: "body" });
-  assert.deepEqual(result, original);
+  const original = [{ id: "outer", type: "repeat", body: [
+    { id: "inner", type: "condition", then: [], else: [] },
+  ] }];
+  const result = moveBlock(original, "outer", { parentId: "inner", slot: "then" });
   assert.equal(result, original);
+  assert.deepEqual(result, original);
 });
 
 test("finds blocks at arbitrary nesting depth", () => {
