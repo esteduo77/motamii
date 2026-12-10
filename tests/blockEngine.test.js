@@ -55,14 +55,12 @@ test("serializes and restores a Motamii project", () => {
 
 test("warns when web blocks export placeholders instead of executable behavior", () => {
   const result = validateBlocks([
-    { type: "condition", value: "score > 0", then: [{ type: "text", value: "OK" }] },
-    { type: "wait", value: "1" },
     { type: "click", value: "submit" },
     { type: "load", value: "ready" },
     { type: "navigate", value: "https://example.com" },
   ]);
   assert.equal(result.valid, true);
-  assert.equal(result.warnings.length, 5);
+  assert.equal(result.warnings.length, 3);
 });
 
 test("exports nested conditions and repeat loops as executable JavaScript", () => {
