@@ -242,7 +242,8 @@ test("exports integrated text and numeric input fields into standalone web apps"
 
 test("rejects invalid text-input variable names and input modes", () => {
   assert.equal(validateBlocks([{ type: "text-input", value: "", inputKind: "text" }]).valid, false);
-  assert.equal(validateBlocks([{ type: "text-input", value: "answer", inputKind: "password" }]).valid, false);
+  assert.equal(validateBlocks([{ type: "text-input", value: "answer", inputKind: "password" }]).valid, true);
+  assert.equal(validateBlocks([{ type: "text-input", value: "answer", inputKind: "unknown" }]).valid, false);
 });
 
 test("exports local media selection, file validation and media preview", () => {
