@@ -1,15 +1,15 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Blocks, Braces, Cloud, Code2, Download, Eye, FilePlus2, Gamepad2,
   Globe2, HardDrive, Layers3, MousePointer2, Play, Plus, Rocket,
   Settings2, Smartphone, Sparkles, Trash2, Type, WandSparkles, History,
-  X, Zap, Palette, Circle, Square, Star, Eraser, Move, Upload, Download as DownloadIcon
+  X, Zap, Palette, Circle, Square, Star, Eraser, Move, Upload, Download as DownloadIcon, Pause
 } from "lucide-react";
 import "./style.css";
 import { generateWebProject } from "./engine/blockEngine.js";
 import { getEditorEventHandlers, runEditorProject } from "./engine/editorRuntime.js";
-import { runBlocks } from "./engine/blockRuntime.js";
+import { runBlocks, stepPhysicsWorld } from "./engine/blockRuntime.js";
 import { findBlock as findBlockInTree, moveBlock } from "./engine/blockTree.js";
 import { estimateProjectCosts, getCostServiceCatalog } from "./engine/costEstimator.js";
 
@@ -170,6 +170,7 @@ function App() {
   const [previewSprites, setPreviewSprites] = useState({});
   const [previewScenes, setPreviewScenes] = useState({ "scene-1": { id: "scene-1", name: "Scène 1", background: "#ffffff" } });
   const [activeSceneId, setActiveSceneId] = useState("scene-1");
+  const [physicsRunning, setPhysicsRunning] = useState(false);
   const [spriteName, setSpriteName] = useState("Nouveau sprite");
   const [spriteColor, setSpriteColor] = useState("#8b70ff");
   const [spriteTool, setSpriteTool] = useState("circle");
@@ -183,6 +184,24 @@ function App() {
   const [rightTab, setRightTab] = useState("properties");
   const [costConfig, setCostConfig] = useState({ usage: {}, rates: {} });
   const costEstimate = useMemo(() => estimateProjectCosts(blocks, { usage: costConfig.usage, rates: costConfig.rates }), [blocks, costConfig]);
+  useEffect(() => {
+    if (!physicsRunning) return undefined;
+    let frameId = 0;
+    let previousTime = null;
+    const animate = (timestamp) => {
+      if (previousTime !== null) {
+        const deltaMs = Math.min(50, Math.max(1, timestamp - previousTime));
+        setPreviewSprites((current) => Object.values(current).some((sprite) =>
+          sprite.physics && (sprite.sceneId || "scene-1") === activeSceneId
+        ) ? stepPhysicsWorld(current, deltaMs, {}, activeSceneId) : current);
+      }
+      previousTime = timestamp;
+      frameId = window.requestAnimationFrame(animate);
+    };
+    frameId = window.requestAnimationFrame(animate);
+    return () => window.cancelAnimationFrame(frameId);
+  }, [physicsRunning, activeSceneId]);
+
   const dragId = useRef(null);
   const current = findBlockInTree(blocks, selected);
 
@@ -306,6 +325,7 @@ function App() {
   };
 
   const runProject = async () => {
+    setPhysicsRunning(false);
     const startedAt = Date.now();
     addExecutionLog("info", "Projet", "Démarrage de l’exécution.");
     try {
@@ -490,7 +510,7 @@ function App() {
       </main>
 
       <section className="preview-section">
-        <div className="preview-head"><div className="preview-label"><Eye size={16}/><b>Aperçu du projet</b><span className="preview-live">EN DIRECT</span></div><div className="preview-actions"><button className={device === "desktop" ? "device active-device" : "device"} onClick={() => setDevice("desktop")}><Globe2 size={15}/></button><button className={device === "mobile" ? "device active-device" : "device"} onClick={() => setDevice("mobile")}><Smartphone size={15}/></button><button className="run-button" onClick={runProject}><Play size={14} fill="currentColor"/> Exécuter</button></div></div>
+        <div className="preview-head"><div className="preview-label"><Eye size={16}/><b>Aperçu du projet</b><span className="preview-live">EN DIRECT</span></div><div className="preview-actions"><button className={device === "desktop" ? "device active-device" : "device"} onClick={() => setDevice("desktop")}><Globe2 size={15}/></button><button className={device === "mobile" ? "device active-device" : "device"} onClick={() => setDevice("mobile")}><Smartphone size={15}/></button><button className={physicsRunning ? "mini-control physics-toggle-active" : "mini-control physics-toggle"} onClick={() => setPhysicsRunning((running) => !running)} title={physicsRunning ? "Arrêter la simulation" : "Démarrer la simulation"}>{physicsRunning ? <Pause size={13}/> : <Play size={13}/>} {physicsRunning ? "Arrêter" : "Simuler"}</button><button className="run-button" onClick={runProject}><Play size={14} fill="currentColor"/> Exécuter</button></div></div>
         <div className="preview-stage" tabIndex={0} onKeyDown={(event) => firePreviewEvent("event-key-down", event.key)} onKeyUp={(event) => firePreviewEvent("event-key-up", event.key)}>
           <div className="scene-toolbar"><label>Scène active <select value={activeSceneId} onChange={(e) => setActiveSceneId(e.target.value)}>{Object.values(previewScenes).map((scene) => <option key={scene.id} value={scene.id}>{scene.name}</option>)}</select></label><label>Décor <input aria-label="Couleur du décor" type="color" value={previewScenes[activeSceneId]?.background || "#ffffff"} onChange={(e) => setPreviewScenes((old) => ({ ...old, [activeSceneId]: { ...old[activeSceneId], background: e.target.value } }))}/></label><button onClick={() => { const name = window.prompt("Nom de la nouvelle scène :"); if (!name?.trim()) return; if (Object.values(previewScenes).some((scene) => scene.name.toLowerCase() === name.trim().toLowerCase())) { notify("Une scène porte déjà ce nom."); return; } const id = name.trim(); setPreviewScenes((old) => ({ ...old, [id]: { id, name: name.trim(), background: "#dceeff" } })); setActiveSceneId(id); }}>+ Nouvelle scène</button></div>
           <div className={`preview-browser ${device === "mobile" ? "mobile-preview" : ""}`}><div className="browser-bar"><div className="browser-dots"><i/><i/><i/></div><div className="browser-address"><span><Globe2 size={11}/></span> aperçu.motamii.local</div><span className="browser-more">•••</span></div><div className="site-preview" style={{ background: previewScenes[activeSceneId]?.background || "#ffffff" }} tabIndex={0} onClick={(event) => { event.currentTarget.focus(); firePreviewEvent("event-click"); }} onDoubleClick={() => firePreviewEvent("event-double-click")} onPointerDown={() => firePreviewEvent("event-pointer-down")} onPointerUp={() => firePreviewEvent("event-pointer-up")}>{blocks.map((b) => {
