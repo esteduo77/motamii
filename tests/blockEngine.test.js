@@ -190,3 +190,35 @@ test("web generator rejects secret API headers, unsafe URLs and invalid JSON pat
   assert.equal(validateBlocks([{ type: "api-request", url: "https://api.example.test", headers: '{"Authorization":"Bearer x"}', responseVariable: "data" }]).valid, false);
   assert.equal(validateBlocks([{ type: "api-json-value", sourceVariable: "data", path: "constructor.prototype", targetVariable: "value" }]).valid, false);
 });
+
+
+test("exports safe navigation, scrolling, URL variables and encoded links", () => {
+  const result = generateWebProject({ blocks: [
+    { type: "scroll-page", destination: "bottom", behavior: "smooth" },
+    { type: "scroll-page", destination: "position", y: "240", behavior: "instant" },
+    { type: "scroll-to-element", elementId: "contact", align: "center" },
+    { type: "open-url", url: "https://example.com/path", target: "blank" },
+    { type: "navigate-url", url: "https://example.org" },
+    { type: "get-current-url", targetVariable: "currentUrl" },
+    { type: "get-url-parameter", parameter: "id", targetVariable: "pageId" },
+    { type: "create-link", url: "https://example.com/?a=1&b=2", text: '<Voir "ici">', target: "blank" },
+  ] });
+  const html = result.files["index.html"], js = result.files["main.js"];
+  assert.match(html, /target="_blank" rel="noopener noreferrer"/);
+  assert.match(html, /&lt;Voir &quot;ici&quot;&gt;/);
+  assert.match(html, /a=1&amp;b=2/);
+  assert.match(js, /window\.scrollTo/);
+  assert.match(js, /scrollIntoView/);
+  assert.match(js, /window\.open/);
+  assert.match(js, /window\.location\.assign/);
+  assert.match(js, /window\.location\.href/);
+  assert.match(js, /URLSearchParams/);
+  assert.doesNotThrow(() => new vm.Script(js.replace('document.addEventListener("DOMContentLoaded", async () => {', 'async function motamiiTest() {').replace(/\}\);\s*$/, '}')));
+});
+
+test("rejects unsafe navigation protocols and malformed scroll targets", () => {
+  for (const type of ["open-url", "navigate-url", "create-link"]) {
+    assert.equal(validateBlocks([{ type, url: "javascript:alert(1)", text: "lien" }]).valid, false);
+  }
+  assert.equal(validateBlocks([{ type: "scroll-to-element", elementId: "bad id" }]).valid, false);
+});
