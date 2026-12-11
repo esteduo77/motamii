@@ -183,7 +183,7 @@ test("converts sprite costume and animation blocks", async () => {
     { type: "animate-sprite", name: "hero", duration: "80", loops: "2" },
   ]);
   assert.deepEqual(converted.blocks, [
-    { type: "sprite-create", name: "hero", x: 80, y: 80, appearance: "a", costumes: ["a", "b"] },
+    { type: "sprite-create", name: "hero", x: 80, y: 80, appearance: "a", costumes: ["a", "b"], radius: 20 },
     { type: "set-sprite-costume", name: "hero", index: 1 },
     { type: "next-sprite-costume", name: "hero" },
     { type: "animate-sprite", name: "hero", duration: 80, loops: 2 },
