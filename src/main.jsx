@@ -5,7 +5,7 @@ import {
   Globe2, HardDrive, Layers3, MousePointer2, Play, Plus, Rocket,
   Settings2, Smartphone, Sparkles, Trash2, Type, WandSparkles, History,
   X, Zap, Palette, Circle, Square, Star, Eraser, Move, Upload, Download as DownloadIcon, Pause,
-  Volume2, VolumeX, Music, Image as ImageIcon, Maximize2, EyeOff
+  Volume2, VolumeX, Music, Image as ImageIcon, Maximize2, EyeOff, Video, Square
 } from "lucide-react";
 import "./style.css";
 import { generateWebProject } from "./engine/blockEngine.js";
@@ -71,6 +71,13 @@ const catalog = [
     ["show-sprite", "Afficher un objet", "Rendre visible un sprite", Eye],
     ["hide-sprite", "Masquer un objet", "Cacher un sprite sans le supprimer", EyeOff],
   ]},
+  { group: "Vidéo", color: "pink", items: [
+    ["video-play", "Lire une vidéo", "Afficher et lire une vidéo", Video],
+    ["video-pause", "Mettre en pause", "Suspendre une vidéo", Pause],
+    ["video-resume", "Reprendre la vidéo", "Continuer la lecture", Play],
+    ["video-stop", "Arrêter la vidéo", "Revenir au début", Square],
+    ["video-volume", "Volume vidéo", "Régler le volume de la vidéo", Volume2],
+  ]},
   { group: "Audio", color: "yellow", items: [
     ["audio-play", "Jouer un son", "Lire un effet sonore", Volume2],
     ["audio-stop", "Arrêter un son", "Arrêter un effet sonore précis ou tous les sons", VolumeX],
@@ -129,6 +136,11 @@ const templates = {
   "audio-volume": { label: "Régler le volume", channel: "sound", name: "clic", volume: "0.7" },
   "music-play": { label: "Jouer une musique", src: "assets/musique.mp3", volume: "0.5" },
   "music-stop": { label: "Arrêter la musique" },
+  "video-play": { label: "Lire une vidéo", name: "video", src: "assets/video.mp4", volume: "1", loop: false, controls: true },
+  "video-pause": { label: "Mettre en pause", name: "video" },
+  "video-resume": { label: "Reprendre la vidéo", name: "video" },
+  "video-stop": { label: "Arrêter la vidéo", name: "video" },
+  "video-volume": { label: "Volume vidéo", name: "video", volume: "0.7" },
   "move-sprite": { label: "Déplacer un objet", name: "joueur", distance: "20" },
   "set-sprite-position": { label: "Définir la position", name: "joueur", x: "100", y: "100" },
   "turn-sprite": { label: "Tourner un objet", name: "joueur", degrees: "15" },
@@ -212,10 +224,14 @@ function App() {
   const levelDrag = useRef(null);
   const levelFileInput = useRef(null);
   const blockImageFileInput = useRef(null);
+  const blockVideoFileInput = useRef(null);
+  const videoPlayersRef = useRef(new Map());
   const audioPlayersRef = useRef(new Map());
   useEffect(() => () => {
     for (const player of audioPlayersRef.current.values()) player.pause();
     audioPlayersRef.current.clear();
+    for (const player of videoPlayersRef.current.values()) { player.pause(); player.remove(); }
+    videoPlayersRef.current.clear();
   }, []);
   const platformsRef = useRef(previewPlatforms);
   platformsRef.current = previewPlatforms;
@@ -496,6 +512,68 @@ function App() {
     }
   };
 
+  const performVideoAction = (action) => {
+    const players = videoPlayersRef.current;
+    const currentPlayer = players.get(action.name);
+    if (action.type === "pause") { currentPlayer?.pause(); return; }
+    if (action.type === "resume") {
+      if (currentPlayer) currentPlayer.play().catch((error) => addExecutionLog("warning", "Vidéo", "Lecture vidéo bloquée ou indisponible.", error.message));
+      return;
+    }
+    if (action.type === "stop") {
+      if (currentPlayer) { currentPlayer.pause(); try { currentPlayer.currentTime = 0; } catch {} }
+      return;
+    }
+    if (action.type === "volume") { if (currentPlayer) currentPlayer.volume = Math.max(0, Math.min(1, action.volume)); return; }
+    if (action.type === "play") {
+      if (currentPlayer) { currentPlayer.pause(); currentPlayer.remove(); }
+      const player = document.createElement("video");
+      player.src = action.src;
+      player.controls = action.controls !== false;
+      player.playsInline = true;
+      player.preload = "metadata";
+      player.loop = Boolean(action.loop);
+      player.volume = Math.max(0, Math.min(1, action.volume));
+      player.className = "motamii-video-player";
+      player.style.position = "absolute";
+      player.style.right = "12px";
+      player.style.bottom = "12px";
+      player.style.width = "min(360px, calc(100% - 24px))";
+      player.style.maxHeight = "42%";
+      player.style.zIndex = "20";
+      player.style.background = "#000";
+      player.style.borderRadius = "8px";
+      player.style.objectFit = "contain";
+      cameraViewportRef.current?.appendChild(player);
+      players.set(action.name, player);
+      player.play().catch((error) => addExecutionLog("warning", "Vidéo", "Lecture vidéo bloquée ou indisponible.", error.message));
+    }
+  };
+
+  const importVideoIntoSelectedBlock = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const supported = ["video/mp4", "video/webm", "video/ogg", "video/x-m4v"];
+    if (!supported.includes(file.type)) {
+      notify("Format accepté : MP4, WebM, OGV ou M4V.");
+      event.target.value = "";
+      return;
+    }
+    if (file.size > 25 * 1024 * 1024) {
+      notify("Vidéo trop volumineuse (25 Mo maximum).");
+      event.target.value = "";
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      updateBlock("src", String(reader.result || ""));
+      notify("Vidéo importée dans le bloc sélectionné.");
+    };
+    reader.onerror = () => notify("Impossible de lire cette vidéo.");
+    reader.readAsDataURL(file);
+    event.target.value = "";
+  };
+
   const runProject = async () => {
     setPhysicsRunning(false);
     const startedAt = Date.now();
@@ -503,7 +581,7 @@ function App() {
     try {
       const handlers = getEditorEventHandlers(blocks);
       setActiveEventHandlers(handlers);
-      const result = await runEditorProject(blocks, { scenes: previewScenes, activeSceneId, platforms: previewPlatforms, onPlatformsChange: (platforms) => setPreviewPlatforms(platforms), onSpritesChange: (sprites) => setPreviewSprites(sprites), onScenesChange: (scenes, activeId, sprites) => { setPreviewScenes(scenes); setActiveSceneId(activeId); if (sprites) setPreviewSprites(sprites); }, onAudioAction: performAudioAction, input: async (prompt, details) => { const answer = window.prompt(prompt || (details.kind === "number" ? "Saisis un nombre :" : "Saisis un texte :")); if (answer === null) throw new Error("Saisie annulée."); return answer; } });
+      const result = await runEditorProject(blocks, { scenes: previewScenes, activeSceneId, platforms: previewPlatforms, onPlatformsChange: (platforms) => setPreviewPlatforms(platforms), onSpritesChange: (sprites) => setPreviewSprites(sprites), onScenesChange: (scenes, activeId, sprites) => { setPreviewScenes(scenes); setActiveSceneId(activeId); if (sprites) setPreviewSprites(sprites); }, onAudioAction: performAudioAction, onVideoAction: performVideoAction, input: async (prompt, details) => { const answer = window.prompt(prompt || (details.kind === "number" ? "Saisis un nombre :" : "Saisis un texte :")); if (answer === null) throw new Error("Saisie annulée."); return answer; } });
       setPreviewSprites(result.sprites || {});
       setPreviewPlatforms(result.platforms || {});
       setPreviewScenes(result.scenes || previewScenes);
@@ -758,7 +836,7 @@ function App() {
     const matching = activeEventHandlers.filter((handler) => handler.type === type && (!handler.key || handler.key.toLowerCase() === key.toLowerCase()));
     for (const handler of matching) {
       try {
-        const result = await runBlocks(handler.blocks, { sprites: previewSprites, platforms: previewPlatforms, scenes: previewScenes, activeSceneId, onPlatformsChange: (platforms) => setPreviewPlatforms(platforms), onSpritesChange: (sprites) => setPreviewSprites(sprites), onScenesChange: (scenes, activeId, sprites) => { setPreviewScenes(scenes); setActiveSceneId(activeId); if (sprites) setPreviewSprites(sprites); }, onAudioAction: performAudioAction });
+        const result = await runBlocks(handler.blocks, { sprites: previewSprites, platforms: previewPlatforms, scenes: previewScenes, activeSceneId, onPlatformsChange: (platforms) => setPreviewPlatforms(platforms), onSpritesChange: (sprites) => setPreviewSprites(sprites), onScenesChange: (scenes, activeId, sprites) => { setPreviewScenes(scenes); setActiveSceneId(activeId); if (sprites) setPreviewSprites(sprites); }, onAudioAction: performAudioAction, onVideoAction: performVideoAction });
         setPreviewSprites(result.sprites || {});
         setPreviewPlatforms(result.platforms || previewPlatforms);
         setPreviewScenes(result.scenes || previewScenes);
@@ -814,13 +892,18 @@ function App() {
           <div className="right-tabs"><button className={rightTab === "properties" ? "right-tab-active" : ""} onClick={() => setRightTab("properties")}><Settings2 size={15}/> Propriétés</button><button className={rightTab === "code" ? "right-tab-active" : ""} onClick={() => setRightTab("code")}><Code2 size={15}/> Code</button><button className={rightTab === "costs" ? "right-tab-active" : ""} onClick={() => setRightTab("costs")}><HardDrive size={15}/> Coûts</button><button className={rightTab === "log" ? "right-tab-active" : ""} onClick={() => setRightTab("log")}><History size={15}/> Journal</button><button className={rightTab === "sprites" ? "right-tab-active" : ""} onClick={() => setRightTab("sprites")}><Palette size={15}/> Sprites</button></div>
           {rightTab === "costs" ? <div className="cost-panel"><div className="property-heading"><div><small>AVANT PUBLICATION</small><h3>Coûts des services</h3></div><span className="property-symbol"><HardDrive size={18}/></span></div><p className="cost-intro">Motamii repère les blocs qui nécessitent un service externe. Renseigne une consommation mensuelle et le tarif de chaque fournisseur pour obtenir une estimation.</p><div className="cost-total"><span>Total mensuel estimé</span><strong>{money(costEstimate.estimatedMonthlyTotal)}</strong><small>{costEstimate.services.length} service(s) détecté(s)</small></div>{costEstimate.services.length ? costEstimate.services.map((service) => { const definition = getCostServiceCatalog().find((item) => item.id === service.id); const usageValue = costConfig.usage?.[definition.usageKey] ?? ""; const rateValue = costConfig.rates?.[service.id]?.[definition.rateKey] ?? ""; return <div className="cost-service" key={service.id}><div className="cost-service-head"><b>{service.label}</b><span>{service.blockCount} bloc(s)</span></div><label className="field-label">Consommation estimée / mois ({service.unit})<input type="number" min="0" value={usageValue} onChange={(e) => updateCostConfig(service.id, "usage", definition.usageKey, e.target.value)} placeholder="Ex. 25000"/></label><label className="field-label">Tarif fournisseur ({costEstimate.currency})<input type="number" min="0" step="any" value={rateValue} onChange={(e) => updateCostConfig(service.id, "rates", definition.rateKey, e.target.value)} placeholder="Prix selon le fournisseur"/></label><div className="cost-line-total">{service.pricingConfigured ? <><span>Coût mensuel estimé</span><b>{money(service.monthlyCost)}</b></> : <span className="cost-missing">{!service.rateConfigured ? "Tarif fournisseur à configurer" : "Consommation mensuelle à renseigner"} — estimation incomplète</span>}</div><small className="cost-note">{service.note}</small></div>; }) : <div className="cost-empty">Aucun bloc payant ou service externe détecté dans ce projet.</div>}<p className="cost-disclaimer">{costEstimate.disclaimer} Les coûts réels peuvent varier selon l'utilisation, les offres et les frais supplémentaires du fournisseur.</p></div> : rightTab === "sprites" ? spritePanel : rightTab === "log" ? <div className="execution-log-panel"><div className="log-heading"><div><small>HISTORIQUE DE SESSION</small><h3>Journal des exécutions</h3></div><button className="log-clear" onClick={() => setExecutionLog([])} disabled={!executionLog.length}><Trash2 size={13}/> Effacer</button></div><div className="log-summary"><b>{executionLog.length}</b><span>événement(s) conservé(s) · maximum 200</span></div>{executionLog.length ? <div className="log-list">{executionLog.map((entry) => <article className="log-entry" key={entry.id}><span className={"log-status log-" + entry.level}>{entry.level === "success" ? "✓" : entry.level === "error" ? "!" : entry.level === "warning" ? "⚠" : "•"}</span><div className="log-entry-content"><div className="log-entry-meta"><b>{entry.source}</b><time>{entry.time}</time></div><p>{entry.message}</p>{entry.details && <small>{entry.details}</small>}</div></article>)}</div> : <div className="cost-empty"><History size={24}/><p>Aucune exécution enregistrée.</p><span>Clique sur « Exécuter » pour commencer à remplir le journal.</span></div>}<p className="cost-disclaimer">Le journal est temporaire : il reste disponible pendant cette session de l’éditeur et n’est pas envoyé dans le cloud.</p></div> : rightTab === "code" ? <div className="cost-empty">L’onglet Code sera complété dans une prochaine étape.</div> : <>{current ? <div className="properties"><div className="property-heading"><div><small>BLOC SÉLECTIONNÉ</small><h3>{current.label}</h3></div><span className="property-symbol"><Settings2 size={18}/></span></div><label className="field-label">Nom du bloc<input value={current.label} onChange={(e) => updateBlock("label", e.target.value)}/></label><label className="field-label">{["image"].includes(current.type) ? "URL de l'image" : ["click","load","condition","navigate","api","cloud-variable","cloud-save","multiplayer"].includes(current.type) ? "Valeur / paramètre" : "Contenu"}<textarea rows={3} value={current.value || ""} onChange={(e) => updateBlock("value", e.target.value)}/></label>{["button","click"].includes(current.type) && <label className="field-label">Action au clic<input value={current.action || ""} onChange={(e) => updateBlock("action", e.target.value)}/></label>}{["variable","local-save"].includes(current.type) && <label className="field-label">Valeur initiale<input value={current.initial || ""} onChange={(e) => updateBlock("initial", e.target.value)}/></label>}
           {current.type.startsWith("event-") && current.type.includes("key") && <label className="field-label">Touche (ex. Enter, Space, a)<input value={current.key || ""} onChange={(e) => updateBlock("key", e.target.value)}/><small>Laisse vide pour toutes les touches.</small></label>}
-          {["audio-play","audio-stop","audio-volume","sprite-create","sprite-delete","sprite-clone","set-sprite-image","set-sprite-size","show-sprite","hide-sprite","move-sprite","set-sprite-position","turn-sprite","set-sprite-direction","set-sprite-costume","next-sprite-costume","animate-sprite","if-sprite-touching","if-sprite-grounded","keep-sprite-in-bounds","enable-sprite-physics","physics-step","jump-sprite","set-sprite-horizontal-speed"].includes(current.type) && <label className="field-label">Nom de l’objet<input value={current.name || "joueur"} onChange={(e) => updateBlock("name", e.target.value)}/></label>}
+          {["audio-play","audio-stop","audio-volume","video-play","video-pause","video-resume","video-stop","video-volume","sprite-create","sprite-delete","sprite-clone","set-sprite-image","set-sprite-size","show-sprite","hide-sprite","move-sprite","set-sprite-position","turn-sprite","set-sprite-direction","set-sprite-costume","next-sprite-costume","animate-sprite","if-sprite-touching","if-sprite-grounded","keep-sprite-in-bounds","enable-sprite-physics","physics-step","jump-sprite","set-sprite-horizontal-speed"].includes(current.type) && <label className="field-label">Nom de l’objet<input value={current.name || "joueur"} onChange={(e) => updateBlock("name", e.target.value)}/></label>}
           {["scene-create","scene-switch"].includes(current.type) && <label className="field-label">Nom de la scène<input value={current.name || ""} onChange={(e) => updateBlock("name", e.target.value)}/></label>}
           {current.type === "scene-create" && <label className="field-label">Arrière-plan initial<input type="color" value={current.background || "#ffffff"} onChange={(e) => updateBlock("background", e.target.value)}/></label>}
           {current.type === "scene-set-background" && <label className="field-label">Couleur d’arrière-plan<input type="color" value={current.background || "#ffffff"} onChange={(e) => updateBlock("background", e.target.value)}/></label>}
           {["audio-play","music-play"].includes(current.type) && <><label className="field-label">URL ou chemin du fichier audio<input value={current.src || ""} onChange={(e) => updateBlock("src", e.target.value)} placeholder="assets/son.mp3"/></label><label className="field-label">Volume (0 à 1)<input type="number" min="0" max="1" step="0.05" value={current.volume ?? "1"} onChange={(e) => updateBlock("volume", e.target.value)}/></label>{current.type === "audio-play" && <label className="field-label">Lecture en boucle<select value={current.loop ? "yes" : "no"} onChange={(e) => updateBlock("loop", e.target.value === "yes")}><option value="no">Non</option><option value="yes">Oui</option></select></label>}<small>Formats pris en charge selon le navigateur : MP3, WAV, OGG, M4A, AAC et WebM. Pour l’export, place le fichier audio au chemin indiqué à côté des fichiers du jeu.</small></>}
           {current.type === "audio-volume" && <><label className="field-label">Canal<select value={current.channel || "sound"} onChange={(e) => updateBlock("channel", e.target.value)}><option value="sound">Effet sonore</option><option value="music">Musique</option></select></label><label className="field-label">Volume (0 à 1)<input type="number" min="0" max="1" step="0.05" value={current.volume ?? "0.7"} onChange={(e) => updateBlock("volume", e.target.value)}/></label></>}
           {current.type === "audio-stop" && <small>Laisse le nom vide pour arrêter tous les effets sonores.</small>}
+          {["video-play","video-pause","video-resume","video-stop","video-volume"].includes(current.type) && <label className="field-label">Nom de la vidéo<input value={current.name || "video"} onChange={(e) => updateBlock("name", e.target.value)}/></label>}
+          {current.type === "video-play" && <><label className="field-label">URL ou chemin de la vidéo<input value={current.src || ""} onChange={(e) => updateBlock("src", e.target.value)} placeholder="assets/video.mp4"/></label><button className="mini-control" type="button" onClick={() => blockVideoFileInput.current?.click()}><Upload size={13}/> Importer une vidéo</button><label className="field-label">Volume (0 à 1)<input type="number" min="0" max="1" step="0.05" value={current.volume ?? "1"} onChange={(e) => updateBlock("volume", e.target.value)}/></label><label className="field-label">Lecture en boucle<select value={current.loop ? "yes" : "no"} onChange={(e) => updateBlock("loop", e.target.value === "yes")}><option value="no">Non</option><option value="yes">Oui</option></select></label><label className="field-label">Afficher les commandes<select value={current.controls === false ? "no" : "yes"} onChange={(e) => updateBlock("controls", e.target.value === "yes")}><option value="yes">Oui</option><option value="no">Non</option></select></label><small>MP4, WebM, OGV ou M4V · Import local limité à 25 Mo.</small></>}
+          {current.type === "video-volume" && <label className="field-label">Volume (0 à 1)<input type="number" min="0" max="1" step="0.05" value={current.volume ?? "0.7"} onChange={(e) => updateBlock("volume", e.target.value)}/></label>}
+          {["video-pause","video-resume","video-stop"].includes(current.type) && <small>La commande agit sur la vidéo qui porte ce nom. La vidéo reste affichée après la mise en pause ou l’arrêt.</small>}
+          <input ref={blockVideoFileInput} type="file" accept="video/mp4,video/webm,video/ogg,video/x-m4v" onChange={importVideoIntoSelectedBlock} hidden/>
           {current.type === "set-sprite-image" && <><label className="field-label">URL ou chemin de l’image<input value={current.src || ""} onChange={(e) => updateBlock("src", e.target.value)} placeholder="assets/personnage.png"/></label><button className="mini-control" type="button" onClick={() => blockImageFileInput.current?.click()}><Upload size={13}/> Importer une image</button><small>PNG, JPG, GIF ou WebP · 5 Mo maximum pour un fichier importé.</small></>}
           {current.type === "sprite-create" && <><button className="mini-control" type="button" onClick={() => blockImageFileInput.current?.click()}><Upload size={13}/> Importer une image comme apparence</button><small>Une image importée remplace l’emoji du sprite. Formats PNG, JPG, GIF et WebP.</small></>}
           {current.type === "set-sprite-size" && <div className="bounds-fields"><label className="field-label">Largeur (px)<input type="number" min="1" max="2000" value={current.width ?? "96"} onChange={(e) => updateBlock("width", e.target.value)}/></label><label className="field-label">Hauteur (px)<input type="number" min="1" max="2000" value={current.height ?? "96"} onChange={(e) => updateBlock("height", e.target.value)}/></label></div>}
