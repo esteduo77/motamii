@@ -456,3 +456,23 @@ test("converts local media picker blocks and validates target variable and kind"
   assert.equal(result.variables.videoDataType, "video/mp4");
   assert.equal(result.variables.videoDataName, "clip.mp4");
 });
+
+test("converts JSON value, keys, array and stringify blocks", async () => {
+  const result = await runEditorProject([
+    { type: "variable", value: "apiResponse", initial: "" },
+    { type: "api-json-value", sourceVariable: "apiResponse", path: "records[0].title", targetVariable: "firstTitle" },
+    { type: "api-json-keys", sourceVariable: "apiResponse", path: "meta", targetList: "metaKeys" },
+    { type: "api-json-to-list", sourceVariable: "apiResponse", path: "records", targetList: "records" },
+    { type: "api-json-stringify", sourceVariable: "apiResponse", path: "meta", targetVariable: "metaText" },
+  ]);
+  assert.equal(result.variables.firstTitle, null);
+  assert.deepEqual(result.lists.metaKeys, []);
+  assert.deepEqual(result.lists.records, []);
+  assert.equal(result.variables.metaText, "");
+});
+
+test("rejects unsafe JSON paths in editor blocks", () => {
+  assert.throws(() => convertEditorBlocks([
+    { type: "api-json-value", sourceVariable: "apiResponse", path: "constructor.prototype", targetVariable: "out" },
+  ]), /chemin JSON invalide ou interdit/);
+});
