@@ -213,6 +213,37 @@ export async function runBlocks(blocks, options = {}) {
         case "set-variable":
           context.variables[block.name] = cloneValue(getValue(block.value, context));
           break;
+        case "scroll-page": {
+          const destination = block.destination || "top";
+          const y = destination === "bottom" ? "bottom" : destination === "position" ? Number(block.y) : "top";
+          if (destination === "position" && (!Number.isFinite(y) || y < 0 || y > 10000000)) throw new Error("Position de défilement invalide.");
+          if (!["top", "bottom", "position"].includes(destination) || !["smooth", "instant"].includes(block.behavior || "smooth")) throw new Error("Configuration de défilement invalide.");
+          options.onScroll?.({ destination: y, behavior: block.behavior || "smooth" });
+          break;
+        }
+        case "scroll-to-element": {
+          const elementId = String(block.elementId || "");
+          if (!/^[A-Za-z][A-Za-z0-9_:.\\-]{0,79}$/.test(elementId)) throw new Error("Identifiant HTML invalide.");
+          options.onScroll?.({ elementId, behavior: block.behavior || "smooth", align: block.align || "start" });
+          break;
+        }
+        case "open-url":
+        case "navigate-url": {
+          let parsed;
+          try { parsed = new URL(String(block.url || "")); } catch { throw new Error("URL invalide."); }
+          if (!["http:", "https:"].includes(parsed.protocol)) throw new Error("Seules les URL HTTP(S) sont autorisées.");
+          if (block.type === "open-url") options.onOpenUrl?.(parsed.href, block.target === "same" ? "same" : "blank");
+          else options.onNavigate?.(parsed.href);
+          break;
+        }
+        case "get-current-url":
+          if (!/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(String(block.targetVariable || ""))) throw new Error("Nom de variable invalide.");
+          context.variables[block.targetVariable] = String(options.currentUrl ?? "");
+          break;
+        case "get-url-parameter":
+          if (!/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(String(block.targetVariable || "")) || !String(block.parameter || "").trim()) throw new Error("Paramètre URL invalide.");
+          context.variables[block.targetVariable] = new URL(String(options.currentUrl || "https://motamii.invalid/")).searchParams.get(String(block.parameter));
+          break;
         case "api-request": {
           const method = String(block.method || "GET").toUpperCase();
           const url = String(block.url || "").trim();
