@@ -62,6 +62,13 @@ export function createSupabaseAuthClient(config, options = {}) {
       if (session?.user) session.user = data;
       return data;
     },
+    async updateEmail(email) {
+      if (!session?.access_token) throw new Error("Connecte-toi avant de modifier ton adresse e-mail.");
+      const nextEmail = safeEmail(email);
+      const data = await request("/auth/v1/user", { method: "PUT", authenticated: true, body: { email: nextEmail } });
+      if (session?.user && data) session.user = data;
+      return { status: "email-change-pending", user: data?.user || data };
+    },
     async requestPasswordReset(email) {
       await request("/auth/v1/recover", { method: "POST", body: { email: safeEmail(email) } });
       return true;
