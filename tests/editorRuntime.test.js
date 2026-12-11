@@ -302,3 +302,24 @@ test("rejects invalid platform geometry and grounded block names", () => {
   assert.throws(() => convertEditorBlocks([{ type: "if-sprite-grounded", name: "" }]), /nom d’objet manquant/);
   assert.throws(() => convertEditorBlocks([{ type: "set-sprite-horizontal-speed", name: "hero", speed: "12000" }]), /vitesse horizontale invalide/);
 });
+
+
+test("converts dynamic sprite creation, deletion and cloning blocks", () => {
+  const converted = convertEditorBlocks([
+    { type: "sprite-create", name: "gem", x: "25", y: "40", radius: "12" },
+    { type: "sprite-clone", name: "hero", cloneName: "hero-copy", offsetX: "-10", offsetY: "15" },
+    { type: "sprite-delete", name: "gem" },
+  ]);
+  assert.deepEqual(converted.blocks, [
+    { type: "sprite-create", name: "gem", x: 25, y: 40, appearance: "⭐", costumes: [], radius: 12 },
+    { type: "sprite-clone", name: "hero", cloneName: "hero-copy", offsetX: -10, offsetY: 15 },
+    { type: "sprite-delete", name: "gem" },
+  ]);
+  assert.equal(converted.warnings.length, 0);
+});
+
+test("rejects invalid dynamic sprite parameters", () => {
+  assert.throws(() => convertEditorBlocks([{ type: "sprite-create", name: " ", x: "NaN" }]), /nom, position ou rayon/);
+  assert.throws(() => convertEditorBlocks([{ type: "sprite-clone", name: "hero", offsetX: "oops" }]), /paramètres de clonage invalides/);
+  assert.throws(() => convertEditorBlocks([{ type: "sprite-delete", name: " " }]), /nom d’objet manquant/);
+});
