@@ -16,6 +16,12 @@ Le runtime possède un système de scènes en mémoire. Chaque scène possède u
 
 Trois blocs sont disponibles : **Créer une scène** (crée ou réactive une scène portant ce nom), **Changer de scène** (active une scène existante) et **Arrière-plan de scène** (modifie le décor actif). Les changements sont propagés à l’aperçu pendant l’exécution et les déclencheurs. Les scènes et leurs sprites ne sont conservés que dans la session de l’éditeur ; leur export autonome dans un jeu 2D reste à réaliser.
 
+## Collisions et limites des jeux 2D
+
+La catégorie « Mouvement & interaction » comprend deux nouveaux blocs. **Si deux objets se touchent** compare les cercles de collision de deux sprites (distance entre centres et somme des rayons) et exécute la branche « SI CONTACT » ou « SINON ». Les sprites doivent appartenir à la même scène. Le rayon se règle sur le bloc « Créer un objet » (20 pixels par défaut).
+
+**Garder dans le terrain** contraint la position d’un sprite à une zone rectangulaire configurable (X/Y minimum et maximum). Le rayon de collision est pris en compte pour éviter que le bord du sprite dépasse. Ces blocs sont exécutés lorsqu’ils sont atteints dans le script ; ils ne constituent pas encore un moteur physique continu et ne génèrent pas de rebond automatique. Le support dans l’export autonome des jeux reste à réaliser.
+
 ## Créateur de sprites
 
 L’onglet « Sprites » contient un premier atelier de dessin : ajout de cercles, rectangles et étoiles, choix de couleur, costumes multiples, effacement du costume, arrière-plans d’atelier et une petite bibliothèque de personnages emoji. Les dessins sont conservés dans l’état de la session de l’éditeur. L’atelier permet aussi d’importer des images locales (5 Mo maximum par fichier), de sélectionner/déplacer une forme, d’effacer une forme, de redimensionner la sélection et d’exporter le costume en SVG. Le bouton « Associer tous les costumes » transmet les costumes dessinés au bloc « Créer un objet » sélectionné. Les blocs « Choisir un costume », « Costume suivant » et « Animer un objet » peuvent ensuite changer l’apparence du sprite dans l’aperçu en direct. L’animation accepte une durée de 40 à 5 000 ms par image et de 1 à 100 cycles. Elle s’exécute pendant l’exécution du projet ou d’un déclencheur et peut être interrompue en arrêtant l’exécution lorsque le signal d’annulation est fourni au runtime. L’export des ressources animées dans les projets autonomes reste à compléter.
