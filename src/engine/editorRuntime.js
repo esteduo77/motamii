@@ -330,18 +330,18 @@ export function convertEditorBlocks(blocks = []) {
         const password = String(block.password || "");
         const userVariable = String(block.userVariable || "authUser").trim();
         const statusVariable = String(block.statusVariable || "authStatus").trim();
-        if (!email || !password.startsWith("$") || !/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(userVariable) || !/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(statusVariable)) throw new Error(where + " : renseigne l’e-mail, le mot de passe et des noms de variables valides.");
+        if (!email || !password.startsWith("$") || !/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(userVariable) || !/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(statusVariable)) throw new Error(where + " : renseigne l’e-mail, le mot de passe et des noms de variables valides.");
         return [{ type: block.type, email: parseTextValue(email), password: parseTextValue(password), userVariable, statusVariable }];
       }
       case "auth-sign-out": {
         const statusVariable = String(block.statusVariable || "authStatus").trim();
-        if (!/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(statusVariable)) throw new Error(where + " : nom de variable de statut invalide.");
+        if (!/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(statusVariable)) throw new Error(where + " : nom de variable de statut invalide.");
         return [{ type: block.type, statusVariable }];
       }
       case "auth-get-profile": {
         const userVariable = String(block.userVariable || "authUser").trim();
         const statusVariable = String(block.statusVariable || "authStatus").trim();
-        if (!/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(userVariable) || !/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(statusVariable)) throw new Error(where + " : noms de variables de profil invalides.");
+        if (!/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(userVariable) || !/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(statusVariable)) throw new Error(where + " : noms de variables de profil invalides.");
         return [{ type: block.type, userVariable, statusVariable }];
       }
       case "api-request": {
