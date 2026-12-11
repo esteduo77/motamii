@@ -180,6 +180,8 @@ function App() {
   const [previewScenes, setPreviewScenes] = useState({ "scene-1": { id: "scene-1", name: "Scène 1", background: "#ffffff" } });
   const [activeSceneId, setActiveSceneId] = useState("scene-1");
   const [physicsRunning, setPhysicsRunning] = useState(false);
+  const [controlledSpriteName, setControlledSpriteName] = useState("");
+  const pressedGameKeys = useRef(new Set());
   const [spriteName, setSpriteName] = useState("Nouveau sprite");
   const [spriteColor, setSpriteColor] = useState("#8b70ff");
   const [spriteTool, setSpriteTool] = useState("circle");
@@ -433,6 +435,59 @@ function App() {
   };
   const money = (value) => new Intl.NumberFormat("fr-FR", { style: "currency", currency: costEstimate.currency }).format(value);
 
+  const getControlledSprite = (sprites) => {
+    const chosen = controlledSpriteName && sprites[controlledSpriteName];
+    if (chosen && chosen.physics && (chosen.sceneId || "scene-1") === activeSceneId) return chosen;
+    return Object.values(sprites).find((sprite) => sprite?.physics && (sprite.sceneId || "scene-1") === activeSceneId) || null;
+  };
+
+  const updatePlayerFromKeys = (keys, jump = false) => {
+    setPreviewSprites((current) => {
+      const player = getControlledSprite(current);
+      if (!player?.physics) return current;
+      const name = player.name;
+      const horizontal = (keys.has("arrowleft") || keys.has("a") ? -1 : 0)
+        + (keys.has("arrowright") || keys.has("d") ? 1 : 0);
+      const next = { ...current, [name]: { ...player, physics: { ...player.physics } } };
+      if (jump && player.physics.grounded) {
+        next[name].physics.vy = -420;
+        next[name].physics.grounded = false;
+      }
+      next[name].physics.vx = horizontal * 220;
+      return next;
+    });
+  };
+
+  const handleGameKeyDown = (event) => {
+    const key = event.key.toLowerCase();
+    const isMove = ["arrowleft", "arrowright", "a", "d"].includes(key);
+    const isJump = event.code === "Space" || key === " ";
+    if (isMove || isJump) {
+      event.preventDefault();
+      const wasPressed = pressedGameKeys.current.has(key);
+      pressedGameKeys.current.add(key);
+      updatePlayerFromKeys(pressedGameKeys.current, isJump && !wasPressed && !event.repeat);
+    }
+    firePreviewEvent("event-key-down", event.key);
+  };
+
+  const handleGameKeyUp = (event) => {
+    const key = event.key.toLowerCase();
+    const isMove = ["arrowleft", "arrowright", "a", "d"].includes(key);
+    const isJump = event.code === "Space" || key === " ";
+    if (isMove || isJump) {
+      event.preventDefault();
+      pressedGameKeys.current.delete(key);
+      updatePlayerFromKeys(pressedGameKeys.current);
+    }
+    firePreviewEvent("event-key-up", event.key);
+  };
+
+  const releaseGameKeys = () => {
+    pressedGameKeys.current.clear();
+    updatePlayerFromKeys(pressedGameKeys.current);
+  };
+
   const firePreviewEvent = async (type, key = "") => {
     const matching = activeEventHandlers.filter((handler) => handler.type === type && (!handler.key || handler.key.toLowerCase() === key.toLowerCase()));
     for (const handler of matching) {
@@ -525,8 +580,8 @@ function App() {
 
       <section className="preview-section">
         <div className="preview-head"><div className="preview-label"><Eye size={16}/><b>Aperçu du projet</b><span className="preview-live">EN DIRECT</span></div><div className="preview-actions"><button className={device === "desktop" ? "device active-device" : "device"} onClick={() => setDevice("desktop")}><Globe2 size={15}/></button><button className={device === "mobile" ? "device active-device" : "device"} onClick={() => setDevice("mobile")}><Smartphone size={15}/></button><button className={physicsRunning ? "mini-control physics-toggle-active" : "mini-control physics-toggle"} onClick={() => setPhysicsRunning((running) => !running)} title={physicsRunning ? "Arrêter la simulation" : "Démarrer la simulation"}>{physicsRunning ? <Pause size={13}/> : <Play size={13}/>} {physicsRunning ? "Arrêter" : "Simuler"}</button><button className="run-button" onClick={runProject}><Play size={14} fill="currentColor"/> Exécuter</button></div></div>
-        <div className="preview-stage" tabIndex={0} onKeyDown={(event) => firePreviewEvent("event-key-down", event.key)} onKeyUp={(event) => firePreviewEvent("event-key-up", event.key)}>
-          <div className="scene-toolbar"><label>Scène active <select value={activeSceneId} onChange={(e) => setActiveSceneId(e.target.value)}>{Object.values(previewScenes).map((scene) => <option key={scene.id} value={scene.id}>{scene.name}</option>)}</select></label><label>Décor <input aria-label="Couleur du décor" type="color" value={previewScenes[activeSceneId]?.background || "#ffffff"} onChange={(e) => setPreviewScenes((old) => ({ ...old, [activeSceneId]: { ...old[activeSceneId], background: e.target.value } }))}/></label><button onClick={() => { const name = window.prompt("Nom de la nouvelle scène :"); if (!name?.trim()) return; if (Object.values(previewScenes).some((scene) => scene.name.toLowerCase() === name.trim().toLowerCase())) { notify("Une scène porte déjà ce nom."); return; } const id = name.trim(); setPreviewScenes((old) => ({ ...old, [id]: { id, name: name.trim(), background: "#dceeff" } })); setActiveSceneId(id); }}>+ Nouvelle scène</button></div>
+        <div className="preview-stage" tabIndex={0} onKeyDown={handleGameKeyDown} onKeyUp={handleGameKeyUp} onBlur={releaseGameKeys}>
+          <div className="scene-toolbar"><label>Personnage <select aria-label="Personnage contrôlé" value={controlledSpriteName || Object.values(previewSprites).find((sprite) => sprite?.physics && (sprite.sceneId || "scene-1") === activeSceneId)?.name || ""} onChange={(event) => { pressedGameKeys.current.clear(); setControlledSpriteName(event.target.value); }}><option value="">Automatique</option>{Object.values(previewSprites).filter((sprite) => sprite?.physics && (sprite.sceneId || "scene-1") === activeSceneId).map((sprite) => <option key={sprite.name} value={sprite.name}>{sprite.name}</option>)}</select></label><span className="game-key-hint">← → / A D : bouger · Espace : sauter</span><label>Scène active <select value={activeSceneId} onChange={(e) => setActiveSceneId(e.target.value)}>{Object.values(previewScenes).map((scene) => <option key={scene.id} value={scene.id}>{scene.name}</option>)}</select></label><label>Décor <input aria-label="Couleur du décor" type="color" value={previewScenes[activeSceneId]?.background || "#ffffff"} onChange={(e) => setPreviewScenes((old) => ({ ...old, [activeSceneId]: { ...old[activeSceneId], background: e.target.value } }))}/></label><button onClick={() => { const name = window.prompt("Nom de la nouvelle scène :"); if (!name?.trim()) return; if (Object.values(previewScenes).some((scene) => scene.name.toLowerCase() === name.trim().toLowerCase())) { notify("Une scène porte déjà ce nom."); return; } const id = name.trim(); setPreviewScenes((old) => ({ ...old, [id]: { id, name: name.trim(), background: "#dceeff" } })); setActiveSceneId(id); }}>+ Nouvelle scène</button></div>
           <div className={`preview-browser ${device === "mobile" ? "mobile-preview" : ""}`}><div className="browser-bar"><div className="browser-dots"><i/><i/><i/></div><div className="browser-address"><span><Globe2 size={11}/></span> aperçu.motamii.local</div><span className="browser-more">•••</span></div><div className="site-preview" style={{ background: previewScenes[activeSceneId]?.background || "#ffffff" }} tabIndex={0} onClick={(event) => { event.currentTarget.focus(); firePreviewEvent("event-click"); }} onDoubleClick={() => firePreviewEvent("event-double-click")} onPointerDown={() => firePreviewEvent("event-pointer-down")} onPointerUp={() => firePreviewEvent("event-pointer-up")}>{blocks.map((b) => {
           if (b.type === "heading") return <h1 key={b.id}>{b.value}</h1>;
           if (b.type === "text") return <p key={b.id}>{b.value}</p>;
