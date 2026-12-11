@@ -307,6 +307,9 @@ export function generateWebProject({ name = "Mon projet Motamii", blocks = [] } 
         elements.push('<video class="motamii-video" data-motamii-video="' + escapeHtml(block.name || "video") + '" src="' + escapeHtml(block.src) + '"' + (block.controls === false ? "" : " controls") + (block.loop ? " loop" : "") + ' playsinline preload="metadata"></video>');
         if (block.volume !== undefined) scripts.push("document.querySelector('[data-motamii-video=' + CSS.escape(" + quoteJs(block.name || "video") + ") + ']')?.setAttribute('data-motamii-volume', " + quoteJs(String(block.volume)) + ");");
         break;
+      case "create-link":
+        elements.push('<a id="' + id + '" href="' + escapeHtml(block.url) + '"' + (block.target === "blank" ? ' target="_blank" rel="noopener noreferrer"' : "") + '>' + escapeHtml(block.text) + '</a>');
+        break;
       case "section":
         elements.push('<section class="motamii-section" id="' + id + '"><h2>' + escapeHtml(value) + "</h2></section>");
         break;
