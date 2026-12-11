@@ -559,7 +559,7 @@ function App() {
 
   const exportHtml = () => {
     try {
-      const result = generateWebProject({ name: projectName, blocks });
+      const result = generateWebProject({ name: projectName, blocks, authConfig });
       Object.entries(result.files).forEach(([filename, content], index) => {
         window.setTimeout(() => {
           const url = URL.createObjectURL(new Blob([content], {
