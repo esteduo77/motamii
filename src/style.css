@@ -255,3 +255,10 @@
 .input-dialog-actions .run-button { min-height:36px; }
 
 .preview-section { position: relative; }
+
+.media-input-help { margin: 0; color: var(--muted, #667085); font-size: 12px; line-height: 1.5; }
+.media-preview-result { display: grid; gap: 8px; margin: 12px 0; padding: 12px; border: 1px solid var(--border, #dce2ea); border-radius: 12px; background: var(--panel, #fff); }
+.media-preview-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 12px; }
+.media-preview-meta span { color: var(--muted, #667085); }
+.media-preview-result img, .media-preview-result video { display: block; max-width: 100%; max-height: 320px; border-radius: 8px; }
+.media-preview-result audio { width: 100%; }
