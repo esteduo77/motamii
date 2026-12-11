@@ -30,3 +30,27 @@ test("editor authentication blocks call the configured adapter and expose safe p
 test("authentication blocks fail clearly if no provider is configured", async () => {
   await assert.rejects(runEditorProject([{ type: "auth-get-profile", userVariable: "user", statusVariable: "status" }]), /Configure Supabase Auth/);
 });
+
+test("authentication guard executes only the connected or disconnected branch", async () => {
+  const connected = await runEditorProject([{
+    type: "auth-require-user",
+    userVariable: "currentUser",
+    then: [{ type: "text", value: "Espace privé" }],
+    else: [{ type: "text", value: "Connexion requise" }],
+  }], { auth: { getSession: () => ({ user: { id: "u42", email: "private@example.com" } }) } });
+  assert.deepEqual(connected.output, ["Espace privé"]);
+  assert.equal(connected.variables.currentUser.id, "u42");
+
+  const disconnected = await runEditorProject([{
+    type: "auth-require-user",
+    userVariable: "currentUser",
+    then: [{ type: "text", value: "Espace privé" }],
+    else: [{ type: "text", value: "Connexion requise" }],
+  }], { auth: { getSession: () => null } });
+  assert.deepEqual(disconnected.output, ["Connexion requise"]);
+  assert.equal(disconnected.variables.currentUser, null);
+});
+
+test("authentication guard requires a configured provider", async () => {
+  await assert.rejects(runEditorProject([{ type: "auth-require-user", then: [], else: [] }]), /Configure Supabase Auth/);
+});
