@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import {
   Blocks, Braces, Cloud, Code2, Download, Eye, FilePlus2, Gamepad2,
   Globe2, HardDrive, Layers3, MousePointer2, Play, Plus, Rocket,
-  Settings2, Smartphone, Sparkles, Trash2, Type, WandSparkles,
+  Settings2, Smartphone, Sparkles, Trash2, Type, WandSparkles, History,
   X, Zap
 } from "lucide-react";
 import "./style.css";
@@ -129,6 +129,7 @@ function App() {
   const [device, setDevice] = useState("desktop");
   const [toast, setToast] = useState("");
   const [runMessage, setRunMessage] = useState("");
+  const [executionLog, setExecutionLog] = useState([]);
   const [activeEventHandlers, setActiveEventHandlers] = useState([]);
   const [previewSprites, setPreviewSprites] = useState({});
   const [projectType, setProjectType] = useState("site");
@@ -137,6 +138,11 @@ function App() {
   const costEstimate = useMemo(() => estimateProjectCosts(blocks, { usage: costConfig.usage, rates: costConfig.rates }), [blocks, costConfig]);
   const dragId = useRef(null);
   const current = findBlockInTree(blocks, selected);
+
+  const addExecutionLog = (level, source, message, details = "") => {
+    const entry = { id: Date.now() + Math.random(), time: new Date().toLocaleTimeString("fr-FR"), level, source, message, details };
+    setExecutionLog((old) => [entry, ...old].slice(0, 200));
+  };
 
   const notify = (message) => {
     setToast(message);
@@ -253,6 +259,8 @@ function App() {
   };
 
   const runProject = async () => {
+    const startedAt = Date.now();
+    addExecutionLog("info", "Projet", "Démarrage de l’exécution.");
     try {
       const handlers = getEditorEventHandlers(blocks);
       setActiveEventHandlers(handlers);
@@ -260,9 +268,13 @@ function App() {
       setPreviewSprites(result.sprites || {});
       const details = result.output.length ? " Sortie : " + result.output.join(" · ") : "";
       const warnings = result.warnings.length ? " Non exécutés : " + result.warnings.join(" ; ") : "";
+      const duration = Date.now() - startedAt;
       setRunMessage("Exécution terminée : " + result.steps + " instructions. " + handlers.length + " déclencheur(s) actif(s)." + details + warnings);
+      addExecutionLog("success", "Projet", "Exécution terminée en " + duration + " ms.", result.steps + " instruction(s) · " + handlers.length + " déclencheur(s) actif(s)" + (result.output.length ? " · Sortie : " + result.output.join(" · ") : ""));
+      result.warnings.forEach((warning) => addExecutionLog("warning", "Validation", warning));
     } catch (error) {
       setRunMessage("Erreur d’exécution : " + error.message);
+      addExecutionLog("error", "Projet", error.message, "L’exécution s’est arrêtée après " + (Date.now() - startedAt) + " ms.");
     }
   };
 
@@ -280,7 +292,11 @@ function App() {
         setPreviewSprites(result.sprites || {});
         const output = result.output.length ? " Sortie : " + result.output.join(" · ") : "";
         setRunMessage("Événement exécuté (" + handler.type + "). " + result.steps + " instructions." + output);
-      } catch (error) { setRunMessage("Erreur événement : " + error.message); }
+        addExecutionLog("success", "Événement · " + handler.type, "Déclencheur exécuté.", result.steps + " instruction(s)" + (result.output.length ? " · " + result.output.join(" · ") : ""));
+      } catch (error) {
+        setRunMessage("Erreur événement : " + error.message);
+        addExecutionLog("error", "Événement · " + handler.type, error.message);
+      }
     }
   };
 
@@ -322,8 +338,8 @@ function App() {
         </section>
 
         <aside className="right-panel">
-          <div className="right-tabs"><button className={rightTab === "properties" ? "right-tab-active" : ""} onClick={() => setRightTab("properties")}><Settings2 size={15}/> Propriétés</button><button className={rightTab === "code" ? "right-tab-active" : ""} onClick={() => setRightTab("code")}><Code2 size={15}/> Code</button><button className={rightTab === "costs" ? "right-tab-active" : ""} onClick={() => setRightTab("costs")}><HardDrive size={15}/> Coûts</button></div>
-          {rightTab === "costs" ? <div className="cost-panel"><div className="property-heading"><div><small>AVANT PUBLICATION</small><h3>Coûts des services</h3></div><span className="property-symbol"><HardDrive size={18}/></span></div><p className="cost-intro">Motamii repère les blocs qui nécessitent un service externe. Renseigne une consommation mensuelle et le tarif de chaque fournisseur pour obtenir une estimation.</p><div className="cost-total"><span>Total mensuel estimé</span><strong>{money(costEstimate.estimatedMonthlyTotal)}</strong><small>{costEstimate.services.length} service(s) détecté(s)</small></div>{costEstimate.services.length ? costEstimate.services.map((service) => { const definition = getCostServiceCatalog().find((item) => item.id === service.id); const usageValue = costConfig.usage?.[definition.usageKey] ?? ""; const rateValue = costConfig.rates?.[service.id]?.[definition.rateKey] ?? ""; return <div className="cost-service" key={service.id}><div className="cost-service-head"><b>{service.label}</b><span>{service.blockCount} bloc(s)</span></div><label className="field-label">Consommation estimée / mois ({service.unit})<input type="number" min="0" value={usageValue} onChange={(e) => updateCostConfig(service.id, "usage", definition.usageKey, e.target.value)} placeholder="Ex. 25000"/></label><label className="field-label">Tarif fournisseur ({costEstimate.currency})<input type="number" min="0" step="any" value={rateValue} onChange={(e) => updateCostConfig(service.id, "rates", definition.rateKey, e.target.value)} placeholder="Prix selon le fournisseur"/></label><div className="cost-line-total">{service.pricingConfigured ? <><span>Coût mensuel estimé</span><b>{money(service.monthlyCost)}</b></> : <span className="cost-missing">{!service.rateConfigured ? "Tarif fournisseur à configurer" : "Consommation mensuelle à renseigner"} — estimation incomplète</span>}</div><small className="cost-note">{service.note}</small></div>; }) : <div className="cost-empty">Aucun bloc payant ou service externe détecté dans ce projet.</div>}<p className="cost-disclaimer">{costEstimate.disclaimer} Les coûts réels peuvent varier selon l'utilisation, les offres et les frais supplémentaires du fournisseur.</p></div> : rightTab === "code" ? <div className="cost-empty">L’onglet Code sera complété dans une prochaine étape.</div> : <>{current ? <div className="properties"><div className="property-heading"><div><small>BLOC SÉLECTIONNÉ</small><h3>{current.label}</h3></div><span className="property-symbol"><Settings2 size={18}/></span></div><label className="field-label">Nom du bloc<input value={current.label} onChange={(e) => updateBlock("label", e.target.value)}/></label><label className="field-label">{["image"].includes(current.type) ? "URL de l'image" : ["click","load","condition","navigate","api","cloud-variable","cloud-save","multiplayer"].includes(current.type) ? "Valeur / paramètre" : "Contenu"}<textarea rows={3} value={current.value || ""} onChange={(e) => updateBlock("value", e.target.value)}/></label>{["button","click"].includes(current.type) && <label className="field-label">Action au clic<input value={current.action || ""} onChange={(e) => updateBlock("action", e.target.value)}/></label>}{["variable","local-save"].includes(current.type) && <label className="field-label">Valeur initiale<input value={current.initial || ""} onChange={(e) => updateBlock("initial", e.target.value)}/></label>}
+          <div className="right-tabs"><button className={rightTab === "properties" ? "right-tab-active" : ""} onClick={() => setRightTab("properties")}><Settings2 size={15}/> Propriétés</button><button className={rightTab === "code" ? "right-tab-active" : ""} onClick={() => setRightTab("code")}><Code2 size={15}/> Code</button><button className={rightTab === "costs" ? "right-tab-active" : ""} onClick={() => setRightTab("costs")}><HardDrive size={15}/> Coûts</button><button className={rightTab === "log" ? "right-tab-active" : ""} onClick={() => setRightTab("log")}><History size={15}/> Journal</button></div>
+          {rightTab === "costs" ? <div className="cost-panel"><div className="property-heading"><div><small>AVANT PUBLICATION</small><h3>Coûts des services</h3></div><span className="property-symbol"><HardDrive size={18}/></span></div><p className="cost-intro">Motamii repère les blocs qui nécessitent un service externe. Renseigne une consommation mensuelle et le tarif de chaque fournisseur pour obtenir une estimation.</p><div className="cost-total"><span>Total mensuel estimé</span><strong>{money(costEstimate.estimatedMonthlyTotal)}</strong><small>{costEstimate.services.length} service(s) détecté(s)</small></div>{costEstimate.services.length ? costEstimate.services.map((service) => { const definition = getCostServiceCatalog().find((item) => item.id === service.id); const usageValue = costConfig.usage?.[definition.usageKey] ?? ""; const rateValue = costConfig.rates?.[service.id]?.[definition.rateKey] ?? ""; return <div className="cost-service" key={service.id}><div className="cost-service-head"><b>{service.label}</b><span>{service.blockCount} bloc(s)</span></div><label className="field-label">Consommation estimée / mois ({service.unit})<input type="number" min="0" value={usageValue} onChange={(e) => updateCostConfig(service.id, "usage", definition.usageKey, e.target.value)} placeholder="Ex. 25000"/></label><label className="field-label">Tarif fournisseur ({costEstimate.currency})<input type="number" min="0" step="any" value={rateValue} onChange={(e) => updateCostConfig(service.id, "rates", definition.rateKey, e.target.value)} placeholder="Prix selon le fournisseur"/></label><div className="cost-line-total">{service.pricingConfigured ? <><span>Coût mensuel estimé</span><b>{money(service.monthlyCost)}</b></> : <span className="cost-missing">{!service.rateConfigured ? "Tarif fournisseur à configurer" : "Consommation mensuelle à renseigner"} — estimation incomplète</span>}</div><small className="cost-note">{service.note}</small></div>; }) : <div className="cost-empty">Aucun bloc payant ou service externe détecté dans ce projet.</div>}<p className="cost-disclaimer">{costEstimate.disclaimer} Les coûts réels peuvent varier selon l'utilisation, les offres et les frais supplémentaires du fournisseur.</p></div> : rightTab === "log" ? <div className="execution-log-panel"><div className="log-heading"><div><small>HISTORIQUE DE SESSION</small><h3>Journal des exécutions</h3></div><button className="log-clear" onClick={() => setExecutionLog([])} disabled={!executionLog.length}><Trash2 size={13}/> Effacer</button></div><div className="log-summary"><b>{executionLog.length}</b><span>événement(s) conservé(s) · maximum 200</span></div>{executionLog.length ? <div className="log-list">{executionLog.map((entry) => <article className="log-entry" key={entry.id}><span className={"log-status log-" + entry.level}>{entry.level === "success" ? "✓" : entry.level === "error" ? "!" : entry.level === "warning" ? "⚠" : "•"}</span><div className="log-entry-content"><div className="log-entry-meta"><b>{entry.source}</b><time>{entry.time}</time></div><p>{entry.message}</p>{entry.details && <small>{entry.details}</small>}</div></article>)}</div> : <div className="cost-empty"><History size={24}/><p>Aucune exécution enregistrée.</p><span>Clique sur « Exécuter » pour commencer à remplir le journal.</span></div>}<p className="cost-disclaimer">Le journal est temporaire : il reste disponible pendant cette session de l’éditeur et n’est pas envoyé dans le cloud.</p></div> : rightTab === "code" ? <div className="cost-empty">L’onglet Code sera complété dans une prochaine étape.</div> : <>{current ? <div className="properties"><div className="property-heading"><div><small>BLOC SÉLECTIONNÉ</small><h3>{current.label}</h3></div><span className="property-symbol"><Settings2 size={18}/></span></div><label className="field-label">Nom du bloc<input value={current.label} onChange={(e) => updateBlock("label", e.target.value)}/></label><label className="field-label">{["image"].includes(current.type) ? "URL de l'image" : ["click","load","condition","navigate","api","cloud-variable","cloud-save","multiplayer"].includes(current.type) ? "Valeur / paramètre" : "Contenu"}<textarea rows={3} value={current.value || ""} onChange={(e) => updateBlock("value", e.target.value)}/></label>{["button","click"].includes(current.type) && <label className="field-label">Action au clic<input value={current.action || ""} onChange={(e) => updateBlock("action", e.target.value)}/></label>}{["variable","local-save"].includes(current.type) && <label className="field-label">Valeur initiale<input value={current.initial || ""} onChange={(e) => updateBlock("initial", e.target.value)}/></label>}
           {current.type.startsWith("event-") && current.type.includes("key") && <label className="field-label">Touche (ex. Enter, Space, a)<input value={current.key || ""} onChange={(e) => updateBlock("key", e.target.value)}/><small>Laisse vide pour toutes les touches.</small></label>}
           {["sprite-create","move-sprite","set-sprite-position","turn-sprite","set-sprite-direction"].includes(current.type) && <label className="field-label">Nom de l’objet<input value={current.name || "joueur"} onChange={(e) => updateBlock("name", e.target.value)}/></label>}
           {current.type === "sprite-create" && <><label className="field-label">Apparence (emoji ou texte)<input value={current.appearance || "⭐"} onChange={(e) => updateBlock("appearance", e.target.value)}/></label><label className="field-label">Position X<input type="number" value={current.x ?? "80"} onChange={(e) => updateBlock("x", e.target.value)}/></label><label className="field-label">Position Y<input type="number" value={current.y ?? "80"} onChange={(e) => updateBlock("y", e.target.value)}/></label></>}
