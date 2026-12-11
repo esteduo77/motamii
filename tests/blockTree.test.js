@@ -62,3 +62,11 @@ test("supports pointer trigger body slots", () => {
   const result = moveBlock(original, "move", { parentId: "pointer", slot: "body" });
   assert.deepEqual(result[0].body.map((block) => block.id), ["move"]);
 });
+
+
+test("supports nested collision branches as child stacks", () => {
+  const tree = [{ id: 1, type: "if-sprite-touching", then: [], else: [] }, { id: 2, type: "text" }];
+  const moved = moveBlock(tree, 2, { parentId: 1, slot: "then" });
+  assert.deepEqual(moved[0].then.map((block) => block.id), [2]);
+  assert.equal(moved[1], undefined);
+});
