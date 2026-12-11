@@ -418,3 +418,30 @@ test("converts API request and JSON extraction blocks for execution", async () =
   assert.throws(() => convertEditorBlocks([{ type: "api-request", url: "https://api.example.test", headers: '{"Authorization":"Bearer secret"}', responseVariable: "data" }]), /en-têtes invalides/);
   assert.throws(() => convertEditorBlocks([{ type: "api-json-value", sourceVariable: "data", path: "__proto__.x", targetVariable: "x" }]), /chemin JSON invalides/);
 });
+
+
+test("converts navigation and scrolling editor blocks", async () => {
+  const converted = convertEditorBlocks([
+    { type: "scroll-page", destination: "position", y: "120", behavior: "instant" },
+    { type: "scroll-to-element", elementId: "footer", align: "end" },
+    { type: "open-url", url: "https://example.com", target: "same" },
+    { type: "navigate-url", url: "https://example.org" },
+    { type: "get-current-url", targetVariable: "currentUrl" },
+    { type: "get-url-parameter", parameter: "ref", targetVariable: "refValue" },
+  ]);
+  assert.equal(converted.warnings.length, 0);
+  assert.deepEqual(converted.blocks[0], { type: "scroll-page", destination: "position", y: 120, behavior: "instant" });
+  const calls = [];
+  const result = await runEditorProject([
+    { type: "get-current-url", targetVariable: "currentUrl" },
+    { type: "get-url-parameter", parameter: "ref", targetVariable: "refValue" },
+    { type: "open-url", url: "https://example.com", target: "same" },
+  ], { currentUrl: "https://site.test/?ref=abc", onOpenUrl: (...args) => calls.push(args) });
+  assert.equal(result.variables.currentUrl, "https://site.test/?ref=abc");
+  assert.equal(result.variables.refValue, "abc");
+  assert.deepEqual(calls, [["https://example.com/", "same"]]);
+});
+
+test("rejects javascript URLs in navigation editor blocks", () => {
+  assert.throws(() => convertEditorBlocks([{ type: "navigate-url", url: "javascript:alert(1)" }]), /HTTP\(S\)/);
+});
