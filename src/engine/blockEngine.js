@@ -379,7 +379,7 @@ export function generateWebProject({ name = "Mon projet Motamii", blocks = [] } 
     ".motamii-form-check{display:flex;align-items:center;gap:10px}",
     ".motamii-form-check input{width:18px;min-height:18px}",
     ".motamii-form-submit{justify-self:start;border:0;border-radius:9px;padding:11px 18px;background:#7658ee;color:#fff;font:inherit;cursor:pointer}",
-    ".motamii-form-status{min-height:1.5em;color:#24734a}");
+    ".motamii-form-status{min-height:1.5em;color:#24734a}",
   ];
 
   blocks.forEach((block, index) => {
