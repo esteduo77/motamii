@@ -393,3 +393,7 @@ Le bloc **Saisir du texte** est aussi pris en charge par le générateur web. L�
 ### Importer et lire des médias locaux
 
 Le bloc **Importer un média** ouvre le sélecteur de fichiers de l’appareil. Il accepte les images, les fichiers audio et les vidéos, ou peut être limité à une seule catégorie dans ses propriétés. Les formats réellement lisibles dépendent du navigateur et des codecs disponibles. La taille maximale est de 10 Mo par fichier. Le fichier est lu localement sous forme de Data URL, sans envoi à un serveur. Sa Data URL, son nom et son type MIME sont enregistrés dans trois variables (par exemple `media`, `mediaName`, `mediaType`). L’aperçu affiche l’image ou un lecteur audio/vidéo. Le générateur web exporte aussi cette fonction dans les applications autonomes.
+
+### Gestionnaire de connexions API
+
+L’onglet **API** permet de créer des profils réutilisables avec un nom, une adresse de base HTTP(S) et des en-têtes publics au format JSON. Dans un bloc **Requête API HTTP**, sélectionne un profil pour appliquer son adresse et ses en-têtes au bloc, puis complète l’URL si nécessaire. Les profils sont conservés uniquement en mémoire pendant la session de l’éditeur : ils ne sont ni synchronisés ni sauvegardés dans le projet. Les en-têtes d’authentification, cookies, clés API, jetons et secrets sont refusés. Ce gestionnaire ne connecte pas les API privées ; celles-ci nécessitent un proxy serveur sécurisé.
