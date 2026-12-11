@@ -4,7 +4,8 @@ import {
   Blocks, Braces, Cloud, Code2, Download, Eye, FilePlus2, Gamepad2,
   Globe2, HardDrive, Layers3, MousePointer2, Play, Plus, Rocket,
   Settings2, Smartphone, Sparkles, Trash2, Type, WandSparkles, History,
-  X, Zap, Palette, Circle, Square, Star, Eraser, Move, Upload, Download as DownloadIcon, Pause
+  X, Zap, Palette, Circle, Square, Star, Eraser, Move, Upload, Download as DownloadIcon, Pause,
+  Volume2, VolumeX, Music
 } from "lucide-react";
 import "./style.css";
 import { generateWebProject } from "./engine/blockEngine.js";
@@ -64,6 +65,13 @@ const catalog = [
     ["multiplayer", "Multijoueur", "Salon et joueurs — à connecter", Gamepad2],
     ["api", "Appeler une API", "Envoyer une requête HTTP", Code2],
   ]},
+  { group: "Audio", color: "yellow", items: [
+    ["audio-play", "Jouer un son", "Lire un effet sonore", Volume2],
+    ["audio-stop", "Arrêter un son", "Arrêter un effet sonore précis ou tous les sons", VolumeX],
+    ["audio-volume", "Régler le volume", "Modifier le volume d’un son ou de la musique", Volume2],
+    ["music-play", "Jouer une musique", "Lancer une musique de fond en boucle", Music],
+    ["music-stop", "Arrêter la musique", "Arrêter la musique de fond", VolumeX],
+  ]},
   { group: "Mouvement & interaction", color: "pink", items: [
     ["sprite-create", "Créer un objet", "Ajouter un objet mobile à l’aperçu", Gamepad2],
     ["sprite-clone", "Cloner un objet", "Créer une copie d’un objet existant", Layers3],
@@ -106,6 +114,11 @@ const templates = {
   "sprite-create": { label: "Créer un objet", name: "joueur", appearance: "⭐", x: "80", y: "80", radius: "20" },
   "sprite-clone": { label: "Cloner un objet", name: "joueur", cloneName: "joueur-copie", offsetX: "24", offsetY: "24" },
   "sprite-delete": { label: "Supprimer un objet", name: "joueur" },
+  "audio-play": { label: "Jouer un son", name: "clic", src: "assets/clic.mp3", volume: "1", loop: false },
+  "audio-stop": { label: "Arrêter un son", name: "clic" },
+  "audio-volume": { label: "Régler le volume", channel: "sound", name: "clic", volume: "0.7" },
+  "music-play": { label: "Jouer une musique", src: "assets/musique.mp3", volume: "0.5" },
+  "music-stop": { label: "Arrêter la musique" },
   "move-sprite": { label: "Déplacer un objet", name: "joueur", distance: "20" },
   "set-sprite-position": { label: "Définir la position", name: "joueur", x: "100", y: "100" },
   "turn-sprite": { label: "Tourner un objet", name: "joueur", degrees: "15" },
@@ -188,6 +201,11 @@ function App() {
   const [selectedLevelItem, setSelectedLevelItem] = useState(null);
   const levelDrag = useRef(null);
   const levelFileInput = useRef(null);
+  const audioPlayersRef = useRef(new Map());
+  useEffect(() => () => {
+    for (const player of audioPlayersRef.current.values()) player.pause();
+    audioPlayersRef.current.clear();
+  }, []);
   const platformsRef = useRef(previewPlatforms);
   platformsRef.current = previewPlatforms;
   const [previewScenes, setPreviewScenes] = useState({ "scene-1": { id: "scene-1", name: "Scène 1", background: "#ffffff" } });
@@ -434,6 +452,39 @@ function App() {
     }
   };
 
+  const performAudioAction = (action) => {
+    const players = audioPlayersRef.current;
+    const key = action.channel === "music" ? "music" : "sound:" + action.name;
+    if (action.type === "stop") {
+      const targets = action.channel === "sound" && !action.name
+        ? Array.from(players.keys()).filter((item) => item.startsWith("sound:"))
+        : [key];
+      targets.forEach((target) => {
+        const player = players.get(target);
+        if (player) { player.pause(); player.currentTime = 0; players.delete(target); }
+      });
+      return;
+    }
+    if (action.type === "volume") {
+      const player = players.get(key);
+      if (player) player.volume = Math.max(0, Math.min(1, action.volume));
+      return;
+    }
+    if (action.type === "play") {
+      const previous = players.get(key);
+      if (previous) { previous.pause(); previous.currentTime = 0; }
+      const player = new window.Audio(action.src);
+      player.preload = "auto";
+      player.loop = Boolean(action.loop);
+      player.volume = Math.max(0, Math.min(1, action.volume));
+      players.set(key, player);
+      const playback = player.play();
+      if (playback && typeof playback.catch === "function") playback.catch((error) => {
+        addExecutionLog("warning", "Audio", "Lecture audio bloquée ou indisponible.", error.message);
+      });
+    }
+  };
+
   const runProject = async () => {
     setPhysicsRunning(false);
     const startedAt = Date.now();
@@ -441,7 +492,7 @@ function App() {
     try {
       const handlers = getEditorEventHandlers(blocks);
       setActiveEventHandlers(handlers);
-      const result = await runEditorProject(blocks, { scenes: previewScenes, activeSceneId, platforms: previewPlatforms, onPlatformsChange: (platforms) => setPreviewPlatforms(platforms), onSpritesChange: (sprites) => setPreviewSprites(sprites), onScenesChange: (scenes, activeId, sprites) => { setPreviewScenes(scenes); setActiveSceneId(activeId); if (sprites) setPreviewSprites(sprites); }, input: async (prompt, details) => { const answer = window.prompt(prompt || (details.kind === "number" ? "Saisis un nombre :" : "Saisis un texte :")); if (answer === null) throw new Error("Saisie annulée."); return answer; } });
+      const result = await runEditorProject(blocks, { scenes: previewScenes, activeSceneId, platforms: previewPlatforms, onPlatformsChange: (platforms) => setPreviewPlatforms(platforms), onSpritesChange: (sprites) => setPreviewSprites(sprites), onScenesChange: (scenes, activeId, sprites) => { setPreviewScenes(scenes); setActiveSceneId(activeId); if (sprites) setPreviewSprites(sprites); }, onAudioAction: performAudioAction, input: async (prompt, details) => { const answer = window.prompt(prompt || (details.kind === "number" ? "Saisis un nombre :" : "Saisis un texte :")); if (answer === null) throw new Error("Saisie annulée."); return answer; } });
       setPreviewSprites(result.sprites || {});
       setPreviewPlatforms(result.platforms || {});
       setPreviewScenes(result.scenes || previewScenes);
@@ -672,7 +723,7 @@ function App() {
     const matching = activeEventHandlers.filter((handler) => handler.type === type && (!handler.key || handler.key.toLowerCase() === key.toLowerCase()));
     for (const handler of matching) {
       try {
-        const result = await runBlocks(handler.blocks, { sprites: previewSprites, platforms: previewPlatforms, scenes: previewScenes, activeSceneId, onPlatformsChange: (platforms) => setPreviewPlatforms(platforms), onSpritesChange: (sprites) => setPreviewSprites(sprites), onScenesChange: (scenes, activeId, sprites) => { setPreviewScenes(scenes); setActiveSceneId(activeId); if (sprites) setPreviewSprites(sprites); } });
+        const result = await runBlocks(handler.blocks, { sprites: previewSprites, platforms: previewPlatforms, scenes: previewScenes, activeSceneId, onPlatformsChange: (platforms) => setPreviewPlatforms(platforms), onSpritesChange: (sprites) => setPreviewSprites(sprites), onScenesChange: (scenes, activeId, sprites) => { setPreviewScenes(scenes); setActiveSceneId(activeId); if (sprites) setPreviewSprites(sprites); }, onAudioAction: performAudioAction });
         setPreviewSprites(result.sprites || {});
         setPreviewPlatforms(result.platforms || previewPlatforms);
         setPreviewScenes(result.scenes || previewScenes);
@@ -728,10 +779,13 @@ function App() {
           <div className="right-tabs"><button className={rightTab === "properties" ? "right-tab-active" : ""} onClick={() => setRightTab("properties")}><Settings2 size={15}/> Propriétés</button><button className={rightTab === "code" ? "right-tab-active" : ""} onClick={() => setRightTab("code")}><Code2 size={15}/> Code</button><button className={rightTab === "costs" ? "right-tab-active" : ""} onClick={() => setRightTab("costs")}><HardDrive size={15}/> Coûts</button><button className={rightTab === "log" ? "right-tab-active" : ""} onClick={() => setRightTab("log")}><History size={15}/> Journal</button><button className={rightTab === "sprites" ? "right-tab-active" : ""} onClick={() => setRightTab("sprites")}><Palette size={15}/> Sprites</button></div>
           {rightTab === "costs" ? <div className="cost-panel"><div className="property-heading"><div><small>AVANT PUBLICATION</small><h3>Coûts des services</h3></div><span className="property-symbol"><HardDrive size={18}/></span></div><p className="cost-intro">Motamii repère les blocs qui nécessitent un service externe. Renseigne une consommation mensuelle et le tarif de chaque fournisseur pour obtenir une estimation.</p><div className="cost-total"><span>Total mensuel estimé</span><strong>{money(costEstimate.estimatedMonthlyTotal)}</strong><small>{costEstimate.services.length} service(s) détecté(s)</small></div>{costEstimate.services.length ? costEstimate.services.map((service) => { const definition = getCostServiceCatalog().find((item) => item.id === service.id); const usageValue = costConfig.usage?.[definition.usageKey] ?? ""; const rateValue = costConfig.rates?.[service.id]?.[definition.rateKey] ?? ""; return <div className="cost-service" key={service.id}><div className="cost-service-head"><b>{service.label}</b><span>{service.blockCount} bloc(s)</span></div><label className="field-label">Consommation estimée / mois ({service.unit})<input type="number" min="0" value={usageValue} onChange={(e) => updateCostConfig(service.id, "usage", definition.usageKey, e.target.value)} placeholder="Ex. 25000"/></label><label className="field-label">Tarif fournisseur ({costEstimate.currency})<input type="number" min="0" step="any" value={rateValue} onChange={(e) => updateCostConfig(service.id, "rates", definition.rateKey, e.target.value)} placeholder="Prix selon le fournisseur"/></label><div className="cost-line-total">{service.pricingConfigured ? <><span>Coût mensuel estimé</span><b>{money(service.monthlyCost)}</b></> : <span className="cost-missing">{!service.rateConfigured ? "Tarif fournisseur à configurer" : "Consommation mensuelle à renseigner"} — estimation incomplète</span>}</div><small className="cost-note">{service.note}</small></div>; }) : <div className="cost-empty">Aucun bloc payant ou service externe détecté dans ce projet.</div>}<p className="cost-disclaimer">{costEstimate.disclaimer} Les coûts réels peuvent varier selon l'utilisation, les offres et les frais supplémentaires du fournisseur.</p></div> : rightTab === "sprites" ? spritePanel : rightTab === "log" ? <div className="execution-log-panel"><div className="log-heading"><div><small>HISTORIQUE DE SESSION</small><h3>Journal des exécutions</h3></div><button className="log-clear" onClick={() => setExecutionLog([])} disabled={!executionLog.length}><Trash2 size={13}/> Effacer</button></div><div className="log-summary"><b>{executionLog.length}</b><span>événement(s) conservé(s) · maximum 200</span></div>{executionLog.length ? <div className="log-list">{executionLog.map((entry) => <article className="log-entry" key={entry.id}><span className={"log-status log-" + entry.level}>{entry.level === "success" ? "✓" : entry.level === "error" ? "!" : entry.level === "warning" ? "⚠" : "•"}</span><div className="log-entry-content"><div className="log-entry-meta"><b>{entry.source}</b><time>{entry.time}</time></div><p>{entry.message}</p>{entry.details && <small>{entry.details}</small>}</div></article>)}</div> : <div className="cost-empty"><History size={24}/><p>Aucune exécution enregistrée.</p><span>Clique sur « Exécuter » pour commencer à remplir le journal.</span></div>}<p className="cost-disclaimer">Le journal est temporaire : il reste disponible pendant cette session de l’éditeur et n’est pas envoyé dans le cloud.</p></div> : rightTab === "code" ? <div className="cost-empty">L’onglet Code sera complété dans une prochaine étape.</div> : <>{current ? <div className="properties"><div className="property-heading"><div><small>BLOC SÉLECTIONNÉ</small><h3>{current.label}</h3></div><span className="property-symbol"><Settings2 size={18}/></span></div><label className="field-label">Nom du bloc<input value={current.label} onChange={(e) => updateBlock("label", e.target.value)}/></label><label className="field-label">{["image"].includes(current.type) ? "URL de l'image" : ["click","load","condition","navigate","api","cloud-variable","cloud-save","multiplayer"].includes(current.type) ? "Valeur / paramètre" : "Contenu"}<textarea rows={3} value={current.value || ""} onChange={(e) => updateBlock("value", e.target.value)}/></label>{["button","click"].includes(current.type) && <label className="field-label">Action au clic<input value={current.action || ""} onChange={(e) => updateBlock("action", e.target.value)}/></label>}{["variable","local-save"].includes(current.type) && <label className="field-label">Valeur initiale<input value={current.initial || ""} onChange={(e) => updateBlock("initial", e.target.value)}/></label>}
           {current.type.startsWith("event-") && current.type.includes("key") && <label className="field-label">Touche (ex. Enter, Space, a)<input value={current.key || ""} onChange={(e) => updateBlock("key", e.target.value)}/><small>Laisse vide pour toutes les touches.</small></label>}
-          {["sprite-create","sprite-delete","sprite-clone","move-sprite","set-sprite-position","turn-sprite","set-sprite-direction","set-sprite-costume","next-sprite-costume","animate-sprite","if-sprite-touching","if-sprite-grounded","keep-sprite-in-bounds","enable-sprite-physics","physics-step","jump-sprite","set-sprite-horizontal-speed"].includes(current.type) && <label className="field-label">Nom de l’objet<input value={current.name || "joueur"} onChange={(e) => updateBlock("name", e.target.value)}/></label>}
+          {["audio-play","audio-stop","audio-volume","sprite-create","sprite-delete","sprite-clone","move-sprite","set-sprite-position","turn-sprite","set-sprite-direction","set-sprite-costume","next-sprite-costume","animate-sprite","if-sprite-touching","if-sprite-grounded","keep-sprite-in-bounds","enable-sprite-physics","physics-step","jump-sprite","set-sprite-horizontal-speed"].includes(current.type) && <label className="field-label">Nom de l’objet<input value={current.name || "joueur"} onChange={(e) => updateBlock("name", e.target.value)}/></label>}
           {["scene-create","scene-switch"].includes(current.type) && <label className="field-label">Nom de la scène<input value={current.name || ""} onChange={(e) => updateBlock("name", e.target.value)}/></label>}
           {current.type === "scene-create" && <label className="field-label">Arrière-plan initial<input type="color" value={current.background || "#ffffff"} onChange={(e) => updateBlock("background", e.target.value)}/></label>}
           {current.type === "scene-set-background" && <label className="field-label">Couleur d’arrière-plan<input type="color" value={current.background || "#ffffff"} onChange={(e) => updateBlock("background", e.target.value)}/></label>}
+          {["audio-play","music-play"].includes(current.type) && <><label className="field-label">URL ou chemin du fichier audio<input value={current.src || ""} onChange={(e) => updateBlock("src", e.target.value)} placeholder="assets/son.mp3"/></label><label className="field-label">Volume (0 à 1)<input type="number" min="0" max="1" step="0.05" value={current.volume ?? "1"} onChange={(e) => updateBlock("volume", e.target.value)}/></label>{current.type === "audio-play" && <label className="field-label">Lecture en boucle<select value={current.loop ? "yes" : "no"} onChange={(e) => updateBlock("loop", e.target.value === "yes")}><option value="no">Non</option><option value="yes">Oui</option></select></label>}<small>Formats pris en charge selon le navigateur : MP3, WAV, OGG, M4A, AAC et WebM. Pour l’export, place le fichier audio au chemin indiqué à côté des fichiers du jeu.</small></>}
+          {current.type === "audio-volume" && <><label className="field-label">Canal<select value={current.channel || "sound"} onChange={(e) => updateBlock("channel", e.target.value)}><option value="sound">Effet sonore</option><option value="music">Musique</option></select></label><label className="field-label">Volume (0 à 1)<input type="number" min="0" max="1" step="0.05" value={current.volume ?? "0.7"} onChange={(e) => updateBlock("volume", e.target.value)}/></label></>}
+          {current.type === "audio-stop" && <small>Laisse le nom vide pour arrêter tous les effets sonores.</small>}
           {current.type === "if-sprite-touching" && <label className="field-label">Deuxième objet<input value={current.other || ""} onChange={(e) => updateBlock("other", e.target.value)}/><small>La branche SI CONTACT s’exécute si leurs zones circulaires se chevauchent.</small></label>}
            {current.type === "if-sprite-grounded" && <small>La branche AU SOL s’exécute après un atterrissage. EN L’AIR s’exécute sinon.</small>}
            {current.type === "set-sprite-horizontal-speed" && <label className="field-label">Vitesse horizontale (px/s)<input type="number" value={current.speed ?? "180"} onChange={(e) => updateBlock("speed", e.target.value)}/><small>Valeur négative : gauche. Valeur positive : droite.</small></label>}
