@@ -723,7 +723,7 @@ export async function runBlocks(blocks, options = {}) {
         }
         case "input": {
           if (typeof options.input !== "function") throw new Error("Ce projet demande une saisie clavier, mais aucune fonction de saisie n\u0027est configurée.");
-          const answer = await options.input(String(block.prompt || ""), { kind: block.inputKind === "number" ? "number" : "text", name: block.name });
+          const answer = await options.input(String(block.prompt || ""), { kind: ["number", "password"].includes(block.inputKind) ? block.inputKind : "text", name: block.name });
           if (block.inputKind === "number") {
             const number = Number(answer);
             if (!Number.isFinite(number)) throw new Error("La saisie doit être un nombre valide.");
