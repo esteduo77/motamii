@@ -27,8 +27,15 @@ export function generateGameProject({ name = "Jeu Motamii", level, blocks = [] }
     <nav id="scene-navigation" class="scene-navigation" aria-label="Scènes du jeu"></nav>
     <div id="game-viewport" class="game-viewport" tabindex="0" aria-label="Zone de jeu. Utilisez les flèches ou A et D pour bouger, Espace pour sauter.">
       <div id="game-world" class="game-world"></div>
+      <div class="game-touch-controls" aria-label="Commandes tactiles">
+        <div class="game-touch-directions">
+          <button type="button" data-game-key="arrowleft" aria-label="Aller à gauche">←</button>
+          <button type="button" data-game-key="arrowright" aria-label="Aller à droite">→</button>
+        </div>
+        <button type="button" class="game-touch-jump" data-game-key=" " aria-label="Sauter">SAUT</button>
+      </div>
     </div>
-    <p class="game-help">Déplacement : ← → ou A / D · Saut : Espace</p>
+    <p class="game-help">Déplacement : ← → ou A / D · Saut : Espace (clavier ou commandes tactiles)</p>
   </main>
   <script src="./main.js"></script>
 </body>
@@ -47,7 +54,14 @@ body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px}
 .game-sprite{position:absolute;display:grid;place-items:center;overflow:hidden;white-space:nowrap;user-select:none;transform:translate(-50%,-50%);font-size:40px}
 .game-sprite img{width:100%;height:100%;object-fit:contain;pointer-events:none}
 .game-platform{position:absolute;border-radius:5px;background:#72563c;border:1px solid #4b3828}
-.game-help{color:#cbd5e1;font-size:13px}`;
+.game-help{color:#cbd5e1;font-size:13px}
+.game-touch-controls{position:absolute;z-index:10;left:12px;right:12px;bottom:12px;display:flex;align-items:flex-end;justify-content:space-between;pointer-events:none;touch-action:none}
+.game-touch-directions{display:flex;gap:9px}
+.game-touch-controls button{width:54px;height:54px;border:1px solid #ffffff66;border-radius:15px;background:#222638dc;color:#fff;font-size:25px;font-weight:700;box-shadow:0 3px 12px #0005;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.game-touch-controls button:active{background:#7658ee;border-color:#b7a5ff}
+.game-touch-controls .game-touch-jump{width:70px;font-size:12px;letter-spacing:.5px}
+@media (hover:hover) and (pointer:fine){.game-touch-controls{opacity:.55}}
+`;
 
   const js = `// Moteur autonome Motamii : scènes, sprites, plateformes, physique et contrôles.
 const LEVEL = ${safeJson(project)};
@@ -635,7 +649,32 @@ const EVENTS = ${safeJson(eventHandlers)};
   });
 
   window.addEventListener("blur", () => keys.clear());
-  viewport.addEventListener("pointerdown", () => viewport.focus({ preventScroll: true }));
+  viewport.addEventListener("pointerdown", (event) => {
+    if (!event.target.closest(".game-touch-controls")) viewport.focus({ preventScroll: true });
+  });
+
+  for (const button of viewport.querySelectorAll("[data-game-key]")) {
+    const key = button.dataset.gameKey;
+    button.addEventListener("pointerdown", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      button.setPointerCapture?.(event.pointerId);
+      const wasPressed = keys.has(key);
+      keys.add(key);
+      if (!wasPressed) runEvent("event-key-down", key === " " ? " " : key);
+    });
+    const release = (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      keys.delete(key);
+      runEvent("event-key-up", key === " " ? " " : key);
+    };
+    button.addEventListener("pointerup", release);
+    button.addEventListener("pointercancel", release);
+    button.addEventListener("lostpointercapture", (event) => {
+      if (keys.has(key)) release(event);
+    });
+  }
 
   function updatePhysics(deltaSeconds) {
     for (const [key, entry] of sprites) {
