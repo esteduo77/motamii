@@ -330,7 +330,7 @@ export function convertEditorBlocks(blocks = []) {
         const password = String(block.password || "");
         const userVariable = String(block.userVariable || "authUser").trim();
         const statusVariable = String(block.statusVariable || "authStatus").trim();
-        if (!email || !password || !/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(userVariable) || !/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(statusVariable)) throw new Error(where + " : renseigne l’e-mail, le mot de passe et des noms de variables valides.");
+        if (!email || !password.startsWith("$") || !/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(userVariable) || !/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(statusVariable)) throw new Error(where + " : renseigne l’e-mail, le mot de passe et des noms de variables valides.");
         return [{ type: block.type, email: parseTextValue(email), password: parseTextValue(password), userVariable, statusVariable }];
       }
       case "auth-sign-out": {
