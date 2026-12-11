@@ -181,6 +181,7 @@ export async function runBlocks(blocks, options = {}) {
   const notifySceneChange = () => {
     options.onScenesChange?.(cloneValue(context.scenes), context.activeSceneId, cloneValue(context.sprites));
   };
+  const notifySpritesChange = () => options.onSpritesChange?.(cloneValue(context.sprites));
 
   const checkExecution = () => {
     if (options.signal?.aborted) throw new Error("Exécution interrompue.");
@@ -217,11 +218,44 @@ export async function runBlocks(blocks, options = {}) {
           break;
         case "sprite-create": {
           const name = String(block.name || "sprite").trim();
-          if (!name) throw new Error("Le nom de l’objet est obligatoire.");
+          if (!name || name.length > 80 || context.sprites[name]) throw new Error("Nom d’objet vide, trop long ou déjà utilisé : " + name);
           const x = Number(getValue(block.x ?? 80, context));
           const y = Number(getValue(block.y ?? 80, context));
-          if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error("La position de l’objet doit être numérique.");
-          context.sprites[name] = { name, sceneId: context.activeSceneId, x: Math.max(-100000, Math.min(100000, x)), y: Math.max(-100000, Math.min(100000, y)), direction: 0, appearance: String(block.appearance || "⭐"), radius: Math.max(1, Math.min(500, Number(block.radius) || 20)), costumes: Array.isArray(block.costumes) ? block.costumes.map((item) => String(item)) : [], costumeIndex: 0 };
+          const radius = Number(block.radius ?? 20);
+          if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(radius) || radius < 1 || radius > 500) throw new Error("La position ou le rayon de l’objet est invalide.");
+          context.sprites[name] = { name, sceneId: context.activeSceneId, x: Math.max(-100000, Math.min(100000, x)), y: Math.max(-100000, Math.min(100000, y)), direction: 0, appearance: String(block.appearance || "⭐"), radius, costumes: Array.isArray(block.costumes) ? block.costumes.map((item) => String(item)) : [], costumeIndex: 0 };
+          notifySpritesChange();
+          break;
+        }
+        case "sprite-delete": {
+          const name = String(block.name || "").trim();
+          if (!context.sprites[name]) throw new Error("Objet introuvable : " + name);
+          delete context.sprites[name];
+          notifySpritesChange();
+          break;
+        }
+        case "sprite-clone": {
+          const sourceName = String(block.name || "").trim();
+          const source = context.sprites[sourceName];
+          if (!source) throw new Error("Objet à cloner introuvable : " + sourceName);
+          const baseName = String(block.cloneName || (sourceName + "-copie")).trim();
+          if (!baseName || baseName.length > 80) throw new Error("Nom du clone invalide.");
+          let cloneName = baseName;
+          let suffix = 2;
+          while (context.sprites[cloneName]) {
+            cloneName = baseName + "-" + suffix;
+            suffix += 1;
+            if (suffix > 1000) throw new Error("Impossible de trouver un nom libre pour le clone.");
+          }
+          const offsetX = Number(getValue(block.offsetX ?? 24, context));
+          const offsetY = Number(getValue(block.offsetY ?? 24, context));
+          if (!Number.isFinite(offsetX) || !Number.isFinite(offsetY)) throw new Error("Décalage du clone invalide.");
+          const clone = cloneValue(source);
+          clone.name = cloneName;
+          clone.x = Math.max(-100000, Math.min(100000, clone.x + offsetX));
+          clone.y = Math.max(-100000, Math.min(100000, clone.y + offsetY));
+          context.sprites[cloneName] = clone;
+          notifySpritesChange();
           break;
         }
         case "scene-create": {
