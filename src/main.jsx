@@ -231,6 +231,9 @@ function App() {
   const [device, setDevice] = useState("desktop");
   const [toast, setToast] = useState("");
   const [runMessage, setRunMessage] = useState("");
+  const [pendingInput, setPendingInput] = useState(null);
+  const [inputValue, setInputValue] = useState("");
+  const inputResolver = useRef(null);
   const [executionLog, setExecutionLog] = useState([]);
   const [activeEventHandlers, setActiveEventHandlers] = useState([]);
   const [previewSprites, setPreviewSprites] = useState({});
@@ -591,6 +594,32 @@ function App() {
     event.target.value = "";
   };
 
+  const requestProjectInput = (prompt, details = {}) => new Promise((resolve, reject) => {
+    inputResolver.current = { resolve, reject };
+    setInputValue("");
+    setPendingInput({ prompt: String(prompt || ""), kind: details.kind === "number" ? "number" : "text", name: String(details.name || "") });
+  });
+
+  const submitProjectInput = (event) => {
+    event.preventDefault();
+    const resolver = inputResolver.current;
+    if (!resolver) return;
+    if (pendingInput?.kind === "number" && (inputValue.trim() === "" || !Number.isFinite(Number(inputValue)))) {
+      notify("Saisis un nombre valide.");
+      return;
+    }
+    inputResolver.current = null;
+    setPendingInput(null);
+    resolver.resolve(inputValue);
+  };
+
+  const cancelProjectInput = () => {
+    const resolver = inputResolver.current;
+    inputResolver.current = null;
+    setPendingInput(null);
+    if (resolver) resolver.reject(new Error("Saisie annulée."));
+  };
+
   const runProject = async () => {
     setPhysicsRunning(false);
     const startedAt = Date.now();
@@ -598,7 +627,7 @@ function App() {
     try {
       const handlers = getEditorEventHandlers(blocks);
       setActiveEventHandlers(handlers);
-      const result = await runEditorProject(blocks, { scenes: previewScenes, activeSceneId, platforms: previewPlatforms, onPlatformsChange: (platforms) => setPreviewPlatforms(platforms), onSpritesChange: (sprites) => setPreviewSprites(sprites), onScenesChange: (scenes, activeId, sprites) => { setPreviewScenes(scenes); setActiveSceneId(activeId); if (sprites) setPreviewSprites(sprites); }, onAudioAction: performAudioAction, onVideoAction: performVideoAction, input: async (prompt, details) => { const answer = window.prompt(prompt || (details.kind === "number" ? "Saisis un nombre :" : "Saisis un texte :")); if (answer === null) throw new Error("Saisie annulée."); return answer; } });
+      const result = await runEditorProject(blocks, { scenes: previewScenes, activeSceneId, platforms: previewPlatforms, onPlatformsChange: (platforms) => setPreviewPlatforms(platforms), onSpritesChange: (sprites) => setPreviewSprites(sprites), onScenesChange: (scenes, activeId, sprites) => { setPreviewScenes(scenes); setActiveSceneId(activeId); if (sprites) setPreviewSprites(sprites); }, onAudioAction: performAudioAction, onVideoAction: performVideoAction, input: requestProjectInput });
       setPreviewSprites(result.sprites || {});
       setPreviewPlatforms(result.platforms || {});
       setPreviewScenes(result.scenes || previewScenes);
@@ -1017,6 +1046,15 @@ function App() {
            </div>}
          </div></div></div>
         {runMessage && <div className="run-message"><span>{runMessage}</span><button onClick={() => setRunMessage("")}><X size={13}/></button></div>}
+        {pendingInput && <div className="input-dialog-backdrop">
+          <form className="input-dialog" role="dialog" aria-modal="true" aria-labelledby="project-input-title" onSubmit={submitProjectInput}>
+            <div className="input-dialog-heading"><b id="project-input-title">{pendingInput.prompt || (pendingInput.kind === "number" ? "Saisis un nombre" : "Saisis un texte")}</b><button type="button" className="input-dialog-close" aria-label="Annuler la saisie" onClick={cancelProjectInput}><X size={16}/></button></div>
+            <label className="input-dialog-label">{pendingInput.kind === "number" ? "Nombre" : "Réponse"}
+              <input autoFocus type={pendingInput.kind === "number" ? "number" : "text"} inputMode={pendingInput.kind === "number" ? "decimal" : "text"} step={pendingInput.kind === "number" ? "any" : undefined} value={inputValue} onChange={(event) => setInputValue(event.target.value)} placeholder={pendingInput.kind === "number" ? "Ex. 12,5" : "Ta réponse"} required/>
+            </label>
+            <div className="input-dialog-actions"><button type="button" className="mini-control" onClick={cancelProjectInput}>Annuler</button><button type="submit" className="run-button">Valider</button></div>
+          </form>
+        </div>}
       </section>
       {toast && <div className="toast"><span className="toast-check">✓</span>{toast}</div>}
       <footer className="statusbar"><span><span className="status-green"/> Motamii Studio <span className="version">v0.1.0 · Prototype</span></span><span>Conçu pour créer sans coder <Sparkles size={13}/></span></footer>
