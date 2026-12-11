@@ -53,7 +53,9 @@ const SERVICE_DEFINITIONS = {
     usageKey: "monthlyActiveUsers",
     rateKey: "perThousandActiveUsers",
     divisor: 1000,
-    note: "Les quotas gratuits, utilisateurs actifs et options de sécurité varient selon le fournisseur."\n  },\n  "text-to-speech": {
+    note: "Les quotas gratuits, utilisateurs actifs et options de sécurité varient selon le fournisseur."
+  },
+  "text-to-speech": {
     label: "Synthèse vocale",
     unit: "million de caractères",
     usageKey: "speechMillionsChars",
@@ -71,7 +73,12 @@ const BLOCK_SERVICES = {
   "api-request": "external-api",
   "cloud-file": "file-storage",
   translate: "translation-api",
-  "text-to-speech": "text-to-speech",\n  "auth-sign-up": "authentication",\n  "auth-sign-in": "authentication",\n  "auth-sign-out": "authentication",\n  "auth-get-profile": "authentication",\n  "auth-require-user": "authentication"
+  "text-to-speech": "text-to-speech",
+  "auth-sign-up": "authentication",
+  "auth-sign-in": "authentication",
+  "auth-sign-out": "authentication",
+  "auth-get-profile": "authentication",
+  "auth-require-user": "authentication"
 };
 
 function visitBlocks(blocks, callback) {
