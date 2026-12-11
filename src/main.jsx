@@ -1025,7 +1025,7 @@ function App() {
     const matching = activeEventHandlers.filter((handler) => handler.type === type && (!handler.key || handler.key.toLowerCase() === key.toLowerCase()));
     for (const handler of matching) {
       try {
-        const result = await runBlocks(handler.blocks, { sprites: previewSprites, lists: previewLists, platforms: previewPlatforms, scenes: previewScenes, activeSceneId, onPlatformsChange: (platforms) => setPreviewPlatforms(platforms), onSpritesChange: (sprites) => setPreviewSprites(sprites), onScenesChange: (scenes, activeId, sprites) => { setPreviewScenes(scenes); setActiveSceneId(activeId); if (sprites) setPreviewSprites(sprites); }, onAudioAction: performAudioAction, onVideoAction: performVideoAction });
+        const result = await runBlocks(handler.blocks, { sprites: previewSprites, lists: previewLists, platforms: previewPlatforms, scenes: previewScenes, activeSceneId, onPlatformsChange: (platforms) => setPreviewPlatforms(platforms), onSpritesChange: (sprites) => setPreviewSprites(sprites), onScenesChange: (scenes, activeId, sprites) => { setPreviewScenes(scenes); setActiveSceneId(activeId); if (sprites) setPreviewSprites(sprites); }, onAudioAction: performAudioAction, onVideoAction: performVideoAction, auth: authClientRef.current || undefined });
         setPreviewSprites(result.sprites || {});
         setPreviewLists(result.lists || {});
         setPreviewPlatforms(result.platforms || previewPlatforms);
