@@ -11,7 +11,7 @@ const supportedTypes = new Set([
   "variable", "local-save", "local-read", "game-score",
   "condition", "repeat", "wait",
   "video-play", "video-pause", "video-resume", "video-stop", "video-volume",
-  "api-request", "api-json-value",
+  "api-request", "api-json-value", "scroll-page", "scroll-to-element", "open-url", "navigate-url", "get-current-url", "get-url-parameter", "create-link",
 ]);
 
 function isSafeMediaSource(source, kind) {
@@ -105,6 +105,21 @@ export function validateBlocks(blocks = []) {
     if (block.type === "image" && block.value && !isSafeMediaSource(block.value, "image")) {
       errors.push(position + " : image invalide. Utilise une URL HTTP(S), une Data URL image prise en charge ou un chemin relatif sûr (PNG, JPG, GIF, WebP).");
     }
+    if (["open-url", "navigate-url", "create-link"].includes(block.type)) {
+      const url = String(block.url || "").trim();
+      let safe = false;
+      try { safe = ["http:", "https:"].includes(new URL(url).protocol); } catch {}
+      if (!safe) errors.push(position + " : URL invalide (HTTP ou HTTPS requis).");
+      if (block.type === "create-link" && !String(block.text || "").trim()) errors.push(position + " : texte du lien manquant.");
+    }
+    if (block.type === "scroll-page") {
+      if (!["top", "bottom", "position"].includes(block.destination || "top")) errors.push(position + " : destination de défilement invalide.");
+      if ((block.destination || "top") === "position" && (!Number.isFinite(Number(block.y)) || Number(block.y) < 0 || Number(block.y) > 10000000)) errors.push(position + " : position Y invalide.");
+      if (!["smooth", "instant"].includes(block.behavior || "smooth")) errors.push(position + " : comportement de défilement invalide.");
+    }
+    if (block.type === "scroll-to-element" && !/^[A-Za-z][A-Za-z0-9_:.\-]{0,79}$/.test(String(block.elementId || ""))) errors.push(position + " : identifiant HTML invalide.");
+    if (["get-current-url", "get-url-parameter"].includes(block.type) && !/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(String(block.targetVariable || ""))) errors.push(position + " : nom de variable invalide.");
+    if (block.type === "get-url-parameter" && !String(block.parameter || "").trim()) errors.push(position + " : nom du paramètre URL manquant.");
     if (block.type === "api-request") {
       const method = String(block.method || "GET").toUpperCase();
       if (!isSafeApiUrl(block.url)) errors.push(position + " : URL API invalide (HTTP ou HTTPS requis).");
@@ -196,6 +211,27 @@ function compileStatements(blocks, path = "root") {
         break;
       case "video-volume":
         statements.push("{ const player = Array.from(document.querySelectorAll('video[data-motamii-video]')).find((item) => item.dataset.motamiiVideo === " + quoteJs(block.name || "video") + "); if (player) player.volume = " + Number(block.volume) + "; }");
+        break;
+      case "scroll-page": {
+        const destination = block.destination || "top";
+        const top = destination === "bottom" ? "Math.max(0, document.documentElement.scrollHeight - window.innerHeight)" : destination === "position" ? String(Number(block.y)) : "0";
+        statements.push("window.scrollTo({ top: " + top + ", behavior: " + quoteJs(block.behavior || "smooth") + " });");
+        break;
+      }
+      case "scroll-to-element":
+        statements.push("document.getElementById(" + quoteJs(block.elementId) + ")?.scrollIntoView({ behavior: " + quoteJs(block.behavior || "smooth") + ", block: " + quoteJs(block.align || "start") + " });");
+        break;
+      case "open-url":
+        statements.push("window.open(" + quoteJs(block.url) + ", " + quoteJs(block.target === "same" ? "_self" : "_blank") + ", " + quoteJs(block.target === "same" ? "" : "noopener,noreferrer") + ");");
+        break;
+      case "navigate-url":
+        statements.push("window.location.assign(" + quoteJs(block.url) + ");");
+        break;
+      case "get-current-url":
+        statements.push("motamiiVars[" + quoteJs(block.targetVariable) + "] = window.location.href;");
+        break;
+      case "get-url-parameter":
+        statements.push("motamiiVars[" + quoteJs(block.targetVariable) + "] = new URLSearchParams(window.location.search).get(" + quoteJs(block.parameter) + ");");
         break;
       case "api-request": {
         const method = String(block.method || "GET").toUpperCase();
