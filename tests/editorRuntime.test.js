@@ -58,3 +58,38 @@ test("converts wait blocks to milliseconds and enforces runtime limits", async (
   assert.deepEqual(converted.blocks, [{ type: "wait", milliseconds: 10 }]);
   await assert.rejects(runEditorProject([{ type: "wait", value: "31" }]), /Durée d'attente trop longue/);
 });
+
+
+test("executes variable changes and list create, add and remove blocks", async () => {
+  const result = await runEditorProject([
+    { type: "variable", value: "score", initial: "2" },
+    { type: "change-variable", value: "score", amount: "3" },
+    { type: "list-create", value: "inventaire" },
+    { type: "list-add", value: "inventaire", item: "pomme" },
+    { type: "list-add", value: "inventaire", item: "$score" },
+    { type: "list-remove", value: "inventaire", index: "0" },
+  ]);
+  assert.equal(result.variables.score, 5);
+  assert.deepEqual(result.lists.inventaire, [5]);
+  assert.equal(result.warnings.length, 0);
+});
+
+test("supports list membership conditions using @listName contains value", async () => {
+  const result = await runEditorProject([
+    { type: "list-create", value: "inventaire" },
+    { type: "list-add", value: "inventaire", item: "pomme" },
+    {
+      type: "condition",
+      value: '@inventaire contains "pomme"',
+      then: [{ type: "text", value: "Présent" }],
+      else: [{ type: "text", value: "Absent" }],
+    },
+  ]);
+  assert.deepEqual(result.output, ["Présent"]);
+});
+
+test("rejects invalid list removal indexes", () => {
+  assert.throws(() => convertEditorBlocks([
+    { type: "list-remove", value: "items", index: "-1" },
+  ]), /index de liste invalide/);
+});
