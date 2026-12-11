@@ -107,6 +107,65 @@ const EVENTS = ${safeJson(eventHandlers)};
           case "text-length": variables[block.name] = Array.from(String(valueOf(block.source) ?? "")).length; break;
           case "text-replace": variables[block.name] = String(valueOf(block.source) ?? "").split(String(block.search ?? "")).join(String(block.replacement ?? "")); break;
           case "text-split": variables[block.name] = String(valueOf(block.source) ?? "").split(String(block.separator ?? ",")); break;
+          case "sprite-create": {
+            const name = String(block.name || "").trim();
+            const x = Number(valueOf(block.x)), y = Number(valueOf(block.y));
+            const radius = Number(block.radius ?? 20);
+            if (!name || name.length > 80 || sprites.has(name)) throw new Error("Nom d’objet vide, trop long ou déjà utilisé : " + name);
+            if (![x, y, radius].every(Number.isFinite) || radius < 1 || radius > 500) throw new Error("Position ou rayon du nouvel objet invalide.");
+            const sprite = {
+              name, x: Math.max(-100000, Math.min(100000, x)),
+              y: Math.max(-100000, Math.min(100000, y)),
+              direction: 0, appearance: String(block.appearance || "⭐"),
+              costumes: Array.isArray(block.costumes) ? block.costumes.map(String) : [],
+              costumeIndex: 0, radius, sceneId: activeSceneId,
+            };
+            LEVEL.sprites[name] = sprite;
+            createSpriteNode(name, sprite);
+            break;
+          }
+          case "sprite-delete": {
+            const name = String(block.name || "").trim();
+            const entry = sprites.get(name);
+            if (!entry) throw new Error("Objet introuvable : " + name);
+            entry.node.remove();
+            sprites.delete(name);
+            delete LEVEL.sprites[name];
+            costumeControlled.delete(name);
+            if (name === controlledName) {
+              controlledName = null;
+              controlledPhysics = null;
+              keys.clear();
+            }
+            updateCamera();
+            break;
+          }
+          case "sprite-clone": {
+            const sourceName = String(block.name || "").trim();
+            const source = sprites.get(sourceName);
+            if (!source) throw new Error("Objet à cloner introuvable : " + sourceName);
+            const baseName = String(block.cloneName || (sourceName + "-copie")).trim();
+            if (!baseName || baseName.length > 80) throw new Error("Nom du clone invalide.");
+            let cloneName = baseName;
+            let suffix = 2;
+            while (sprites.has(cloneName)) {
+              cloneName = baseName + "-" + suffix;
+              suffix += 1;
+              if (suffix > 1000) throw new Error("Impossible de trouver un nom libre pour le clone.");
+            }
+            const offsetX = Number(valueOf(block.offsetX ?? 24));
+            const offsetY = Number(valueOf(block.offsetY ?? 24));
+            if (![offsetX, offsetY].every(Number.isFinite)) throw new Error("Décalage du clone invalide.");
+            const clone = JSON.parse(JSON.stringify(source.sprite));
+            clone.name = cloneName;
+            clone.x = Math.max(-100000, Math.min(100000, clone.x + offsetX));
+            clone.y = Math.max(-100000, Math.min(100000, clone.y + offsetY));
+            clone.sceneId = source.sprite.sceneId || activeSceneId;
+            LEVEL.sprites[cloneName] = clone;
+            createSpriteNode(cloneName, clone);
+            if (costumeControlled.has(sourceName)) costumeControlled.add(cloneName);
+            break;
+          }
           case "move-sprite": {
             const entry = sprites.get(String(block.name || "sprite"));
             if (!entry) throw new Error("Objet introuvable : " + String(block.name || "sprite"));
@@ -301,12 +360,12 @@ const EVENTS = ${safeJson(eventHandlers)};
     }
   }
 
-  const controlledName = LEVEL.controlledSpriteName;
+  let controlledName = LEVEL.controlledSpriteName;
   const controlledEntry = controlledName ? LEVEL.sprites[controlledName] : null;
   if (controlledEntry && !controlledEntry.physics) {
     controlledEntry.physics = { vx: 0, vy: 0, gravity: 1200, bounce: 0, grounded: false };
   }
-  const controlledPhysics = controlledEntry && controlledEntry.physics;
+  let controlledPhysics = controlledEntry && controlledEntry.physics;
   const moveSpeed = 220;
   const jumpSpeed = 520;
   let previousFrame = 0;
@@ -330,19 +389,25 @@ const EVENTS = ${safeJson(eventHandlers)};
     }
   }
 
-  for (const [key, sprite] of Object.entries(LEVEL.sprites)) {
+  function createSpriteNode(key, sprite) {
     const node = document.createElement("div");
     node.className = "game-sprite";
-    node.style.width = Math.max(24, sprite.radius * 2) + "px";
-    node.style.height = Math.max(24, sprite.radius * 2) + "px";
+    node.style.width = Math.max(24, (Number(sprite.radius) || 20) * 2) + "px";
+    node.style.height = Math.max(24, (Number(sprite.radius) || 20) * 2) + "px";
+    node.setAttribute("aria-label", sprite.name || key);
     world.append(node);
-    sprites.set(key, { node, sprite });
-    renderSprite(sprites.get(key));
+    const entry = { node, sprite };
+    sprites.set(key, entry);
+    renderSprite(entry);
+    node.hidden = (sprite.sceneId || "scene-1") !== activeSceneId;
     node.addEventListener("click", () => runEvent("event-click", key));
     node.addEventListener("dblclick", () => runEvent("event-double-click", key));
     node.addEventListener("pointerdown", () => runEvent("event-pointer-down", key));
     node.addEventListener("pointerup", () => runEvent("event-pointer-up", key));
+    return entry;
   }
+
+  for (const [key, sprite] of Object.entries(LEVEL.sprites)) createSpriteNode(key, sprite);
 
   for (const [key, platform] of Object.entries(LEVEL.platforms)) {
     const node = document.createElement("div");
