@@ -55,3 +55,10 @@ test("supports nested event handler bodies", () => {
   const result = moveBlock(original, "message", { parentId: "event", slot: "body" });
   assert.deepEqual(result[0].body.map((block) => block.id), ["message"]);
 });
+
+
+test("supports pointer trigger body slots", () => {
+  const original = [{ id: "pointer", type: "event-pointer-down", body: [] }, { id: "move", type: "text" }];
+  const result = moveBlock(original, "move", { parentId: "pointer", slot: "body" });
+  assert.deepEqual(result[0].body.map((block) => block.id), ["move"]);
+});
