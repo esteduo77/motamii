@@ -30,6 +30,16 @@ La catégorie « Mouvement & interaction » comprend deux nouveaux blocs. **Si d
 
 **Garder dans le terrain** contraint la position d’un sprite à une zone rectangulaire configurable (X/Y minimum et maximum). Le rayon de collision est pris en compte pour éviter que le bord du sprite dépasse. Ces blocs sont exécutés lorsqu’ils sont atteints dans le script ; ils ne constituent pas encore un moteur physique continu et ne génèrent pas de rebond automatique. Le support dans l’export autonome des jeux reste à réaliser.
 
+## Plateformes et contrôles de jeu 2D
+
+La catégorie « Mouvement & interaction » ajoute trois blocs : **Créer une plateforme**, **Si l’objet est au sol** et **Régler la vitesse horizontale**. Une plateforme est définie par sa position X/Y, sa largeur et son épaisseur, puis associée à la scène active. Elle est affichée dans l’aperçu du jeu.
+
+La physique continue détecte l’atterrissage lorsqu’un sprite descend et traverse le niveau supérieur d’une plateforme avec un chevauchement horizontal. Les plateformes sont « traversables par-dessous » : un sprite qui remonte ne subit pas de collision avec leur face inférieure. L’état `physics.grounded` est activé à l’atterrissage et le bloc **Si l’objet est au sol** permet de séparer les actions « AU SOL » et « EN L’AIR ». Le bloc **Faire sauter un objet** ne déclenche l’impulsion que lorsque cet état est actif.
+
+Le bloc **Régler la vitesse horizontale** définit `vx` en pixels par seconde : une valeur négative déplace le personnage vers la gauche, une valeur positive vers la droite. Les plateformes sont isolées par scène et fonctionnent dans la simulation continue ainsi que dans le bloc de pas physique explicite.
+
+Limites actuelles : plateformes rectangulaires horizontales uniquement, sans pentes, plateformes mobiles, collisions latérales ou formes complexes. La physique et les plateformes sont disponibles dans l’aperçu de Motamii ; leur export autonome dans un jeu reste à réaliser.
+
 ## Créateur de sprites
 
 L’onglet « Sprites » contient un premier atelier de dessin : ajout de cercles, rectangles et étoiles, choix de couleur, costumes multiples, effacement du costume, arrière-plans d’atelier et une petite bibliothèque de personnages emoji. Les dessins sont conservés dans l’état de la session de l’éditeur. L’atelier permet aussi d’importer des images locales (5 Mo maximum par fichier), de sélectionner/déplacer une forme, d’effacer une forme, de redimensionner la sélection et d’exporter le costume en SVG. Le bouton « Associer tous les costumes » transmet les costumes dessinés au bloc « Créer un objet » sélectionné. Les blocs « Choisir un costume », « Costume suivant » et « Animer un objet » peuvent ensuite changer l’apparence du sprite dans l’aperçu en direct. L’animation accepte une durée de 40 à 5 000 ms par image et de 1 à 100 cycles. Elle s’exécute pendant l’exécution du projet ou d’un déclencheur et peut être interrompue en arrêtant l’exécution lorsque le signal d’annulation est fourni au runtime. L’export des ressources animées dans les projets autonomes reste à compléter.
