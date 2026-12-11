@@ -8,7 +8,7 @@ const escapeHtml = (value = "") => String(value).replace(/[&<>"']/g, (char) => (
 const quoteJs = (value) => JSON.stringify(value ?? "");
 const supportedTypes = new Set([
   "heading", "text", "button", "image", "section",
-  "variable", "local-save", "local-read", "game-score",
+  "variable", "local-save", "local-read", "game-score", "text-input",
   "condition", "repeat", "wait",
   "video-play", "video-pause", "video-resume", "video-stop", "video-volume",
   "api-request", "api-json-value", "scroll-page", "scroll-to-element", "open-url", "navigate-url", "get-current-url", "get-url-parameter", "create-link",
@@ -89,6 +89,11 @@ export function validateBlocks(blocks = []) {
       return;
     }
     if (!block.type) errors.push(position + " : type manquant.");
+    if (block.type === "text-input") {
+      if (!/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(String(block.value || ""))) errors.push(position + " : nom de variable de saisie invalide.");
+      if (!["text", "number"].includes(block.inputKind || "text")) errors.push(position + " : type de saisie invalide.");
+      if (String(block.prompt || "").length > 500) errors.push(position + " : question trop longue (500 caractères maximum).");
+    }
     if (block.type === "variable") {
       const variableName = String(block.value || "").trim();
       if (!variableName) errors.push(position + " : nom de variable manquant.");
@@ -173,6 +178,11 @@ function compileStatements(blocks, path = "root") {
       case "variable":
         statements.push("motamiiVars[" + quoteJs(String(block.value || "")) + "] = " + initialValue(block) + ";");
         break;
+      case "text-input": {
+        const variableName = String(block.value || "").trim();
+        statements.push("{ const answer = await motamiiInput(" + quoteJs(block.prompt || (block.inputKind === "number" ? "Saisis un nombre :" : "Saisis un texte :")) + ", " + quoteJs(block.inputKind || "text") + "); if (answer !== null) motamiiVars[" + quoteJs(variableName) + "] = answer; }");
+        break;
+      }
       case "condition":
         statements.push("if (" + parseCondition(block.value) + ") {");
         statements.push(compileStatements(block.then || [], id + "_then"));
@@ -288,6 +298,14 @@ export function generateWebProject({ name = "Mon projet Motamii", blocks = [] } 
     ".motamii-section{margin:20px 0;padding:24px;border-radius:14px;background:#f2efff}",
     "img{display:block;max-width:100%;height:auto;border-radius:12px}",
     ".motamii-video{display:block;width:100%;max-width:100%;max-height:70vh;margin:16px 0;background:#000;border-radius:12px}",
+    ".motamii-input-backdrop{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:20px;background:#10182888}",
+    ".motamii-input-dialog{width:min(100%,420px);display:grid;gap:18px;padding:24px;border:1px solid #dce2ea;border-radius:16px;background:#fff;color:#182033;box-shadow:0 20px 60px #0003}",
+    ".motamii-input-title{display:grid;gap:10px;font-weight:650}",
+    ".motamii-input-field{width:100%;min-height:46px;padding:10px 12px;border:1px solid #cbd2df;border-radius:9px;font:inherit;font-size:16px}",
+    ".motamii-input-actions{display:flex;justify-content:flex-end;gap:9px}",
+    ".motamii-input-actions button{border:0;border-radius:8px;padding:10px 16px;font:inherit;cursor:pointer}",
+    ".motamii-input-cancel{background:#edf0f5;color:#273247}",
+    ".motamii-input-submit{background:#7658ee;color:#fff}",
   ];
 
   blocks.forEach((block, index) => {
@@ -325,9 +343,10 @@ export function generateWebProject({ name = "Mon projet Motamii", blocks = [] } 
     "  <title>" + escapeHtml(name) + "</title>\n  <link rel=\"stylesheet\" href=\"./styles.css\">\n</head>\n<body>\n" +
     elements.map((element) => "  " + element).join("\n") +
     '\n  <div id="motamii-media-output"></div>\n  <div id="motamii-runtime-output" aria-live="polite"></div>\n  <script type="module" src="./main.js"></script>\n</body>\n</html>\n';
-  const javascript = '// Généré par Motamii Studio. Les structures logiques imbriquées sont exécutées dans ce fichier.\n' +
-    'const motamiiVars = Object.create(null);\n' +
-    'document.addEventListener("DOMContentLoaded", async () => {\n' +
+  const javascript = '// Généré par Motamii Studio. Les structures logiques imbriquées sont exécutées dans ce fichier.\\n' +
+    'const motamiiVars = Object.create(null);\\n' +
+    'function motamiiInput(prompt, kind = "text") { return new Promise((resolve) => { const backdrop = document.createElement("div"); backdrop.className = "motamii-input-backdrop"; const form = document.createElement("form"); form.className = "motamii-input-dialog"; form.setAttribute("role", "dialog"); form.setAttribute("aria-modal", "true"); const title = document.createElement("label"); title.className = "motamii-input-title"; title.textContent = String(prompt || (kind === "number" ? "Saisis un nombre :" : "Saisis un texte :")); const field = document.createElement("input"); field.type = kind === "number" ? "number" : "text"; field.inputMode = kind === "number" ? "decimal" : "text"; if (kind === "number") field.step = "any"; field.required = true; field.className = "motamii-input-field"; title.append(field); const actions = document.createElement("div"); actions.className = "motamii-input-actions"; const cancel = document.createElement("button"); cancel.type = "button"; cancel.textContent = "Annuler"; cancel.className = "motamii-input-cancel"; const submit = document.createElement("button"); submit.type = "submit"; submit.textContent = "Valider"; submit.className = "motamii-input-submit"; actions.append(cancel, submit); form.append(title, actions); backdrop.append(form); document.body.append(backdrop); const finish = (value) => { backdrop.remove(); resolve(value); }; cancel.addEventListener("click", () => finish(null)); backdrop.addEventListener("click", (event) => { if (event.target === backdrop) finish(null); }); form.addEventListener("submit", (event) => { event.preventDefault(); if (!field.reportValidity()) return; const value = field.value; if (kind === "number" && (value.trim() === "" || !Number.isFinite(Number(value)))) { field.setCustomValidity("Saisis un nombre valide."); field.reportValidity(); return; } finish(kind === "number" ? Number(value) : value); }); field.addEventListener("input", () => field.setCustomValidity("")); field.focus(); }); }\\n' +
+    'document.addEventListener("DOMContentLoaded", async () => {\\n' +
     '  document.querySelectorAll("[data-motamii-volume]").forEach((player) => { player.volume = Number(player.dataset.motamiiVolume); const playback = player.play(); if (playback?.catch) playback.catch(() => {}); });\n' +
     (scripts.length ? scripts.map((line) => "  " + line).join("\n") + "\n" : "") +
     (logic ? logic.split("\n").map((line) => "  " + line).join("\n") + "\n" : "") +
