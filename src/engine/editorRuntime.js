@@ -359,7 +359,7 @@ export function convertEditorBlocks(blocks = []) {
       case "auth-update-email": {
         const email = String(block.email || "").trim();
         const statusVariable = String(block.statusVariable || "authStatus").trim();
-        if (!email || email.length > 320 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.replace(/^\$/, "x@x.")) || !/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(statusVariable)) throw new Error(where + " : adresse e-mail ou variable de statut invalide.");
+        if (!(email.startsWith("$") ? /^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(email.slice(1)) : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) || email.length > 320 || !/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(statusVariable)) throw new Error(where + " : adresse e-mail ou variable de statut invalide.");
         return [{ type: block.type, email: parseTextValue(email), statusVariable }];
       }
       case "auth-reset-password":
