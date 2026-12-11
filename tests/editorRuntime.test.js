@@ -196,3 +196,30 @@ test("rejects invalid sprite costume indexes and animation cycles", () => {
   assert.throws(() => convertEditorBlocks([{ type: "animate-sprite", name: "hero", duration: "20", loops: "2" }]), /durée d’image invalide/);
   assert.throws(() => convertEditorBlocks([{ type: "animate-sprite", name: "hero", duration: "100", loops: "101" }]), /nombre de cycles invalide/);
 });
+
+
+test("converts scene creation, switching and background blocks", async () => {
+  const converted = convertEditorBlocks([
+    { type: "scene-create", name: "Forêt", background: "#aaddaa" },
+    { type: "scene-switch", name: "Scène 1" },
+    { type: "scene-set-background", background: "#112233" },
+  ]);
+  assert.deepEqual(converted.blocks, [
+    { type: "scene-create", name: "Forêt", background: "#aaddaa" },
+    { type: "scene-switch", name: "Scène 1" },
+    { type: "scene-set-background", background: "#112233" },
+  ]);
+  const result = await runEditorProject([
+    { type: "scene-create", name: "Forêt", background: "#aaddaa" },
+    { type: "scene-set-background", background: "#225522" },
+    { type: "scene-switch", name: "Scène 1" },
+  ]);
+  assert.equal(result.activeSceneId, "scene-1");
+  assert.equal(result.scenes["Forêt"].background, "#225522");
+});
+
+test("rejects scene blocks without required names or backgrounds", () => {
+  assert.throws(() => convertEditorBlocks([{ type: "scene-create", name: " " }]), /nom de scène manquant/);
+  assert.throws(() => convertEditorBlocks([{ type: "scene-switch", name: "" }]), /nom de scène manquant/);
+  assert.throws(() => convertEditorBlocks([{ type: "scene-set-background", background: "" }]), /arrière-plan manquant/);
+});
