@@ -39,6 +39,13 @@ const catalog = [
     ["cloud-variable", "Variable cloud", "Synchronisation en ligne — à connecter", Cloud],
     ["cloud-save", "Stockage cloud", "Base de données distante — à connecter", Cloud],
   ]},
+  { group: "Texte & clavier", color: "yellow", items: [
+    ["text-input", "Saisir du texte", "Demander une saisie au clavier", Type],
+    ["text-concat", "Assembler du texte", "Concaténer deux valeurs", Type],
+    ["text-length", "Longueur du texte", "Compter les caractères", Type],
+    ["text-replace", "Remplacer du texte", "Remplacer une partie d'une chaîne", Type],
+    ["text-split", "Découper du texte", "Créer une liste à partir d'un séparateur", Type],
+  ]},
   { group: "Web & jeux", color: "pink", items: [
     ["navigate", "Ouvrir une page", "Naviguer vers une URL", Globe2],
     ["game-score", "Score du jeu", "Gérer un score", Gamepad2],
@@ -63,6 +70,11 @@ const templates = {
   condition: { label: "Si / sinon", value: "score > 0", then: [], else: [] },
   repeat: { label: "Répéter", value: "3", body: [] },
   wait: { label: "Attendre", value: "1" },
+  "text-input": { label: "Saisir du texte", value: "pseudo", prompt: "Quel est ton pseudo ?", inputKind: "text" },
+  "text-concat": { label: "Assembler du texte", value: "message", first: "Bonjour ", second: "$pseudo" },
+  "text-length": { label: "Longueur du texte", value: "taille", source: "$message" },
+  "text-replace": { label: "Remplacer du texte", value: "messageModifie", source: "$message", search: "Bonjour", replacement: "Salut" },
+  "text-split": { label: "Découper du texte", value: "mots", source: "pomme,poire,banane", separator: "," },
   "local-save": { label: "Sauvegarder localement", value: "pseudo", initial: "Visiteur" },
   "local-read": { label: "Lire le stockage local", value: "pseudo" },
   "cloud-variable": { label: "Variable cloud", value: "meilleur-score" },
@@ -264,7 +276,13 @@ function App() {
           {current ? <div className="properties"><div className="property-heading"><div><small>BLOC SÉLECTIONNÉ</small><h3>{current.label}</h3></div><span className="property-symbol"><Settings2 size={18}/></span></div><label className="field-label">Nom du bloc<input value={current.label} onChange={(e) => updateBlock("label", e.target.value)}/></label><label className="field-label">{["image"].includes(current.type) ? "URL de l'image" : ["click","load","condition","navigate","api","cloud-variable","cloud-save","multiplayer"].includes(current.type) ? "Valeur / paramètre" : "Contenu"}<textarea rows={3} value={current.value || ""} onChange={(e) => updateBlock("value", e.target.value)}/></label>{["button","click"].includes(current.type) && <label className="field-label">Action au clic<input value={current.action || ""} onChange={(e) => updateBlock("action", e.target.value)}/></label>}{["variable","local-save"].includes(current.type) && <label className="field-label">Valeur initiale<input value={current.initial || ""} onChange={(e) => updateBlock("initial", e.target.value)}/></label>}
           {current.type === "change-variable" && <label className="field-label">Quantité à ajouter / retirer<input value={current.amount || ""} onChange={(e) => updateBlock("amount", e.target.value)}/></label>}
           {current.type === "list-add" && <label className="field-label">Élément à ajouter<input value={current.item || ""} onChange={(e) => updateBlock("item", e.target.value)}/><small>Écris $nomVariable pour utiliser la valeur d’une variable.</small></label>}
-          {current.type === "list-remove" && <label className="field-label">Index de l’élément (commence à 0)<input type="number" min="0" value={current.index ?? "0"} onChange={(e) => updateBlock("index", e.target.value)}/></label>}{current.type === "image" && <label className="field-label">Texte alternatif<input value={current.alt || ""} onChange={(e) => updateBlock("alt", e.target.value)}/></label>}<div className="property-note"><Sparkles size={15}/><span>Les modifications sont visibles dans l'aperçu dès que le bloc est pris en charge.</span></div><button className="delete-property" onClick={() => removeBlock(current.id)}><Trash2 size={15}/> Supprimer ce bloc</button></div> : <div className="no-selection"><Settings2 size={24}/><b>Aucun bloc sélectionné</b><span>Sélectionne un bloc pour modifier ses propriétés.</span></div>}
+          {current.type === "list-remove" && <label className="field-label">Index de l’élément (commence à 0)<input type="number" min="0" value={current.index ?? "0"} onChange={(e) => updateBlock("index", e.target.value)}/></label>}
+          {current.type === "text-input" && <><label className="field-label">Question affichée<input value={current.prompt || ""} onChange={(e) => updateBlock("prompt", e.target.value)}/></label><label className="field-label">Type de saisie<select value={current.inputKind || "text"} onChange={(e) => updateBlock("inputKind", e.target.value)}><option value="text">Texte</option><option value="number">Nombre</option></select></label></>}
+          {current.type === "text-concat" && <><label className="field-label">Première valeur<input value={current.first || ""} onChange={(e) => updateBlock("first", e.target.value)}/></label><label className="field-label">Deuxième valeur<input value={current.second || ""} onChange={(e) => updateBlock("second", e.target.value)}/></label></>}
+          {["text-length","text-replace","text-split"].includes(current.type) && <label className="field-label">Texte source<input value={current.source || ""} onChange={(e) => updateBlock("source", e.target.value)}/></label>}
+          {current.type === "text-replace" && <><label className="field-label">Texte à rechercher<input value={current.search || ""} onChange={(e) => updateBlock("search", e.target.value)}/></label><label className="field-label">Remplacement<input value={current.replacement || ""} onChange={(e) => updateBlock("replacement", e.target.value)}/></label></>}
+          {current.type === "text-split" && <label className="field-label">Séparateur<input value={current.separator ?? ","} onChange={(e) => updateBlock("separator", e.target.value)}/></label>}
+          {["text-input","text-concat","text-length","text-replace","text-split"].includes(current.type) && <small>Résultat enregistré dans la variable indiquée dans « Contenu ». Préfixe une variable par $ pour la lire.</small>}{current.type === "image" && <label className="field-label">Texte alternatif<input value={current.alt || ""} onChange={(e) => updateBlock("alt", e.target.value)}/></label>}<div className="property-note"><Sparkles size={15}/><span>Les modifications sont visibles dans l'aperçu dès que le bloc est pris en charge.</span></div><button className="delete-property" onClick={() => removeBlock(current.id)}><Trash2 size={15}/> Supprimer ce bloc</button></div> : <div className="no-selection"><Settings2 size={24}/><b>Aucun bloc sélectionné</b><span>Sélectionne un bloc pour modifier ses propriétés.</span></div>}
           <div className="right-bottom"><div className="mini-section-title">PROJET</div><div className="project-info"><span>Type</span><b>{projectType === "site" ? "Site web" : projectType === "app" ? "Application" : "Jeu"}</b></div><div className="project-info"><span>Blocs utilisés</span><b>{blocks.length}</b></div><div className="project-info"><span>Stockage</span><b><HardDrive size={13}/> Local</b></div></div>
         </aside>
       </main>
