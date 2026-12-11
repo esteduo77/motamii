@@ -12,7 +12,7 @@ L’onglet « Journal » conserve jusqu’à 200 événements de la session : d�
 
 ## Créateur de sprites
 
-L’onglet « Sprites » contient un premier atelier de dessin : ajout de cercles, rectangles et étoiles, choix de couleur, costumes multiples, effacement du costume, arrière-plans d’atelier et une petite bibliothèque de personnages emoji. Les dessins sont conservés dans l’état de la session de l’éditeur. L’import d’images, l’animation et l’intégration des costumes au moteur/export restent à réaliser.
+L’onglet « Sprites » contient un premier atelier de dessin : ajout de cercles, rectangles et étoiles, choix de couleur, costumes multiples, effacement du costume, arrière-plans d’atelier et une petite bibliothèque de personnages emoji. Les dessins sont conservés dans l’état de la session de l’éditeur. L’atelier permet aussi d’importer des images locales (5 Mo maximum par fichier), de sélectionner/déplacer une forme, d’effacer une forme, de redimensionner la sélection et d’exporter le costume en SVG. Le bouton « Utiliser ce costume » peut associer le dessin au bloc « Créer un objet » sélectionné pour l’afficher dans l’aperçu. Les costumes ne sont pas encore animables et leur export comme ressource séparée dans le projet généré reste à compléter.
 
 ## Estimation des coûts avant publication
 
