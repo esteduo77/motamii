@@ -512,6 +512,7 @@ export async function runBlocks(blocks, options = {}) {
           const dataVideo = ["data:video/mp4;base64,", "data:video/webm;base64,", "data:video/ogg;base64,", "data:video/x-m4v;base64,"].some((prefix) => src.startsWith(prefix));
           const videoPath = src.split("?")[0].split("#")[0].toLowerCase();
           const relative = !src.includes("..") && !src.startsWith("/") && !src.includes(":") && [".mp4", ".webm", ".ogv", ".m4v"].some((extension) => videoPath.endsWith(extension));
+          if (!name || name.length > 80 || !src || (!remote && !dataVideo && !relative) || !Number.isFinite(volume) || volume < 0 || volume > 1) throw new Error("Paramètres vidéo invalides.");
           options.onVideoAction?.({ type: "play", name, src, volume, loop: Boolean(block.loop), controls: block.controls !== false });
           break;
         }
