@@ -389,3 +389,7 @@ Le bloc Saisir du texte ouvre désormais un panneau de saisie intégré à l’a
 ### Saisie dans les applications web exportées
 
 Le bloc **Saisir du texte** est aussi pris en charge par le générateur web. L’application exportée crée un formulaire accessible au moment de l’exécution, affiche la question configurée, puis affecte la réponse à la variable choisie. Le mode Nombre utilise un champ numérique, `inputmode="decimal"` et une conversion en nombre ; le mode Texte conserve la chaîne saisie. Le formulaire peut être annulé, auquel cas la variable n’est pas modifiée. Les styles et le comportement sont inclus dans les fichiers exportés, sans bibliothèque externe.
+
+### Importer et lire des médias locaux
+
+Le bloc **Importer un média** ouvre le sélecteur de fichiers de l’appareil. Il accepte les images, les fichiers audio et les vidéos, ou peut être limité à une seule catégorie dans ses propriétés. Les formats réellement lisibles dépendent du navigateur et des codecs disponibles. La taille maximale est de 10 Mo par fichier. Le fichier est lu localement sous forme de Data URL, sans envoi à un serveur. Sa Data URL, son nom et son type MIME sont enregistrés dans trois variables (par exemple `media`, `mediaName`, `mediaType`). L’aperçu affiche l’image ou un lecteur audio/vidéo. Le générateur web exporte aussi cette fonction dans les applications autonomes.
