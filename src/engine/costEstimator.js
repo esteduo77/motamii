@@ -47,7 +47,7 @@ const SERVICE_DEFINITIONS = {
     divisor: 1,
     note: "Dépend du fournisseur et du nombre de caractères traduits."
   },
-  "text-to-speech": {
+  "authentication": {\n    label: "Authentification et gestion des comptes",\n    unit: "utilisateurs actifs mensuels",\n    usageKey: "monthlyActiveUsers",\n    rateKey: "perThousandActiveUsers",\n    divisor: 1000,\n    note: "Les quotas gratuits, utilisateurs actifs et options de sécurité varient selon le fournisseur."\n  },\n  "text-to-speech": {
     label: "Synthèse vocale",
     unit: "million de caractères",
     usageKey: "speechMillionsChars",
@@ -65,7 +65,7 @@ const BLOCK_SERVICES = {
   "api-request": "external-api",
   "cloud-file": "file-storage",
   translate: "translation-api",
-  "text-to-speech": "text-to-speech"
+  "text-to-speech": "text-to-speech",\n  "auth-sign-up": "authentication",\n  "auth-sign-in": "authentication",\n  "auth-sign-out": "authentication",\n  "auth-get-profile": "authentication",\n  "auth-require-user": "authentication"
 };
 
 function visitBlocks(blocks, callback) {
