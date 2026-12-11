@@ -225,7 +225,7 @@ export async function runBlocks(blocks, options = {}) {
           else if (sprite.y > bottom) {
             sprite.y = bottom;
             physics.vy = -Math.abs(physics.vy) * physics.bounce;
-            physics.grounded = physics.gravity > 0 && physics.bounce === 0;
+            physics.grounded = physics.gravity > 0;
           }
           options.onSpritesChange?.(cloneValue(context.sprites));
           break;
