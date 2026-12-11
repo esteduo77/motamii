@@ -69,10 +69,19 @@ export async function runBlocks(blocks, options = {}) {
     variables: cloneValue(options.variables || {}),
     lists: cloneValue(options.lists || {}),
     sprites: cloneValue(options.sprites || {}),
+    scenes: cloneValue(options.scenes || { "scene-1": { id: "scene-1", name: "Scène 1", background: "#ffffff" } }),
+    activeSceneId: String(options.activeSceneId || "scene-1"),
     events: [],
     output: [],
     steps: 0,
     stopped: false,
+  };
+
+  if (!context.scenes[context.activeSceneId]) context.activeSceneId = Object.keys(context.scenes)[0] || "scene-1";
+  if (!context.scenes[context.activeSceneId]) context.scenes[context.activeSceneId] = { id: context.activeSceneId, name: "Scène 1", background: "#ffffff" };
+
+  const notifySceneChange = () => {
+    options.onScenesChange?.(cloneValue(context.scenes), context.activeSceneId, cloneValue(context.sprites));
   };
 
   const checkExecution = () => {
@@ -114,7 +123,32 @@ export async function runBlocks(blocks, options = {}) {
           const x = Number(getValue(block.x ?? 80, context));
           const y = Number(getValue(block.y ?? 80, context));
           if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error("La position de l’objet doit être numérique.");
-          context.sprites[name] = { name, x: Math.max(-100000, Math.min(100000, x)), y: Math.max(-100000, Math.min(100000, y)), direction: 0, appearance: String(block.appearance || "⭐"), costumes: Array.isArray(block.costumes) ? block.costumes.map((item) => String(item)) : [], costumeIndex: 0 };
+          context.sprites[name] = { name, sceneId: context.activeSceneId, x: Math.max(-100000, Math.min(100000, x)), y: Math.max(-100000, Math.min(100000, y)), direction: 0, appearance: String(block.appearance || "⭐"), costumes: Array.isArray(block.costumes) ? block.costumes.map((item) => String(item)) : [], costumeIndex: 0 };
+          break;
+        }
+        case "scene-create": {
+          const name = String(block.name || "").trim();
+          if (!name) throw new Error("Le nom de la scène est obligatoire.");
+          const id = name;
+          if (context.scenes[id]) throw new Error("Cette scène existe déjà : " + name);
+          context.scenes[id] = { id, name, background: String(block.background || "#ffffff") };
+          context.activeSceneId = id;
+          notifySceneChange();
+          break;
+        }
+        case "scene-switch": {
+          const name = String(block.name || "").trim();
+          const scene = context.scenes[name] || Object.values(context.scenes).find((item) => item.name === name);
+          if (!scene) throw new Error("Scène introuvable : " + name);
+          context.activeSceneId = scene.id;
+          notifySceneChange();
+          break;
+        }
+        case "scene-set-background": {
+          const background = String(block.background || "").trim();
+          if (!background) throw new Error("L’arrière-plan de la scène est obligatoire.");
+          context.scenes[context.activeSceneId].background = background;
+          notifySceneChange();
           break;
         }
         case "move-sprite": {
@@ -254,6 +288,8 @@ export async function runBlocks(blocks, options = {}) {
     variables: context.variables,
     lists: context.lists,
     sprites: context.sprites,
+    scenes: context.scenes,
+    activeSceneId: context.activeSceneId,
     events: context.events,
     output: context.output,
     steps: context.steps,
