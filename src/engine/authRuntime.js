@@ -53,6 +53,23 @@ export function createSupabaseAuthClient(config, options = {}) {
       session = null;
       return true;
     },
+    async updateProfile({ displayName = "", avatarUrl = "" } = {}) {
+      if (!session?.access_token) throw new Error("Connecte-toi avant de modifier ton profil.");
+      const name = String(displayName).trim().slice(0, 80);
+      const avatar = String(avatarUrl).trim();
+      if (avatar && (!/^https:\/\//i.test(avatar) || avatar.length > 2048)) throw new Error("L’avatar doit être une URL HTTPS valide.");
+      const data = await request("/auth/v1/user", { method: "PUT", authenticated: true, body: { data: { full_name: name, avatar_url: avatar } } });
+      if (session?.user) session.user = data;
+      return data;
+    },
+    async requestPasswordReset(email) {
+      await request("/auth/v1/recover", { method: "POST", body: { email: safeEmail(email) } });
+      return true;
+    },
+    async resendEmailVerification(email) {
+      await request("/auth/v1/resend", { method: "POST", body: { type: "signup", email: safeEmail(email) } });
+      return true;
+    },
     async getProfile() {
       if (!session?.access_token) return null;
       const data = await request("/auth/v1/user", { authenticated: true });
