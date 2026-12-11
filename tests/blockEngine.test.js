@@ -380,6 +380,11 @@ test("exports profile editing, password recovery and email verification", () => 
   assert.match(js, /type = "password"/);
   assert.match(js, /Les deux mots de passe ne correspondent pas/);
   assert.match(js, /auth\/v1\/resend/);
+  assert.match(js, /handleEmailVerificationLink/);
+  assert.match(js, /Adresse e-mail confirmée/);
+  assert.match(js, /Vérification impossible/);
+  assert.match(js, /token_hash: tokenHash/);
+  assert.match(js, /type: "signup"/);
   assert.match(js, /profile-updated/);
   assert.match(js, /verification-email-sent/);
   assert.doesNotThrow(() => new vm.Script(js));
