@@ -16,6 +16,12 @@ Le runtime possède un système de scènes en mémoire. Chaque scène possède u
 
 Trois blocs sont disponibles : **Créer une scène** (crée ou réactive une scène portant ce nom), **Changer de scène** (active une scène existante) et **Arrière-plan de scène** (modifie le décor actif). Les changements sont propagés à l’aperçu pendant l’exécution et les déclencheurs. Les scènes et leurs sprites ne sont conservés que dans la session de l’éditeur ; leur export autonome dans un jeu 2D reste à réaliser.
 
+## Physique 2D : gravité, vitesse, rebonds et sauts
+
+Trois blocs complètent les mouvements des sprites. **Activer la physique** initialise les vitesses horizontale/verticale (pixels par seconde), la gravité (pixels par seconde carrée) et le coefficient de rebond (de 0 à 1). **Avancer la physique** simule un pas de temps borné de 1 à 100 ms, applique la gravité, déplace le sprite et gère les rebonds sur les quatre limites du terrain en tenant compte du rayon de collision. **Faire sauter un objet** applique une impulsion verticale vers le haut lorsqu'un contact avec le sol vient d'être détecté.
+
+Pour construire une boucle de jeu, place « Avancer la physique » dans un bloc « Répéter » et règle le nombre de répétitions. Un pas de 16,67 ms correspond approximativement à une image à 60 images/seconde. Ce modèle est une simulation à pas de temps explicite contrôlée par les blocs, pas encore une boucle d'animation temps réel : les collisions entre sprites ne résolvent pas encore leurs forces et l'export autonome du moteur physique reste à réaliser.
+
 ## Collisions et limites des jeux 2D
 
 La catégorie « Mouvement & interaction » comprend deux nouveaux blocs. **Si deux objets se touchent** compare les cercles de collision de deux sprites (distance entre centres et somme des rayons) et exécute la branche « SI CONTACT » ou « SINON ». Les sprites doivent appartenir à la même scène. Le rayon se règle sur le bloc « Créer un objet » (20 pixels par défaut).
