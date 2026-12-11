@@ -103,10 +103,14 @@ export function estimateProjectCosts(blocks = [], options = {}) {
     const definition = SERVICE_DEFINITIONS[id];
     const configuredRate = rates[id] || {};
     const unitPrice = configuredRate[definition.rateKey];
-    const quantity = positiveNumber(usage[definition.usageKey]);
-    const hasRate = unitPrice !== undefined && unitPrice !== null &&
+    const rawQuantity = usage[definition.usageKey];
+    const hasUsage = rawQuantity !== undefined && rawQuantity !== null && rawQuantity !== "" &&
+      Number.isFinite(Number(rawQuantity)) && Number(rawQuantity) >= 0;
+    const quantity = positiveNumber(rawQuantity);
+    const hasRate = unitPrice !== undefined && unitPrice !== null && unitPrice !== "" &&
       Number.isFinite(Number(unitPrice)) && Number(unitPrice) >= 0;
-    const monthlyCost = hasRate ? (quantity / definition.divisor) * Number(unitPrice) : null;
+    const pricingConfigured = hasRate && hasUsage;
+    const monthlyCost = pricingConfigured ? (quantity / definition.divisor) * Number(unitPrice) : null;
 
     return {
       id,
@@ -117,7 +121,9 @@ export function estimateProjectCosts(blocks = [], options = {}) {
       unitPrice: hasRate ? Number(unitPrice) : null,
       rateKey: definition.rateKey,
       monthlyCost,
-      pricingConfigured: hasRate,
+      rateConfigured: hasRate,
+      usageConfigured: hasUsage,
+      pricingConfigured,
       note: definition.note
     };
   });
