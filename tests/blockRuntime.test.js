@@ -234,3 +234,35 @@ test("rejects invalid arena bounds and missing sprites in collision blocks", asy
   await assert.rejects(runBlocks([{ type: "sprite-create", name: "a" }, { type: "if-sprite-touching", name: "a", other: "absent" }]), /Objet introuvable/);
   await assert.rejects(runBlocks([{ type: "sprite-create", name: "a" }, { type: "keep-sprite-in-bounds", name: "a", minX: 10, maxX: 0 }]), /Limites du terrain invalides/);
 });
+
+
+test("simulates gravity, horizontal speed, edge bounce and jumping", async () => {
+  const result = await runBlocks([
+    { type: "sprite-create", name: "hero", x: 580, y: 389, radius: 10 },
+    { type: "enable-sprite-physics", name: "hero", vx: 1000, vy: 0, gravity: 1000, bounce: 0.5 },
+    { type: "physics-step", name: "hero", deltaMs: 100, minX: 0, maxX: 600, minY: 0, maxY: 400 },
+    { type: "jump-sprite", name: "hero", force: 300 },
+    { type: "physics-step", name: "hero", deltaMs: 100, minX: 0, maxX: 600, minY: 0, maxY: 400 },
+  ]);
+  assert.equal(result.sprites.hero.x, 590);
+  assert.equal(result.sprites.hero.physics.vx, -500);
+  assert.equal(result.sprites.hero.physics.vy, -200);
+  assert.equal(result.sprites.hero.physics.grounded, false);
+});
+
+test("validates physics activation, time step and jump requirements", async () => {
+  await assert.rejects(runBlocks([
+    { type: "sprite-create", name: "hero" },
+    { type: "enable-sprite-physics", name: "hero", gravity: -1 },
+  ]), /Paramètres physiques invalides/);
+  await assert.rejects(runBlocks([
+    { type: "sprite-create", name: "hero" },
+    { type: "enable-sprite-physics", name: "hero" },
+    { type: "physics-step", name: "hero", deltaMs: 200 },
+  ]), /Pas de temps/);
+  await assert.rejects(runBlocks([{ type: "jump-sprite", name: "hero" }]), /Objet introuvable/);
+  await assert.rejects(runBlocks([
+    { type: "sprite-create", name: "hero" },
+    { type: "jump-sprite", name: "hero" },
+  ]), /Active d’abord la physique/);
+});
