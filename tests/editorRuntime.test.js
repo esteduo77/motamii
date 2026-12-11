@@ -104,7 +104,7 @@ test("executes text concatenation, length, replacement and splitting", async () 
     { type: "text-split", value: "mots", source: "pomme,poire,kiwi", separator: "," },
   ]);
   assert.equal(result.variables.salutation, "Bonjour Ada");
-  assert.equal(result.variables.taille, 10);
+  assert.equal(result.variables.taille, 11);
   assert.equal(result.variables.corrige, "Salut Ada");
   assert.deepEqual(result.variables.mots, ["pomme", "poire", "kiwi"]);
 });
