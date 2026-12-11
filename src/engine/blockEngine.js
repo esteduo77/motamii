@@ -396,6 +396,12 @@ export function generateWebProject({ name = "Mon projet Motamii", blocks = [] } 
       case "section":
         elements.push('<section class="motamii-section" id="' + id + '"><h2>' + escapeHtml(value) + "</h2></section>");
         break;
+      case "form-view": {
+        const formConfig = validateFormBlock(block);
+        elements.push(renderFormHtml(block, id));
+        scripts.push("document.querySelector('[data-motamii-form=' + CSS.escape(" + quoteJs(id) + ") + ']')?.addEventListener(\\"submit\\", (event) => { event.preventDefault(); const form = event.currentTarget; if (!form.reportValidity()) return; const values = Object.fromEntries(new FormData(form).entries()); form.querySelector(\\".motamii-form-status\\").textContent = " + quoteJs(formConfig.successMessage) + "; form.dispatchEvent(new CustomEvent(\\"motamii:submit\\", { detail: values, bubbles: true })); });");
+        break;
+      }
       case "data-table":
       case "data-cards":
         elements.push('<div id="' + id + '" class="motamii-data-mount"></div>');
