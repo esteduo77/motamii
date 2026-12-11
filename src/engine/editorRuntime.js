@@ -30,6 +30,12 @@ export function parseEditorCondition(source) {
   };
 }
 
+function parseTextValue(value) {
+  const text = String(value ?? "");
+  if (text.startsWith("$")) return { kind: "variable", name: text.slice(1) };
+  return text;
+}
+
 function parseInitialValue(value) {
   if (value === undefined || value === null || value === "") return "";
   const text = String(value).trim();
@@ -39,7 +45,7 @@ function parseInitialValue(value) {
   return String(value);
 }
 
-const supported = new Set(["condition", "repeat", "variable", "change-variable", "list-create", "list-add", "list-remove", "wait", "text", "heading"]);
+const supported = new Set(["condition", "repeat", "variable", "change-variable", "list-create", "list-add", "list-remove", "text-input", "text-concat", "text-length", "text-replace", "text-split", "wait", "text", "heading"]);
 
 export function convertEditorBlocks(blocks = []) {
   if (!Array.isArray(blocks)) throw new Error("Les blocs du projet doivent être une liste.");
@@ -80,6 +86,16 @@ export function convertEditorBlocks(blocks = []) {
         if (!Number.isInteger(index) || index < 0) throw new Error(where + " : index de liste invalide.");
         return [{ type: "list-remove", name: String(block.value || "").trim(), index }];
       }
+      case "text-input":
+        return [{ type: "input", name: String(block.value || "").trim(), prompt: String(block.prompt || ""), inputKind: block.inputKind === "number" ? "number" : "text" }];
+      case "text-concat":
+        return [{ type: "text-concat", name: String(block.value || "").trim(), first: parseTextValue(block.first), second: parseTextValue(block.second) }];
+      case "text-length":
+        return [{ type: "text-length", name: String(block.value || "").trim(), source: parseTextValue(block.source) }];
+      case "text-replace":
+        return [{ type: "text-replace", name: String(block.value || "").trim(), source: parseTextValue(block.source), search: String(block.search ?? ""), replacement: String(block.replacement ?? "") }];
+      case "text-split":
+        return [{ type: "text-split", name: String(block.value || "").trim(), source: parseTextValue(block.source), separator: String(block.separator ?? ",") }];
       case "wait": {
         const seconds = Number(block.value);
         if (!Number.isFinite(seconds) || seconds < 0) throw new Error(where + " : durée d'attente invalide.");
