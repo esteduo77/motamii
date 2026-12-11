@@ -186,3 +186,51 @@ test("reusing a scene-create block activates the existing scene without duplicat
   assert.equal(result.activeSceneId, "Niveau 2");
   assert.equal(result.scenes["Niveau 2"].background, "#112233");
 });
+
+
+test("detects sprite contact and executes the matching collision branch", async () => {
+  const result = await runBlocks([
+    { type: "sprite-create", name: "joueur", x: 50, y: 50, radius: 15 },
+    { type: "sprite-create", name: "piece", x: 75, y: 50, radius: 12 },
+    {
+      type: "if-sprite-touching", name: "joueur", other: "piece",
+      then: [{ type: "set-variable", name: "ramassee", value: true }],
+      else: [{ type: "set-variable", name: "ramassee", value: false }],
+    },
+  ]);
+  assert.equal(result.variables.ramassee, true);
+});
+
+test("does not report contact for distant sprites or sprites in different scenes", async () => {
+  const distant = await runBlocks([
+    { type: "sprite-create", name: "a", x: 0, y: 0 },
+    { type: "sprite-create", name: "b", x: 100, y: 100 },
+    { type: "if-sprite-touching", name: "a", other: "b", then: [{ type: "set-variable", name: "hit", value: true }], else: [{ type: "set-variable", name: "hit", value: false }] },
+  ]);
+  assert.equal(distant.variables.hit, false);
+  const separated = await runBlocks([
+    { type: "sprite-create", name: "a", x: 10, y: 10 },
+    { type: "scene-create", name: "Niveau 2" },
+    { type: "sprite-create", name: "b", x: 10, y: 10 },
+    { type: "if-sprite-touching", name: "a", other: "b", then: [{ type: "set-variable", name: "hit", value: true }], else: [{ type: "set-variable", name: "hit", value: false }] },
+  ]);
+  assert.equal(separated.variables.hit, false);
+});
+
+test("keeps sprites inside configured arena bounds, accounting for collision radius", async () => {
+  const changes = [];
+  const result = await runBlocks([
+    { type: "sprite-create", name: "joueur", x: 900, y: -50, radius: 12 },
+    { type: "keep-sprite-in-bounds", name: "joueur", minX: 0, maxX: 300, minY: 0, maxY: 200 },
+  ], { onSpritesChange: (sprites) => changes.push(sprites.joueur) });
+  assert.equal(result.sprites.joueur.x, 288);
+  assert.equal(result.sprites.joueur.y, 12);
+  assert.equal(changes.length, 1);
+});
+
+test("rejects invalid arena bounds and missing sprites in collision blocks", async () => {
+  await assert.rejects(runBlocks([{ type: "keep-sprite-in-bounds", name: "missing" }]), /Objet introuvable/);
+  await assert.rejects(runBlocks([{ type: "keep-sprite-in-bounds", name: "missing", minX: 9, maxX: 2 }]), /Objet introuvable/);
+  await assert.rejects(runBlocks([{ type: "sprite-create", name: "a" }, { type: "if-sprite-touching", name: "a", other: "absent" }]), /Objet introuvable/);
+  await assert.rejects(runBlocks([{ type: "sprite-create", name: "a" }, { type: "keep-sprite-in-bounds", name: "a", minX: 10, maxX: 0 }]), /Limites du terrain invalides/);
+});
