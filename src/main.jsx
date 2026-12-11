@@ -9,6 +9,7 @@ import {
 import "./style.css";
 import { generateWebProject } from "./engine/blockEngine.js";
 import { getEditorEventHandlers, runEditorProject } from "./engine/editorRuntime.js";
+import { runBlocks } from "./engine/blockRuntime.js";
 import { findBlock as findBlockInTree, moveBlock } from "./engine/blockTree.js";
 import { estimateProjectCosts, getCostServiceCatalog } from "./engine/costEstimator.js";
 
@@ -386,7 +387,7 @@ function App() {
     const matching = activeEventHandlers.filter((handler) => handler.type === type && (!handler.key || handler.key.toLowerCase() === key.toLowerCase()));
     for (const handler of matching) {
       try {
-        const result = await runEditorProject(handler.blocks, { sprites: previewSprites, onSpritesChange: (sprites) => setPreviewSprites(sprites) });
+        const result = await runBlocks(handler.blocks, { sprites: previewSprites, onSpritesChange: (sprites) => setPreviewSprites(sprites) });
         setPreviewSprites(result.sprites || {});
         const output = result.output.length ? " Sortie : " + result.output.join(" · ") : "";
         setRunMessage("Événement exécuté (" + handler.type + "). " + result.steps + " instructions." + output);
