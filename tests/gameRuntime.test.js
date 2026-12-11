@@ -85,3 +85,39 @@ test("exported runtime resolves physical sprite overlaps and advances costumes",
   assert.match(output, /secondPhysics/);
   assert.match(output, /costumeIndex = \(\(sprite\.costumeIndex/);
 });
+
+
+test("exports nested logic blocks and event scripts into the standalone runtime", () => {
+  const blocks = [
+    { type: "variable", value: "score", initial: "0" },
+    { type: "repeat", value: "3", body: [
+      { type: "change-variable", value: "score", amount: "2" },
+    ] },
+    { type: "condition", value: "score >= 6", then: [
+      { type: "text", value: "Gagné" },
+    ], else: [] },
+    { type: "event-key-down", key: "f", body: [
+      { type: "change-variable", value: "score", amount: "1" },
+    ] },
+    { type: "event-click", body: [
+      { type: "text", value: "clic" },
+    ] },
+  ];
+  const output = generateGameProject({ level, blocks }).files["main.js"];
+  assert.doesNotThrow(() => new vm.Script(output));
+  assert.match(output, /const PROGRAM =/);
+  assert.match(output, /const EVENTS =/);
+  assert.match(output, /event-key-down/);
+  assert.match(output, /event-click/);
+  assert.match(output, /maxLoopIterations|Limite de répétitions atteinte/);
+  assert.match(output, /getVariables/);
+});
+
+test("does not execute event trigger blocks as part of the startup script", () => {
+  const blocks = [
+    { type: "event-key-up", key: "x", body: [{ type: "variable", value: "triggered", initial: "true" }] },
+  ];
+  const output = generateGameProject({ level, blocks }).files["main.js"];
+  assert.doesNotMatch(output.slice(output.indexOf("const PROGRAM"), output.indexOf("const EVENTS")), /event-key-up/);
+  assert.match(output, /handler.type !== type/);
+});
