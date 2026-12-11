@@ -223,7 +223,7 @@ export async function runBlocks(blocks, options = {}) {
         }
         case "scroll-to-element": {
           const elementId = String(block.elementId || "");
-          if (!/^[A-Za-z][A-Za-z0-9_:.\\-]{0,79}$/.test(elementId)) throw new Error("Identifiant HTML invalide.");
+          if (!/^[A-Za-z][A-Za-z0-9_:.-]{0,79}$/.test(elementId)) throw new Error("Identifiant HTML invalide.");
           options.onScroll?.({ elementId, behavior: block.behavior || "smooth", align: block.align || "start" });
           break;
         }
@@ -237,11 +237,11 @@ export async function runBlocks(blocks, options = {}) {
           break;
         }
         case "get-current-url":
-          if (!/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(String(block.targetVariable || ""))) throw new Error("Nom de variable invalide.");
+          if (!/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(String(block.targetVariable || ""))) throw new Error("Nom de variable invalide.");
           context.variables[block.targetVariable] = String(options.currentUrl ?? "");
           break;
         case "get-url-parameter":
-          if (!/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(String(block.targetVariable || "")) || !String(block.parameter || "").trim()) throw new Error("Paramètre URL invalide.");
+          if (!/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(String(block.targetVariable || "")) || !String(block.parameter || "").trim()) throw new Error("Paramètre URL invalide.");
           context.variables[block.targetVariable] = new URL(String(options.currentUrl || "https://motamii.invalid/")).searchParams.get(String(block.parameter));
           break;
         case "api-request": {
