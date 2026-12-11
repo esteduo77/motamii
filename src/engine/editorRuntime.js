@@ -47,7 +47,7 @@ function parseInitialValue(value) {
   return String(value);
 }
 
-const supported = new Set(["condition", "repeat", "media-input", "variable", "change-variable", "list-create", "list-add", "list-remove", "text-input", "text-concat", "text-length", "text-replace", "text-split", "wait", "text", "heading", "event-key-down", "event-key-up", "event-click", "event-double-click", "event-pointer-down", "event-pointer-up", "sprite-create", "sprite-delete", "sprite-clone", "set-sprite-image", "set-sprite-size", "show-sprite", "hide-sprite", "move-sprite", "set-sprite-position", "turn-sprite", "set-sprite-direction", "set-sprite-costume", "next-sprite-costume", "animate-sprite", "scene-create", "scene-switch", "scene-set-background", "if-sprite-touching", "if-sprite-grounded", "keep-sprite-in-bounds", "enable-sprite-physics", "physics-step", "jump-sprite", "platform-create", "set-sprite-horizontal-speed", "audio-play", "audio-stop", "audio-volume", "music-play", "music-stop", "video-play", "video-pause", "video-resume", "video-stop", "video-volume", "api-request", "api-json-value", "api-json-keys", "api-json-to-list", "api-json-stringify", "api-json-display", "data-table", "data-cards", "scroll-page", "scroll-to-element", "open-url", "navigate-url", "get-current-url", "get-url-parameter"]);
+const supported = new Set(["condition", "repeat", "media-input", "variable", "change-variable", "list-create", "list-add", "list-remove", "text-input", "text-concat", "text-length", "text-replace", "text-split", "wait", "text", "heading", "event-key-down", "event-key-up", "event-click", "event-double-click", "event-pointer-down", "event-pointer-up", "sprite-create", "sprite-delete", "sprite-clone", "set-sprite-image", "set-sprite-size", "show-sprite", "hide-sprite", "move-sprite", "set-sprite-position", "turn-sprite", "set-sprite-direction", "set-sprite-costume", "next-sprite-costume", "animate-sprite", "scene-create", "scene-switch", "scene-set-background", "if-sprite-touching", "if-sprite-grounded", "keep-sprite-in-bounds", "enable-sprite-physics", "physics-step", "jump-sprite", "platform-create", "set-sprite-horizontal-speed", "audio-play", "audio-stop", "audio-volume", "music-play", "music-stop", "video-play", "video-pause", "video-resume", "video-stop", "video-volume", "api-request", "api-json-value", "api-json-keys", "api-json-to-list", "api-json-stringify", "api-json-display", "data-table", "data-cards", "form-view", "scroll-page", "scroll-to-element", "open-url", "navigate-url", "get-current-url", "get-url-parameter"]);
 
 export function convertEditorBlocks(blocks = []) {
   if (!Array.isArray(blocks)) throw new Error("Les blocs du projet doivent être une liste.");
@@ -55,7 +55,7 @@ export function convertEditorBlocks(blocks = []) {
   const convert = (items, location = "racine") => items.flatMap((block, index) => {
     const where = location + " / bloc " + (index + 1);
     if (!block || typeof block !== "object") throw new Error(where + " est invalide.");
-    if (block.type.startsWith("event-")) return [];
+    if (block.type.startsWith("event-") || block.type === "form-view") return [];
     if (!supported.has(block.type)) {
       warnings.push(where + " (" + (block.label || block.type || "inconnu") + ") n'est pas encore exécutable.");
       return [];
