@@ -186,9 +186,7 @@ const templates = {
   "list-remove": { label: "Retirer d’une liste", value: "inventaire", index: "0" },
   "data-table": { label: "Tableau de données", value: "utilisateurs", sourceList: "utilisateurs", title: "Utilisateurs", fields: "name=Nom,email=E-mail", emptyMessage: "Aucun utilisateur." },
   "data-cards": { label: "Cartes de données", value: "produits", sourceList: "produits", title: "Catalogue", fields: "price=Prix,category=Catégorie", titleField: "name", descriptionField: "description", imageField: "image", emptyMessage: "Aucun produit." },
-  "form-view": { label: "Formulaire", title: "Formulaire de contact", fields: "name|Nom|text|true|Votre nom
-email|E-mail|email|true|vous@exemple.fr
-message|Message|textarea|true|Votre message", submitLabel: "Envoyer", successMessage: "Merci, votre message a bien été envoyé." },
+  "form-view": { label: "Formulaire", title: "Formulaire de contact", fields: "name|Nom|text|true|Votre nom\\nemail|E-mail|email|true|vous@exemple.fr\\nmessage|Message|textarea|true|Votre message", submitLabel: "Envoyer", successMessage: "Merci, votre message a bien été envoyé." },
   condition: { label: "Si / sinon", value: "score > 0", then: [], else: [] },
   repeat: { label: "Répéter", value: "3", body: [] },
   wait: { label: "Attendre", value: "1" },
