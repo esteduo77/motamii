@@ -62,6 +62,7 @@ const BLOCK_SERVICES = {
   "cloud-save": "cloud-database",
   multiplayer: "multiplayer-hosting",
   api: "external-api",
+  "api-request": "external-api",
   "cloud-file": "file-storage",
   translate: "translation-api",
   "text-to-speech": "text-to-speech"
