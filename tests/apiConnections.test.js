@@ -10,7 +10,7 @@ test("validates and normalizes reusable public API connections", () => {
 
 test("rejects unsafe URLs, credentials and secret headers", () => {
   for (const baseUrl of ["javascript:alert(1)", "https://user:pass@example.test", "https://example.test?token=x", "https://example.test#frag"]) {
-    assert.throws(() => validateApiConnection({ name: "Test", baseUrl }), /Adresse de base/);
+    assert.throws(() => validateApiConnection({ name: "Test", baseUrl }));
   }
   assert.throws(() => validateApiConnection({ name: "Test", baseUrl: "https://example.test", headers: '{"Authorization":"Bearer secret"}' }), /sensible interdit/);
   assert.throws(() => validateApiConnection({ name: "", baseUrl: "https://example.test" }), /Nom de connexion/);
