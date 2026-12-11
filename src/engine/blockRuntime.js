@@ -297,7 +297,7 @@ export async function runBlocks(blocks, options = {}) {
           const user = block.type === "auth-sign-up"
             ? await options.auth.signUp(email, password)
             : await options.auth.signIn(email, password);
-          context.variables[block.userVariable] = user ? { id: user.id || "", email: user.email || "", created_at: user.created_at || null } : null;
+          context.variables[block.userVariable] = user ? { id: user.id || "", email: user.email || "", created_at: user.created_at || null, display_name: user.user_metadata?.full_name || "", avatar_url: user.user_metadata?.avatar_url || "", email_confirmed_at: user.email_confirmed_at || null } : null;
           context.variables[block.statusVariable] = block.type === "auth-sign-up" && !options.auth.getSession?.() ? "pending-confirmation" : "success";
           break;
         }
@@ -310,7 +310,7 @@ export async function runBlocks(blocks, options = {}) {
         case "auth-get-profile": {
           if (!options.auth) throw new Error("Configure Supabase Auth dans l’onglet Comptes avant d’utiliser ces blocs.");
           const user = await options.auth.getProfile();
-          context.variables[block.userVariable] = user ? { id: user.id || "", email: user.email || "", created_at: user.created_at || null } : null;
+          context.variables[block.userVariable] = user ? { id: user.id || "", email: user.email || "", created_at: user.created_at || null, display_name: user.user_metadata?.full_name || "", avatar_url: user.user_metadata?.avatar_url || "", email_confirmed_at: user.email_confirmed_at || null } : null;
           context.variables[block.statusVariable] = user ? "signed-in" : "signed-out";
           break;
         }
