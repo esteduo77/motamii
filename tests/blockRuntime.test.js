@@ -374,3 +374,29 @@ test("reports missing sources and invalid names for sprite lifecycle blocks", as
     { type: "sprite-create", name: "hero" },
   ]), /déjà utilisé/);
 });
+
+
+test("dispatches sound, music, stop and volume actions to the audio host", async () => {
+  const actions = [];
+  const result = await runBlocks([
+    { type: "audio-play", name: "clic", src: "assets/clic.mp3", volume: 0.8 },
+    { type: "audio-volume", channel: "sound", name: "clic", volume: 0.4 },
+    { type: "audio-stop", name: "clic" },
+    { type: "music-play", src: "assets/theme.ogg", volume: 0.5 },
+    { type: "music-stop" },
+  ], { onAudioAction: (action) => actions.push(action) });
+  assert.deepEqual(actions, [
+    { type: "play", channel: "sound", name: "clic", src: "assets/clic.mp3", volume: 0.8, loop: false },
+    { type: "volume", channel: "sound", name: "clic", volume: 0.4 },
+    { type: "stop", channel: "sound", name: "clic" },
+    { type: "play", channel: "music", name: "music", src: "assets/theme.ogg", volume: 0.5, loop: true },
+    { type: "stop", channel: "music", name: "music" },
+  ]);
+  assert.equal(result.steps, 5);
+});
+
+test("validates audio runtime volume and source values", async () => {
+  await assert.rejects(runBlocks([{ type: "audio-play", name: "bad", src: "", volume: 1 }]), /Paramètres audio invalides/);
+  await assert.rejects(runBlocks([{ type: "music-play", src: "music.mp3", volume: 2 }]), /Paramètres audio invalides/);
+  await assert.rejects(runBlocks([{ type: "audio-volume", volume: -0.1 }]), /volume doit être compris/);
+});
