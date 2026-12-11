@@ -63,9 +63,7 @@ export function createSupabaseAuthClient(config, options = {}) {
       return data;
     },
     async requestPasswordReset(email) {
-      const redirectTo = typeof globalThis.location?.href === "string" ? globalThis.location.href.split(/[?#]/)[0] : undefined;
-      const suffix = redirectTo ? "?redirect_to=" + encodeURIComponent(redirectTo) : "";
-      await request("/auth/v1/recover" + suffix, { method: "POST", body: { email: safeEmail(email) } });
+      await request("/auth/v1/recover", { method: "POST", body: { email: safeEmail(email) } });
       return true;
     },
     async updatePassword(password) {
