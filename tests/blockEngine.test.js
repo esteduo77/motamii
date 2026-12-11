@@ -297,7 +297,7 @@ test("rejects unsafe data view fields and invalid list sources", () => {
 
 test("exports accessible forms with safe field markup and submit handling", () => {
   const result = generateWebProject({ blocks: [
-    { type: "form-view", title: "Contact", fields: "name|Nom|text|true|Votre nom\\nemail|E-mail|email|true\\nmessage|Message|textarea|false", submitLabel: "Envoyer", successMessage: "Merci !" },
+    { type: "form-view", title: "Contact", fields: "name|Nom|text|true|Votre nom\nemail|E-mail|email|true\nmessage|Message|textarea|false", submitLabel: "Envoyer", successMessage: "Merci !" },
   ] });
   const html = result.files["index.html"];
   const js = result.files["main.js"];
