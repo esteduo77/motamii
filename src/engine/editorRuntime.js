@@ -45,7 +45,7 @@ function parseInitialValue(value) {
   return String(value);
 }
 
-const supported = new Set(["condition", "repeat", "variable", "change-variable", "list-create", "list-add", "list-remove", "text-input", "text-concat", "text-length", "text-replace", "text-split", "wait", "text", "heading", "event-key-down", "event-key-up", "event-click", "event-double-click", "event-pointer-down", "event-pointer-up", "sprite-create", "sprite-delete", "sprite-clone", "set-sprite-image", "set-sprite-size", "show-sprite", "hide-sprite", "move-sprite", "set-sprite-position", "turn-sprite", "set-sprite-direction", "set-sprite-costume", "next-sprite-costume", "animate-sprite", "scene-create", "scene-switch", "scene-set-background", "if-sprite-touching", "if-sprite-grounded", "keep-sprite-in-bounds", "enable-sprite-physics", "physics-step", "jump-sprite", "platform-create", "set-sprite-horizontal-speed", "audio-play", "audio-stop", "audio-volume", "music-play", "music-stop", "video-play", "video-pause", "video-resume", "video-stop", "video-volume"]);
+const supported = new Set(["condition", "repeat", "variable", "change-variable", "list-create", "list-add", "list-remove", "text-input", "text-concat", "text-length", "text-replace", "text-split", "wait", "text", "heading", "event-key-down", "event-key-up", "event-click", "event-double-click", "event-pointer-down", "event-pointer-up", "sprite-create", "sprite-delete", "sprite-clone", "set-sprite-image", "set-sprite-size", "show-sprite", "hide-sprite", "move-sprite", "set-sprite-position", "turn-sprite", "set-sprite-direction", "set-sprite-costume", "next-sprite-costume", "animate-sprite", "scene-create", "scene-switch", "scene-set-background", "if-sprite-touching", "if-sprite-grounded", "keep-sprite-in-bounds", "enable-sprite-physics", "physics-step", "jump-sprite", "platform-create", "set-sprite-horizontal-speed", "audio-play", "audio-stop", "audio-volume", "music-play", "music-stop", "video-play", "video-pause", "video-resume", "video-stop", "video-volume", "api-request", "api-json-value"]);
 
 export function convertEditorBlocks(blocks = []) {
   if (!Array.isArray(blocks)) throw new Error("Les blocs du projet doivent être une liste.");
@@ -283,6 +283,33 @@ export function convertEditorBlocks(blocks = []) {
         return [{ type: "text-replace", name: String(block.value || "").trim(), source: parseTextValue(block.source), search: String(block.search ?? ""), replacement: String(block.replacement ?? "") }];
       case "text-split":
         return [{ type: "text-split", name: String(block.value || "").trim(), source: parseTextValue(block.source), separator: String(block.separator ?? ",") }];
+      case "api-request": {
+        const url = String(block.url || "").trim();
+        let parsedUrl;
+        try { parsedUrl = new URL(url); } catch { throw new Error(where + " : URL API invalide."); }
+        const method = String(block.method || "GET").toUpperCase();
+        if (!["http:", "https:"].includes(parsedUrl.protocol) || !["GET", "POST", "PUT", "PATCH", "DELETE"].includes(method)) throw new Error(where + " : utilise une URL HTTP(S) et une méthode GET, POST, PUT, PATCH ou DELETE.");
+        let headers;
+        try { headers = JSON.parse(String(block.headers || "{}")); } catch { throw new Error(where + " : en-têtes au format JSON invalide."); }
+        if (!headers || typeof headers !== "object" || Array.isArray(headers) || Object.keys(headers).length > 30
+          || !Object.entries(headers).every(([key, value]) => /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(key) && typeof value === "string" && value.length <= 2000 && !/(authorization|cookie|api[-_]?key|token|secret)/i.test(key))) {
+          throw new Error(where + " : en-têtes invalides. Les champs d’authentification et secrets ne sont pas acceptés dans le navigateur.");
+        }
+        const body = String(block.body || "");
+        if (body.length > 50000 || (["GET", "DELETE"].includes(method) && body)) throw new Error(where + " : corps de requête invalide (50 Ko maximum, sans GET/DELETE).");
+        const responseVariable = String(block.responseVariable || "").trim();
+        const statusVariable = String(block.statusVariable || "apiStatus").trim();
+        const errorVariable = String(block.errorVariable || "apiError").trim();
+        if (![responseVariable, statusVariable, errorVariable].every((name) => name && name.length <= 80)) throw new Error(where + " : noms de variables de réponse invalides.");
+        return [{ type: "api-request", url, method, headers, body, responseVariable, statusVariable, errorVariable }];
+      }
+      case "api-json-value": {
+        const sourceVariable = String(block.sourceVariable || "").trim();
+        const targetVariable = String(block.targetVariable || "").trim();
+        const path = String(block.path || "").trim();
+        if (![sourceVariable, targetVariable].every((name) => name && name.length <= 80) || !path || path.split(".").some((key) => !key || ["__proto__", "prototype", "constructor"].includes(key))) throw new Error(where + " : variables ou chemin JSON invalides.");
+        return [{ type: "api-json-value", sourceVariable, targetVariable, path }];
+      }
       case "wait": {
         const seconds = Number(block.value);
         if (!Number.isFinite(seconds) || seconds < 0) throw new Error(where + " : durée d'attente invalide.");
