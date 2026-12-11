@@ -283,7 +283,7 @@ export function convertEditorBlocks(blocks = []) {
         return [{ type: "media-input", name, mediaKind }];
       }
       case "text-input":
-        return [{ type: "input", name: String(block.value || "").trim(), prompt: String(block.prompt || ""), inputKind: block.inputKind === "number" ? "number" : "text" }];
+        return [{ type: "input", name: String(block.value || "").trim(), prompt: String(block.prompt || ""), inputKind: ["number", "password"].includes(block.inputKind) ? block.inputKind : "text" }];
       case "text-concat":
         return [{ type: "text-concat", name: String(block.value || "").trim(), first: parseTextValue(block.first), second: parseTextValue(block.second) }];
       case "text-length":
