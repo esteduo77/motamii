@@ -54,3 +54,28 @@ test("authentication guard executes only the connected or disconnected branch", 
 test("authentication guard requires a configured provider", async () => {
   await assert.rejects(runEditorProject([{ type: "auth-require-user", then: [], else: [] }]), /Configure Supabase Auth/);
 });
+
+test("profile management and email recovery blocks call Supabase adapter methods", async () => {
+  const calls = [];
+  const auth = {
+    async updateProfile(data) { calls.push(["update", data]); return { id: "u1" }; },
+    async requestPasswordReset(email) { calls.push(["reset", email]); },
+    async resendEmailVerification(email) { calls.push(["verify", email]); },
+  };
+  const result = await runEditorProject([
+    { type: "variable", value: "displayName", initial: "Sam" },
+    { type: "variable", value: "avatarUrl", initial: "https://cdn.example.com/avatar.png" },
+    { type: "variable", value: "email", initial: "sam@example.com" },
+    { type: "auth-update-profile", displayName: "$displayName", avatarUrl: "$avatarUrl", statusVariable: "profileStatus" },
+    { type: "auth-reset-password", email: "$email", statusVariable: "resetStatus" },
+    { type: "auth-resend-verification", email: "$email", statusVariable: "verifyStatus" },
+  ], { auth });
+  assert.deepEqual(calls, [
+    ["update", { displayName: "Sam", avatarUrl: "https://cdn.example.com/avatar.png" }],
+    ["reset", "sam@example.com"],
+    ["verify", "sam@example.com"],
+  ]);
+  assert.equal(result.variables.profileStatus, "profile-updated");
+  assert.equal(result.variables.resetStatus, "reset-email-sent");
+  assert.equal(result.variables.verifyStatus, "verification-email-sent");
+});
