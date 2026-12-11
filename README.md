@@ -273,3 +273,10 @@ Le moteur autonome exécute désormais les blocs de déplacement et d'apparence 
 Les animations pilotées par blocs prennent le contrôle des costumes du sprite ciblé : le défilement automatique de 180 ms est alors désactivé pour ce sprite afin d'éviter que deux animations se disputent son apparence. Les animations utilisent les costumes déjà enregistrés dans le niveau. Les mouvements modifient la position dans le monde et la caméra continue de suivre le personnage contrôlé.
 
 Les blocs de création dynamique de sprites, saisie interactive, physique personnalisée pilotée par blocs, scènes dynamiques, appels cloud et multijoueur ne sont toujours pas pris en charge dans l'export autonome.
+
+
+## Blocs de physique dans le jeu 2D exporté
+
+Le runtime autonome reconnaît également les blocs de physique et de contact déjà présents dans l'éditeur : activer la physique d'un sprite, régler sa vitesse horizontale, déclencher un saut lorsqu'il est au sol, limiter sa position dans un rectangle, tester le contact entre deux sprites et tester l'état au sol. Le bloc de création de plateforme ajoute une plateforme dans la scène active du jeu exporté.
+
+Les tests de génération vérifient que le JavaScript produit reste syntaxiquement valide et que chacun de ces blocs dispose d'un traitement dédié. Les tests ne remplacent pas encore une simulation complète dans un navigateur réel. Les collisions restent circulaires et les plateformes sont statiques ; les masses personnalisées, les pentes et les collisions polygonales ne sont pas prises en charge.
