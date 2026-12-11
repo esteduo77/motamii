@@ -531,3 +531,32 @@ test("rejects invalid media returned by the file picker", async () => {
   }), /Fichier média invalide/);
   await assert.rejects(runBlocks([{ type: "media-input", name: "file" }]), /sélecteur de média/);
 });
+
+test("reads nested JSON values and converts JSON objects and arrays to lists", async () => {
+  const result = await runBlocks([
+    { type: "set-variable", name: "apiResponse", value: { user: { name: "Mina" }, items: [{ id: 7 }, { id: 8 }], meta: { page: 2, total: 4 } } },
+    { type: "api-json-value", sourceVariable: "apiResponse", path: "items[1].id", targetVariable: "selectedId" },
+    { type: "api-json-keys", sourceVariable: "apiResponse", path: "meta", targetList: "metaKeys" },
+    { type: "api-json-to-list", sourceVariable: "apiResponse", path: "items", targetList: "items" },
+    { type: "api-json-stringify", sourceVariable: "apiResponse", path: "user", targetVariable: "userJson" },
+  ]);
+  assert.equal(result.variables.selectedId, 8);
+  assert.deepEqual(result.lists.metaKeys, ["page", "total"]);
+  assert.deepEqual(result.lists.items, [{ id: 7 }, { id: 8 }]);
+  assert.equal(result.variables.userJson, '{\n  "name": "Mina"\n}');
+});
+
+test("rejects unsafe JSON paths and invalid object or array conversions", async () => {
+  await assert.rejects(runBlocks([
+    { type: "set-variable", name: "data", value: { safe: { value: 1 } } },
+    { type: "api-json-value", sourceVariable: "data", path: "safe.__proto__.value", targetVariable: "out" },
+  ]), /Chemin JSON invalide ou interdit/);
+  await assert.rejects(runBlocks([
+    { type: "set-variable", name: "data", value: [1, 2] },
+    { type: "api-json-keys", sourceVariable: "data", targetList: "keys" },
+  ]), /objet JSON/);
+  await assert.rejects(runBlocks([
+    { type: "set-variable", name: "data", value: { rows: "not-an-array" } },
+    { type: "api-json-to-list", sourceVariable: "data", path: "rows", targetList: "rows" },
+  ]), /liste JSON/);
+});
