@@ -93,3 +93,7 @@
 .preview-actions .physics-toggle{border-color:#3e4a66;color:#b9c5e7}
 .preview-actions .physics-toggle-active{border-color:#3e8b69;background:#20382f;color:#a8e8c7}
 .preview-actions .physics-toggle:hover,.preview-actions .physics-toggle-active:hover{filter:brightness(1.15)}
+
+/* One-way platforms in the 2D game preview */
+.motamii-preview-platform{position:absolute;z-index:2;border:1px solid #6c5735;border-radius:5px;background:linear-gradient(180deg,#d9b477,#9a7040);box-shadow:0 3px 8px #33200b33;pointer-events:none}
+.motamii-preview-sprite{z-index:4}
