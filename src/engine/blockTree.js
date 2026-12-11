@@ -1,10 +1,11 @@
 /**
  * Immutable tree operations for Motamii's nested block stacks.
- * Supported child stacks are condition.then, condition.else and repeat.body.
+ * Supported child stacks include conditions, collision branches, repeat.body and event scripts.
  */
 
 const CHILD_SLOTS = {
   condition: ["then", "else"],
+  "if-sprite-touching": ["then", "else"],
   repeat: ["body"],
   "event-key-down": ["body"],
   "event-key-up": ["body"],
