@@ -17,6 +17,74 @@ const cloneValue = (value) => {
   return value;
 };
 
+/**
+ * Advance every physics-enabled sprite in one scene and resolve circular contacts.
+ * Coordinates are pixels; velocities are pixels per second.
+ */
+export function stepPhysicsWorld(sprites, deltaMs, bounds = {}, sceneId = null) {
+  if (!sprites || typeof sprites !== "object" || Array.isArray(sprites)) {
+    throw new Error("État des sprites invalide.");
+  }
+  if (!Number.isFinite(deltaMs) || deltaMs <= 0 || deltaMs > 100) {
+    throw new Error("Le pas physique doit être compris entre 0 et 100 ms.");
+  }
+  const minX = Number(bounds.minX ?? 0), maxX = Number(bounds.maxX ?? 600);
+  const minY = Number(bounds.minY ?? 0), maxY = Number(bounds.maxY ?? 400);
+  if (![minX, maxX, minY, maxY].every(Number.isFinite) || minX > maxX || minY > maxY) {
+    throw new Error("Limites du monde physique invalides.");
+  }
+  const next = cloneValue(sprites);
+  const dt = deltaMs / 1000;
+  const active = Object.values(next).filter((sprite) =>
+    sprite && sprite.physics && (sceneId === null || (sprite.sceneId || "scene-1") === sceneId)
+  );
+
+  for (const sprite of active) {
+    const physics = sprite.physics;
+    physics.grounded = false;
+    physics.vy = Math.max(-10000, Math.min(10000, physics.vy + physics.gravity * dt));
+    sprite.x += physics.vx * dt;
+    sprite.y += physics.vy * dt;
+    const radius = Math.max(0, Number(sprite.radius) || 0);
+    const left = minX + radius, right = maxX - radius;
+    const top = minY + radius, bottom = maxY - radius;
+    if (left > right) sprite.x = (minX + maxX) / 2;
+    else if (sprite.x < left) { sprite.x = left; physics.vx = Math.abs(physics.vx) * physics.bounce; }
+    else if (sprite.x > right) { sprite.x = right; physics.vx = -Math.abs(physics.vx) * physics.bounce; }
+    if (top > bottom) { sprite.y = (minY + maxY) / 2; physics.vy = 0; }
+    else if (sprite.y < top) { sprite.y = top; physics.vy = Math.abs(physics.vy) * physics.bounce; }
+    else if (sprite.y > bottom) {
+      sprite.y = bottom;
+      physics.vy = -Math.abs(physics.vy) * physics.bounce;
+      physics.grounded = physics.gravity > 0;
+    }
+  }
+
+  for (let i = 0; i < active.length; i++) {
+    for (let j = i + 1; j < active.length; j++) {
+      const a = active[i], b = active[j];
+      if ((a.sceneId || "scene-1") !== (b.sceneId || "scene-1")) continue;
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const distance = Math.hypot(dx, dy);
+      const minDistance = Math.max(0, Number(a.radius) || 0) + Math.max(0, Number(b.radius) || 0);
+      if (distance >= minDistance) continue;
+      const nx = distance > 0 ? dx / distance : 1;
+      const ny = distance > 0 ? dy / distance : 0;
+      const overlap = minDistance - distance;
+      a.x -= nx * overlap / 2; a.y -= ny * overlap / 2;
+      b.x += nx * overlap / 2; b.y += ny * overlap / 2;
+      const relativeVelocity = (b.physics.vx - a.physics.vx) * nx + (b.physics.vy - a.physics.vy) * ny;
+      if (relativeVelocity < 0) {
+        const restitution = Math.min(a.physics.bounce, b.physics.bounce);
+        const impulse = -(1 + restitution) * relativeVelocity / 2;
+        a.physics.vx -= impulse * nx; a.physics.vy -= impulse * ny;
+        b.physics.vx += impulse * nx; b.physics.vy += impulse * ny;
+      }
+    }
+  }
+  return next;
+}
+
 const getValue = (input, context) => {
   if (input && typeof input === "object" && input.kind === "variable") {
     return context.variables[input.name];
