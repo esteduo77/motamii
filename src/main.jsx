@@ -13,6 +13,7 @@ import { runBlocks, stepPhysicsWorld } from "./engine/blockRuntime.js";
 import { findBlock as findBlockInTree, moveBlock } from "./engine/blockTree.js";
 import { estimateProjectCosts, getCostServiceCatalog } from "./engine/costEstimator.js";
 import { getHorizontalSpeed, isJumpKey } from "./engine/gameControls.js";
+import { getCameraOffset } from "./engine/gameCamera.js";
 
 const catalog = [
   { group: "Structure", color: "purple", items: [
@@ -181,7 +182,23 @@ function App() {
   const [previewScenes, setPreviewScenes] = useState({ "scene-1": { id: "scene-1", name: "Scène 1", background: "#ffffff" } });
   const [activeSceneId, setActiveSceneId] = useState("scene-1");
   const [physicsRunning, setPhysicsRunning] = useState(false);
+  useEffect(() => {
+    const element = cameraViewportRef.current;
+    if (!element) return undefined;
+    const updateSize = () => setCameraViewport({ width: element.clientWidth, height: element.clientHeight });
+    updateSize();
+    if (typeof ResizeObserver !== "undefined") {
+      const observer = new ResizeObserver(updateSize);
+      observer.observe(element);
+      return () => observer.disconnect();
+    }
+    window.addEventListener("resize", updateSize);
+    return () => window.removeEventListener("resize", updateSize);
+  }, []);
   const [controlledSpriteName, setControlledSpriteName] = useState("");
+  const [worldSize, setWorldSize] = useState({ width: 2000, height: 1200 });
+  const [cameraViewport, setCameraViewport] = useState({ width: 800, height: 420 });
+  const cameraViewportRef = useRef(null);
   const pressedGameKeys = useRef(new Set());
   const [spriteName, setSpriteName] = useState("Nouveau sprite");
   const [spriteColor, setSpriteColor] = useState("#8b70ff");
@@ -442,6 +459,18 @@ function App() {
     return Object.values(sprites).find((sprite) => sprite?.physics && (sprite.sceneId || "scene-1") === activeSceneId) || null;
   };
 
+  const cameraTarget = getControlledSprite(previewSprites);
+  const cameraOffset = cameraTarget
+    ? getCameraOffset({
+      targetX: cameraTarget.x,
+      targetY: cameraTarget.y,
+      viewportWidth: cameraViewport.width,
+      viewportHeight: cameraViewport.height,
+      worldWidth: worldSize.width,
+      worldHeight: worldSize.height,
+    })
+    : { x: 0, y: 0 };
+
   const updatePlayerFromKeys = (keys, jump = false) => {
     setPreviewSprites((current) => {
       const player = getControlledSprite(current);
@@ -581,8 +610,8 @@ function App() {
       <section className="preview-section">
         <div className="preview-head"><div className="preview-label"><Eye size={16}/><b>Aperçu du projet</b><span className="preview-live">EN DIRECT</span></div><div className="preview-actions"><button className={device === "desktop" ? "device active-device" : "device"} onClick={() => setDevice("desktop")}><Globe2 size={15}/></button><button className={device === "mobile" ? "device active-device" : "device"} onClick={() => setDevice("mobile")}><Smartphone size={15}/></button><button className={physicsRunning ? "mini-control physics-toggle-active" : "mini-control physics-toggle"} onClick={() => setPhysicsRunning((running) => !running)} title={physicsRunning ? "Arrêter la simulation" : "Démarrer la simulation"}>{physicsRunning ? <Pause size={13}/> : <Play size={13}/>} {physicsRunning ? "Arrêter" : "Simuler"}</button><button className="run-button" onClick={runProject}><Play size={14} fill="currentColor"/> Exécuter</button></div></div>
         <div className="preview-stage" tabIndex={0} onKeyDown={handleGameKeyDown} onKeyUp={handleGameKeyUp} onBlur={releaseGameKeys}>
-          <div className="scene-toolbar"><label>Personnage <select aria-label="Personnage contrôlé" value={controlledSpriteName || Object.values(previewSprites).find((sprite) => sprite?.physics && (sprite.sceneId || "scene-1") === activeSceneId)?.name || ""} onChange={(event) => { pressedGameKeys.current.clear(); setControlledSpriteName(event.target.value); }}><option value="">Automatique</option>{Object.values(previewSprites).filter((sprite) => sprite?.physics && (sprite.sceneId || "scene-1") === activeSceneId).map((sprite) => <option key={sprite.name} value={sprite.name}>{sprite.name}</option>)}</select></label><span className="game-key-hint">← → / A D : bouger · Espace : sauter</span><label>Scène active <select value={activeSceneId} onChange={(e) => setActiveSceneId(e.target.value)}>{Object.values(previewScenes).map((scene) => <option key={scene.id} value={scene.id}>{scene.name}</option>)}</select></label><label>Décor <input aria-label="Couleur du décor" type="color" value={previewScenes[activeSceneId]?.background || "#ffffff"} onChange={(e) => setPreviewScenes((old) => ({ ...old, [activeSceneId]: { ...old[activeSceneId], background: e.target.value } }))}/></label><button onClick={() => { const name = window.prompt("Nom de la nouvelle scène :"); if (!name?.trim()) return; if (Object.values(previewScenes).some((scene) => scene.name.toLowerCase() === name.trim().toLowerCase())) { notify("Une scène porte déjà ce nom."); return; } const id = name.trim(); setPreviewScenes((old) => ({ ...old, [id]: { id, name: name.trim(), background: "#dceeff" } })); setActiveSceneId(id); }}>+ Nouvelle scène</button></div>
-          <div className={`preview-browser ${device === "mobile" ? "mobile-preview" : ""}`}><div className="browser-bar"><div className="browser-dots"><i/><i/><i/></div><div className="browser-address"><span><Globe2 size={11}/></span> aperçu.motamii.local</div><span className="browser-more">•••</span></div><div className="site-preview" style={{ background: previewScenes[activeSceneId]?.background || "#ffffff" }} tabIndex={0} onClick={(event) => { event.currentTarget.focus(); firePreviewEvent("event-click"); }} onDoubleClick={() => firePreviewEvent("event-double-click")} onPointerDown={() => firePreviewEvent("event-pointer-down")} onPointerUp={() => firePreviewEvent("event-pointer-up")}>{blocks.map((b) => {
+          <div className="scene-toolbar"><label>Carte <input aria-label="Largeur de la carte" type="number" min="640" max="10000" step="100" value={worldSize.width} onChange={(event) => setWorldSize((old) => ({ ...old, width: Math.min(10000, Math.max(640, Number(event.target.value) || 640)) }))}/><span>×</span><input aria-label="Hauteur de la carte" type="number" min="420" max="10000" step="100" value={worldSize.height} onChange={(event) => setWorldSize((old) => ({ ...old, height: Math.min(10000, Math.max(420, Number(event.target.value) || 420)) }))}/></label><label>Personnage <select aria-label="Personnage contrôlé" value={controlledSpriteName || Object.values(previewSprites).find((sprite) => sprite?.physics && (sprite.sceneId || "scene-1") === activeSceneId)?.name || ""} onChange={(event) => { pressedGameKeys.current.clear(); setControlledSpriteName(event.target.value); }}><option value="">Automatique</option>{Object.values(previewSprites).filter((sprite) => sprite?.physics && (sprite.sceneId || "scene-1") === activeSceneId).map((sprite) => <option key={sprite.name} value={sprite.name}>{sprite.name}</option>)}</select></label><span className="game-key-hint">← → / A D : bouger · Espace : sauter</span><label>Scène active <select value={activeSceneId} onChange={(e) => setActiveSceneId(e.target.value)}>{Object.values(previewScenes).map((scene) => <option key={scene.id} value={scene.id}>{scene.name}</option>)}</select></label><label>Décor <input aria-label="Couleur du décor" type="color" value={previewScenes[activeSceneId]?.background || "#ffffff"} onChange={(e) => setPreviewScenes((old) => ({ ...old, [activeSceneId]: { ...old[activeSceneId], background: e.target.value } }))}/></label><button onClick={() => { const name = window.prompt("Nom de la nouvelle scène :"); if (!name?.trim()) return; if (Object.values(previewScenes).some((scene) => scene.name.toLowerCase() === name.trim().toLowerCase())) { notify("Une scène porte déjà ce nom."); return; } const id = name.trim(); setPreviewScenes((old) => ({ ...old, [id]: { id, name: name.trim(), background: "#dceeff" } })); setActiveSceneId(id); }}>+ Nouvelle scène</button></div>
+          <div className={`preview-browser ${device === "mobile" ? "mobile-preview" : ""}`}><div className="browser-bar"><div className="browser-dots"><i/><i/><i/></div><div className="browser-address"><span><Globe2 size={11}/></span> aperçu.motamii.local</div><span className="browser-more">•••</span></div><div className="game-camera-viewport" ref={cameraViewportRef}><div className="site-preview game-world-layer" style={{ background: previewScenes[activeSceneId]?.background || "#ffffff", width: worldSize.width, height: worldSize.height, maxWidth: "none", margin: 0, transform: "translate(" + (-cameraOffset.x) + "px, " + (-cameraOffset.y) + "px)" }} tabIndex={0} onClick={(event) => { event.currentTarget.focus(); firePreviewEvent("event-click"); }} onDoubleClick={() => firePreviewEvent("event-double-click")} onPointerDown={() => firePreviewEvent("event-pointer-down")} onPointerUp={() => firePreviewEvent("event-pointer-up")}>{blocks.map((b) => {
           if (b.type === "heading") return <h1 key={b.id}>{b.value}</h1>;
           if (b.type === "text") return <p key={b.id}>{b.value}</p>;
           if (b.type === "button") return <button key={b.id} className="site-button" onClick={() => setRunMessage(b.action || "Bonjour !")}>{b.value}</button>;
@@ -590,7 +619,7 @@ function App() {
           if (b.type === "section") return <section className="site-section" key={b.id}><h2>{b.value}</h2></section>;
           if (["cloud-variable","cloud-save","multiplayer","api"].includes(b.type)) return <div className="preview-placeholder" key={b.id}><Cloud size={14}/>{b.label} : extension à connecter</div>;
           return null;
-        })}{Object.values(previewPlatforms).filter((platform) => (platform.sceneId || "scene-1") === activeSceneId).map((platform) => <div key={platform.name} className="motamii-preview-platform" title={platform.name} style={{ left: platform.x, top: platform.y, width: platform.width, height: platform.height }}/>) }{Object.values(previewSprites).filter((sprite) => (sprite.sceneId || "scene-1") === activeSceneId).map((sprite) => <div key={sprite.name} className="motamii-preview-sprite" title={sprite.name} style={{ left: sprite.x, top: sprite.y, transform: "translate(-50%, -50%) rotate(" + sprite.direction + "deg)" }}>{String(sprite.appearance || "").startsWith("data:image/svg+xml") ? <img src={sprite.appearance} alt={sprite.name} className="preview-costume-image"/> : sprite.appearance}</div>)}{blocks.every(b => !["heading","text","button","image","section","sprite-create"].includes(b.type)) && <div className="preview-empty">Ajoute des blocs de contenu pour construire ta page.</div>}</div></div></div>
+        })}{Object.values(previewPlatforms).filter((platform) => (platform.sceneId || "scene-1") === activeSceneId).map((platform) => <div key={platform.name} className="motamii-preview-platform" title={platform.name} style={{ left: platform.x, top: platform.y, width: platform.width, height: platform.height }}/>) }{Object.values(previewSprites).filter((sprite) => (sprite.sceneId || "scene-1") === activeSceneId).map((sprite) => <div key={sprite.name} className="motamii-preview-sprite" title={sprite.name} style={{ left: sprite.x, top: sprite.y, transform: "translate(-50%, -50%) rotate(" + sprite.direction + "deg)" }}>{String(sprite.appearance || "").startsWith("data:image/svg+xml") ? <img src={sprite.appearance} alt={sprite.name} className="preview-costume-image"/> : sprite.appearance}</div>)}{blocks.every(b => !["heading","text","button","image","section","sprite-create"].includes(b.type)) && <div className="preview-empty">Ajoute des blocs de contenu pour construire ta page.</div>}</div></div></div></div>
         {runMessage && <div className="run-message"><span>{runMessage}</span><button onClick={() => setRunMessage("")}><X size={13}/></button></div>}
       </section>
       {toast && <div className="toast"><span className="toast-check">✓</span>{toast}</div>}
