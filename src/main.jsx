@@ -4,7 +4,7 @@ import {
   Blocks, Braces, Cloud, Code2, Download, Eye, FilePlus2, Gamepad2,
   Globe2, HardDrive, Layers3, MousePointer2, Play, Plus, Rocket,
   Settings2, Smartphone, Sparkles, Trash2, Type, WandSparkles, History,
-  X, Zap, Palette, Circle, Square, Star
+  X, Zap, Palette, Circle, Square, Star, Eraser, Move, Upload, Download as DownloadIcon
 } from "lucide-react";
 import "./style.css";
 import { generateWebProject } from "./engine/blockEngine.js";
@@ -120,6 +120,19 @@ function makeBlock(type) {
   return { id: Date.now() + Math.random(), type, ...templates[type] };
 }
 
+function escapeSvg(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" }[char]));
+}
+function spriteShapeSvg(shape) {
+  if (shape.type === "circle") return '<circle cx="' + shape.x + '" cy="' + shape.y + '" r="' + shape.size / 2 + '" fill="' + escapeSvg(shape.color) + '"/>';
+  if (shape.type === "rect") return '<rect x="' + (shape.x-shape.size/2) + '" y="' + (shape.y-shape.size/2) + '" width="' + shape.size + '" height="' + shape.size + '" rx="5" fill="' + escapeSvg(shape.color) + '"/>';
+  if (shape.type === "star") { const points = Array.from({length:10},(_,i)=>{const a=-Math.PI/2+i*Math.PI/5;const r=i%2?shape.size*.22:shape.size*.5;return (shape.x+Math.cos(a)*r)+","+(shape.y+Math.sin(a)*r)}).join(" "); return '<polygon points="' + points + '" fill="' + escapeSvg(shape.color) + '"/>'; }
+  if (shape.type === "image") return '<image href="' + escapeSvg(shape.src) + '" x="' + (shape.x-shape.size/2) + '" y="' + (shape.y-shape.size/2) + '" width="' + shape.size + '" height="' + shape.size + '" preserveAspectRatio="xMidYMid meet"/>';
+  return '<text x="' + shape.x + '" y="' + shape.y + '" text-anchor="middle" dominant-baseline="middle" font-size="' + shape.size + '">' + escapeSvg(shape.emoji) + '</text>';
+}
+function buildCostumeSvg(shapes) {
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="220" viewBox="0 0 300 220">' + (shapes || []).map(spriteShapeSvg).join("") + '</svg>';
+}
 function App() {
   const [blocks, setBlocks] = useState(initialBlocks);
   const [selected, setSelected] = useState(1);
@@ -138,6 +151,9 @@ function App() {
   const [spriteCostumes, setSpriteCostumes] = useState([{ id: 1, name: "Costume 1", shapes: [] }]);
   const [activeCostume, setActiveCostume] = useState(1);
   const [spriteBackground, setSpriteBackground] = useState("grid");
+  const [selectedShapeId, setSelectedShapeId] = useState(null);
+  const [spriteToolSize, setSpriteToolSize] = useState(34);
+  const shapeDrag = useRef(null);
   const [projectType, setProjectType] = useState("site");
   const [rightTab, setRightTab] = useState("properties");
   const [costConfig, setCostConfig] = useState({ usage: {}, rates: {} });
@@ -286,27 +302,72 @@ function App() {
 
   const visibleItems = catalog.find((c) => c.group === activeGroup)?.items || [];
   const currentCostume = spriteCostumes.find((costume) => costume.id === activeCostume) || spriteCostumes[0];
+  const selectedShape = currentCostume?.shapes.find((shape) => shape.id === selectedShapeId);
+  const updateCostumeShapes = (updater) => setSpriteCostumes((old) => old.map((costume) => costume.id === activeCostume ? { ...costume, shapes: updater(costume.shapes) } : costume));
   const addSpriteShape = (event) => {
-    if (!currentCostume) return;
+    if (!currentCostume || ["select", "eraser"].includes(spriteTool)) return;
     const rect = event.currentTarget.getBoundingClientRect();
-    const x = Math.round(((event.clientX - rect.left) / rect.width) * 300);
-    const y = Math.round(((event.clientY - rect.top) / rect.height) * 220);
-    const shape = { id: Date.now() + Math.random(), type: spriteTool, x, y, color: spriteColor, size: 26 };
-    setSpriteCostumes((old) => old.map((costume) => costume.id === activeCostume ? { ...costume, shapes: [...costume.shapes, shape] } : costume));
+    const shape = { id: Date.now() + Math.random(), type: spriteTool, x: Math.round(((event.clientX - rect.left) / rect.width) * 300), y: Math.round(((event.clientY - rect.top) / rect.height) * 220), color: spriteColor, size: spriteToolSize };
+    updateCostumeShapes((shapes) => [...shapes, shape]); setSelectedShapeId(shape.id);
   };
-  const addCostume = () => { const next = { id: Date.now(), name: "Costume " + (spriteCostumes.length + 1), shapes: currentCostume ? currentCostume.shapes.map((shape) => ({ ...shape, id: Date.now() + Math.random() })) : [] }; setSpriteCostumes((old) => [...old, next]); setActiveCostume(next.id); };
-  const addSpritePreset = (name, emoji) => { setSpriteName(name); setSpriteCostumes((old) => old.map((costume) => costume.id === activeCostume ? { ...costume, shapes: [...costume.shapes, { id: Date.now() + Math.random(), type: "emoji", emoji, x: 150, y: 110, color: spriteColor, size: 52 }] } : costume)); };
+  const interactWithShape = (event, shape) => {
+    event.stopPropagation();
+    if (spriteTool === "eraser") { updateCostumeShapes((shapes) => shapes.filter((item) => item.id !== shape.id)); setSelectedShapeId(null); return; }
+    setSelectedShapeId(shape.id);
+    if (spriteTool === "select") { event.currentTarget.ownerSVGElement?.setPointerCapture?.(event.pointerId); shapeDrag.current = { id: shape.id, pointerId: event.pointerId }; }
+  };
+  const moveSelectedShape = (event) => {
+    if (!shapeDrag.current || shapeDrag.current.pointerId !== event.pointerId) return;
+    const rect = event.currentTarget.getBoundingClientRect(), id = shapeDrag.current.id;
+    const x = Math.max(0, Math.min(300, Math.round(((event.clientX - rect.left) / rect.width) * 300)));
+    const y = Math.max(0, Math.min(220, Math.round(((event.clientY - rect.top) / rect.height) * 220)));
+    updateCostumeShapes((shapes) => shapes.map((shape) => shape.id === id ? { ...shape, x, y } : shape));
+  };
+  const stopMovingShape = () => { shapeDrag.current = null; };
+  const resizeSelectedShape = (size) => updateCostumeShapes((shapes) => shapes.map((shape) => shape.id === selectedShapeId ? { ...shape, size: Number(size) } : shape));
+  const addCostume = () => { const next = { id: Date.now(), name: "Costume " + (spriteCostumes.length + 1), shapes: currentCostume ? currentCostume.shapes.map((shape) => ({ ...shape, id: Date.now() + Math.random() })) : [] }; setSpriteCostumes((old) => [...old, next]); setActiveCostume(next.id); setSelectedShapeId(null); };
+  const addSpritePreset = (name, emoji) => { setSpriteName(name); const shape = { id: Date.now() + Math.random(), type: "emoji", emoji, x: 150, y: 110, color: spriteColor, size: 52 }; updateCostumeShapes((shapes) => [...shapes, shape]); setSelectedShapeId(shape.id); };
+  const importSpriteImage = (event) => {
+    const file = event.target.files?.[0]; if (!file) return;
+    if (!file.type.startsWith("image/")) { notify("Choisis un fichier image."); event.target.value = ""; return; }
+    if (file.size > 5 * 1024 * 1024) { notify("Image trop volumineuse (5 Mo maximum)."); event.target.value = ""; return; }
+    const reader = new FileReader();
+    reader.onload = () => { const shape = { id: Date.now() + Math.random(), type: "image", src: String(reader.result), x: 150, y: 110, color: spriteColor, size: spriteToolSize }; updateCostumeShapes((shapes) => [...shapes, shape]); setSelectedShapeId(shape.id); setSpriteTool("select"); };
+    reader.onerror = () => notify("Impossible de lire cette image.");
+    reader.readAsDataURL(file); event.target.value = "";
+  };
+  const exportCostume = () => {
+    if (!currentCostume) return;
+    const blob = new Blob([buildCostumeSvg(currentCostume.shapes)], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob), link = document.createElement("a");
+    link.href = url; link.download = (currentCostume.name || "costume").toLowerCase().replace(/[^a-z0-9-]+/g, "-") + ".svg"; link.click();
+    URL.revokeObjectURL(url); notify("Costume exporté en SVG.");
+  };
+  const applyCostumeToBlock = () => {
+    if (current?.type !== "sprite-create") { notify("Sélectionne d’abord un bloc « Créer un objet »."); return; }
+    updateBlock("appearance", "data:image/svg+xml;charset=utf-8," + encodeURIComponent(buildCostumeSvg(currentCostume?.shapes || [])));
+    notify("Costume associé au bloc sélectionné.");
+  };
   const spritePanel = <div className="sprite-studio">
     <div className="sprite-studio-heading"><div><small>ATELIER GRAPHIQUE</small><h3>Créateur de sprites</h3></div><Palette size={20}/></div>
     <label className="field-label">Nom du sprite<input value={spriteName} onChange={(e) => setSpriteName(e.target.value)} /></label>
-    <div className="sprite-toolbar">{[["circle","Cercle",Circle],["rect","Rectangle",Square],["star","Étoile",Star]].map(([tool,label,Icon]) => <button key={tool} className={spriteTool === tool ? "selected-tool" : ""} onClick={() => setSpriteTool(tool)}><Icon size={14}/>{label}</button>)}<label className="sprite-color"><input type="color" value={spriteColor} onChange={(e) => setSpriteColor(e.target.value)}/></label></div>
-    <div className={"sprite-drawing-board bg-" + spriteBackground}><svg viewBox="0 0 300 220" role="img" aria-label="Zone de dessin du sprite" onClick={addSpriteShape}>{currentCostume?.shapes.map((shape) => shape.type === "circle" ? <circle key={shape.id} cx={shape.x} cy={shape.y} r={shape.size / 2} fill={shape.color}/> : shape.type === "rect" ? <rect key={shape.id} x={shape.x-shape.size/2} y={shape.y-shape.size/2} width={shape.size} height={shape.size} rx="5" fill={shape.color}/> : shape.type === "star" ? <polygon key={shape.id} points={Array.from({length:10},(_,i)=>{const a=-Math.PI/2+i*Math.PI/5;const r=i%2?shape.size*.22:shape.size*.5;return (shape.x+Math.cos(a)*r)+","+(shape.y+Math.sin(a)*r)}).join(" ")} fill={shape.color}/> : <text key={shape.id} x={shape.x} y={shape.y} textAnchor="middle" dominantBaseline="middle" fontSize={shape.size}>{shape.emoji}</text>)}</svg>{!currentCostume?.shapes.length && <span className="sprite-board-hint">Clique dans la zone pour dessiner</span>}</div>
-    <div className="sprite-board-actions"><button onClick={() => setSpriteCostumes((old) => old.map((costume) => costume.id === activeCostume ? {...costume,shapes:[]} : costume))}><Trash2 size={13}/> Effacer le costume</button><button onClick={addCostume}><Plus size={13}/> Nouveau costume</button></div>
-    <div className="sprite-costumes"><b>Costumes</b>{spriteCostumes.map((costume) => <button key={costume.id} className={activeCostume === costume.id ? "active-costume" : ""} onClick={() => setActiveCostume(costume.id)}>{costume.name}<small>{costume.shapes.length} forme(s)</small></button>)}</div>
-    <div className="sprite-library"><b>Sprites rapides</b><div>{[["Chat","🐱"],["Personnage","🧑"],["Fantôme","👻"],["Étoile","⭐"],["Fusée","🚀"],["Monstre","👾"]].map(([name,emoji]) => <button key={name} onClick={() => addSpritePreset(name,emoji)}><span>{emoji}</span><small>{name}</small></button>)}</div></div>
-    <label className="field-label">Arrière-plan de l’atelier<select value={spriteBackground} onChange={(e) => setSpriteBackground(e.target.value)}><option value="grid">Grille</option><option value="plain">Uni</option><option value="night">Nuit</option></select></label>
-    <p className="sprite-note">Prototype : les formes et costumes sont conservés dans la session de l’éditeur. L’export et l’animation des costumes seront ajoutés ensuite.</p>
+    <div className="sprite-toolbar">{[["select","Sélection",Move],["circle","Cercle",Circle],["rect","Rectangle",Square],["star","Étoile",Star],["eraser","Gomme",Eraser]].map(([tool,label,Icon]) => <button key={tool} className={spriteTool === tool ? "selected-tool" : ""} onClick={() => setSpriteTool(tool)}><Icon size={14}/>{label}</button>)}<label className="sprite-color"><input type="color" value={spriteColor} onChange={(e) => setSpriteColor(e.target.value)}/></label></div>
+    <div className={"sprite-drawing-board bg-" + spriteBackground}><svg viewBox="0 0 300 220" role="img" aria-label="Zone de dessin du sprite" onClick={addSpriteShape} onPointerMove={moveSelectedShape} onPointerUp={stopMovingShape} onPointerCancel={stopMovingShape}>
+      {currentCostume?.shapes.map((shape) => <g key={shape.id} onPointerDown={(event) => interactWithShape(event, shape)} style={{cursor:spriteTool==="eraser"?"not-allowed":spriteTool==="select"?"move":"pointer"}}>
+        {shape.type === "circle" ? <circle cx={shape.x} cy={shape.y} r={shape.size/2} fill={shape.color}/> : shape.type === "rect" ? <rect x={shape.x-shape.size/2} y={shape.y-shape.size/2} width={shape.size} height={shape.size} rx="5" fill={shape.color}/> : shape.type === "star" ? <polygon points={Array.from({length:10},(_,i)=>{const a=-Math.PI/2+i*Math.PI/5;const r=i%2?shape.size*.22:shape.size*.5;return (shape.x+Math.cos(a)*r)+","+(shape.y+Math.sin(a)*r)}).join(" ")} fill={shape.color}/> : shape.type === "image" ? <image href={shape.src} x={shape.x-shape.size/2} y={shape.y-shape.size/2} width={shape.size} height={shape.size}/> : <text x={shape.x} y={shape.y} textAnchor="middle" dominantBaseline="middle" fontSize={shape.size}>{shape.emoji}</text>}
+        {selectedShapeId===shape.id && spriteTool==="select" && <circle cx={shape.x} cy={shape.y} r={Math.max(15,shape.size/2+5)} fill="none" stroke="#bcaaff" strokeDasharray="3 3" pointerEvents="none"/>}
+      </g>)}
+    </svg>{!currentCostume?.shapes.length && <span className="sprite-board-hint">Choisis un outil puis clique pour dessiner</span>}</div>
+    <div className="sprite-board-actions"><label className="sprite-import-button"><Upload size={13}/> Importer une image<input type="file" accept="image/*" onChange={importSpriteImage}/></label><button onClick={exportCostume}><DownloadIcon size={13}/> Exporter SVG</button><button onClick={() => {updateCostumeShapes(() => []);setSelectedShapeId(null);}}><Trash2 size={13}/> Tout effacer</button><button onClick={addCostume}><Plus size={13}/> Nouveau costume</button></div>
+    {selectedShape && <div className="sprite-size-control"><label>Taille : {selectedShape.size}px<input type="range" min="8" max="120" value={selectedShape.size} onChange={(e)=>resizeSelectedShape(e.target.value)}/></label><button onClick={()=>{updateCostumeShapes((shapes)=>shapes.filter((shape)=>shape.id!==selectedShapeId));setSelectedShapeId(null);}}>Supprimer la sélection</button></div>}
+    <div className="sprite-costumes"><b>Costumes</b>{spriteCostumes.map((costume)=><button key={costume.id} className={activeCostume===costume.id?"active-costume":""} onClick={()=>{setActiveCostume(costume.id);setSelectedShapeId(null);}}>{costume.name}<small>{costume.shapes.length} forme(s)</small></button>)}</div>
+    <div className="sprite-library"><b>Sprites rapides</b><div>{[["Chat","🐱"],["Personnage","🧑"],["Fantôme","👻"],["Étoile","⭐"],["Fusée","🚀"],["Monstre","👾"]].map(([name,emoji])=><button key={name} onClick={()=>addSpritePreset(name,emoji)}><span>{emoji}</span><small>{name}</small></button>)}</div></div>
+    <label className="field-label">Taille des nouvelles formes<input type="range" min="8" max="120" value={spriteToolSize} onChange={(e)=>setSpriteToolSize(Number(e.target.value))}/></label>
+    <label className="field-label">Arrière-plan de l’atelier<select value={spriteBackground} onChange={(e)=>setSpriteBackground(e.target.value)}><option value="grid">Grille</option><option value="plain">Uni</option><option value="night">Nuit</option></select></label>
+    <button className="sprite-apply-button" onClick={applyCostumeToBlock}>Utiliser ce costume dans le bloc sélectionné</button>
+    <p className="sprite-note">Les images importées restent locales à cette session (5 Mo maximum par image). L’export SVG conserve les formes et images importées.</p>
   </div>;
+
   const updateCostConfig = (serviceId, section, key, value) => {
     setCostConfig((old) => section === "usage" ? ({ ...old, usage: { ...old.usage, [key]: value === "" ? null : Number(value) } }) : ({ ...old, rates: { ...old.rates, [serviceId]: { ...(old.rates?.[serviceId] || {}), [key]: value === "" ? null : Number(value) } } }));
   };
@@ -398,7 +459,7 @@ function App() {
           if (b.type === "section") return <section className="site-section" key={b.id}><h2>{b.value}</h2></section>;
           if (["cloud-variable","cloud-save","multiplayer","api"].includes(b.type)) return <div className="preview-placeholder" key={b.id}><Cloud size={14}/>{b.label} : extension à connecter</div>;
           return null;
-        })}{Object.values(previewSprites).map((sprite) => <div key={sprite.name} className="motamii-preview-sprite" title={sprite.name} style={{ left: sprite.x, top: sprite.y, transform: "translate(-50%, -50%) rotate(" + sprite.direction + "deg)" }}>{sprite.appearance}</div>)}{blocks.every(b => !["heading","text","button","image","section","sprite-create"].includes(b.type)) && <div className="preview-empty">Ajoute des blocs de contenu pour construire ta page.</div>}</div></div></div>
+        })}{Object.values(previewSprites).map((sprite) => <div key={sprite.name} className="motamii-preview-sprite" title={sprite.name} style={{ left: sprite.x, top: sprite.y, transform: "translate(-50%, -50%) rotate(" + sprite.direction + "deg)" }}>{String(sprite.appearance || "").startsWith("data:image/svg+xml") ? <img src={sprite.appearance} alt={sprite.name} className="preview-costume-image"/> : sprite.appearance}</div>)}{blocks.every(b => !["heading","text","button","image","section","sprite-create"].includes(b.type)) && <div className="preview-empty">Ajoute des blocs de contenu pour construire ta page.</div>}</div></div></div>
         {runMessage && <div className="run-message"><span>{runMessage}</span><button onClick={() => setRunMessage("")}><X size={13}/></button></div>}
       </section>
       {toast && <div className="toast"><span className="toast-check">✓</span>{toast}</div>}
