@@ -61,3 +61,13 @@ test("expose le catalogue des services extensible", () => {
   assert.ok(catalog.some((service) => service.id === "translation-api"));
   assert.ok(catalog.some((service) => service.id === "file-storage"));
 });
+
+test("ne calcule pas un total si la consommation mensuelle manque", () => {
+  const result = estimateProjectCosts([{ type: "cloud-save" }], {
+    rates: { "cloud-database": { perThousandRequests: 0.02 } }
+  });
+  assert.equal(result.status, "incomplete-pricing");
+  assert.equal(result.services[0].monthlyCost, null);
+  assert.equal(result.services[0].rateConfigured, true);
+  assert.equal(result.services[0].usageConfigured, false);
+});
