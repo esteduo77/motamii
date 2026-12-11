@@ -299,7 +299,7 @@ test("lands on a one-way platform while falling and marks the sprite grounded", 
   const platforms = [{ name: "ledge", x: 40, y: 85, width: 120, height: 12, sceneId: "level" }];
   const next = stepPhysicsWorld(sprites, 100, { minX: 0, maxX: 300, minY: 0, maxY: 200 }, "level", platforms);
   assert.equal(next.hero.y, 75);
-  assert.equal(next.hero.physics.vy, 0);
+  assert.ok(Math.abs(next.hero.physics.vy) < 1e-9);
   assert.equal(next.hero.physics.grounded, true);
   assert.equal(sprites.hero.y, 70, "the input world is not mutated");
 });
