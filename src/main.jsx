@@ -26,6 +26,8 @@ const catalog = [
     ["event-key-up", "Touche relâchée", "Quand une touche est relâchée", Zap],
     ["event-click", "Clic dans l’aperçu", "Quand un élément de l’aperçu est cliqué", MousePointer2],
     ["event-double-click", "Double-clic", "Quand un élément de l’aperçu est double-cliqué", MousePointer2],
+    ["event-pointer-down", "Appui tactile / souris", "Quand le pointeur est pressé", MousePointer2],
+    ["event-pointer-up", "Relâchement tactile / souris", "Quand le pointeur est relâché", MousePointer2],
   ]},
   { group: "Logique & variables", color: "blue", items: [
     ["variable", "Créer une variable", "Initialiser une variable", Braces],
@@ -56,6 +58,13 @@ const catalog = [
     ["multiplayer", "Multijoueur", "Salon et joueurs — à connecter", Gamepad2],
     ["api", "Appeler une API", "Envoyer une requête HTTP", Code2],
   ]},
+  { group: "Mouvement & interaction", color: "pink", items: [
+    ["sprite-create", "Créer un objet", "Ajouter un objet mobile à l’aperçu", Gamepad2],
+    ["move-sprite", "Déplacer un objet", "Avancer selon sa direction", Gamepad2],
+    ["set-sprite-position", "Définir la position", "Placer un objet avec X et Y", MousePointer2],
+    ["turn-sprite", "Tourner un objet", "Faire pivoter un objet", Gamepad2],
+    ["set-sprite-direction", "Définir la direction", "Orienter un objet en degrés", Gamepad2],
+  ]},
 ];
 
 const templates = {
@@ -70,6 +79,13 @@ const templates = {
   "event-key-up": { label: "Touche relâchée", key: "Enter", body: [] },
   "event-click": { label: "Clic dans l’aperçu", body: [] },
   "event-double-click": { label: "Double-clic", body: [] },
+  "event-pointer-down": { label: "Appui tactile / souris", body: [] },
+  "event-pointer-up": { label: "Relâchement tactile / souris", body: [] },
+  "sprite-create": { label: "Créer un objet", name: "joueur", appearance: "⭐", x: "80", y: "80" },
+  "move-sprite": { label: "Déplacer un objet", name: "joueur", distance: "20" },
+  "set-sprite-position": { label: "Définir la position", name: "joueur", x: "100", y: "100" },
+  "turn-sprite": { label: "Tourner un objet", name: "joueur", degrees: "15" },
+  "set-sprite-direction": { label: "Définir la direction", name: "joueur", degrees: "90" },
   variable: { label: "Créer une variable", value: "score", initial: "0" },
   "change-variable": { label: "Modifier une variable", value: "score", amount: "1" },
   "list-create": { label: "Créer une liste", value: "inventaire" },
@@ -113,6 +129,7 @@ function App() {
   const [toast, setToast] = useState("");
   const [runMessage, setRunMessage] = useState("");
   const [activeEventHandlers, setActiveEventHandlers] = useState([]);
+  const [previewSprites, setPreviewSprites] = useState({});
   const [projectType, setProjectType] = useState("site");
   const dragId = useRef(null);
   const current = findBlockInTree(blocks, selected);
@@ -204,8 +221,7 @@ function App() {
       if (b.type === "image") return `<img src="${esc(b.value)}" alt="${esc(b.alt)}" />`;
       if (b.type === "section") return `<section><h2>${esc(b.value)}</h2></section>`;
       return "";
-    }).join("
-");
+    }).join("\n");
   }, [blocks]);
 
   const exportHtml = () => {
@@ -225,10 +241,10 @@ function App() {
       });
       notify("Les 3 fichiers du site ont été générés.");
       if (result.validation.warnings.length) {
-        setRunMessage(result.validation.warnings.join(" "));
+        setRunMessage(result.validation.warnings.join("\n"));
       }
     } catch (error) {
-      notify(error.validation?.errors?.join(" ") || "Impossible de générer le projet.");
+      notify(error.validation?.errors?.join("\n") || "Impossible de générer le projet.");
     }
   };
 
@@ -237,6 +253,7 @@ function App() {
       const handlers = getEditorEventHandlers(blocks);
       setActiveEventHandlers(handlers);
       const result = await runEditorProject(blocks, { input: async (prompt, details) => { const answer = window.prompt(prompt || (details.kind === "number" ? "Saisis un nombre :" : "Saisis un texte :")); if (answer === null) throw new Error("Saisie annulée."); return answer; } });
+      setPreviewSprites(result.sprites || {});
       const details = result.output.length ? " Sortie : " + result.output.join(" · ") : "";
       const warnings = result.warnings.length ? " Non exécutés : " + result.warnings.join(" ; ") : "";
       setRunMessage("Exécution terminée : " + result.steps + " instructions. " + handlers.length + " déclencheur(s) actif(s)." + details + warnings);
@@ -251,7 +268,8 @@ function App() {
     const matching = activeEventHandlers.filter((handler) => handler.type === type && (!handler.key || handler.key.toLowerCase() === key.toLowerCase()));
     for (const handler of matching) {
       try {
-        const result = await runEditorProject(handler.blocks);
+        const result = await runEditorProject(handler.blocks, { sprites: previewSprites });
+        setPreviewSprites(result.sprites || {});
         const output = result.output.length ? " Sortie : " + result.output.join(" · ") : "";
         setRunMessage("Événement exécuté (" + handler.type + "). " + result.steps + " instructions." + output);
       } catch (error) { setRunMessage("Erreur événement : " + error.message); }
@@ -315,7 +333,7 @@ function App() {
 
       <section className="preview-section">
         <div className="preview-head"><div className="preview-label"><Eye size={16}/><b>Aperçu du projet</b><span className="preview-live">EN DIRECT</span></div><div className="preview-actions"><button className={device === "desktop" ? "device active-device" : "device"} onClick={() => setDevice("desktop")}><Globe2 size={15}/></button><button className={device === "mobile" ? "device active-device" : "device"} onClick={() => setDevice("mobile")}><Smartphone size={15}/></button><button className="run-button" onClick={runProject}><Play size={14} fill="currentColor"/> Exécuter</button></div></div>
-        <div className="preview-stage" tabIndex={0} onKeyDown={(event) => firePreviewEvent("event-key-down", event.key)} onKeyUp={(event) => firePreviewEvent("event-key-up", event.key)}><div className={`preview-browser ${device === "mobile" ? "mobile-preview" : ""}`}><div className="browser-bar"><div className="browser-dots"><i/><i/><i/></div><div className="browser-address"><span><Globe2 size={11}/></span> aperçu.motamii.local</div><span className="browser-more">•••</span></div><div className="site-preview" tabIndex={0} onClick={(event) => { event.currentTarget.focus(); firePreviewEvent("event-click"); }} onDoubleClick={() => firePreviewEvent("event-double-click")}>{blocks.map((b) => {
+        <div className="preview-stage" tabIndex={0} onKeyDown={(event) => firePreviewEvent("event-key-down", event.key)} onKeyUp={(event) => firePreviewEvent("event-key-up", event.key)}><div className={`preview-browser ${device === "mobile" ? "mobile-preview" : ""}`}><div className="browser-bar"><div className="browser-dots"><i/><i/><i/></div><div className="browser-address"><span><Globe2 size={11}/></span> aperçu.motamii.local</div><span className="browser-more">•••</span></div><div className="site-preview" tabIndex={0} onClick={(event) => { event.currentTarget.focus(); firePreviewEvent("event-click"); }} onDoubleClick={() => firePreviewEvent("event-double-click")} onPointerDown={() => firePreviewEvent("event-pointer-down")} onPointerUp={() => firePreviewEvent("event-pointer-up")}>{blocks.map((b) => {
           if (b.type === "heading") return <h1 key={b.id}>{b.value}</h1>;
           if (b.type === "text") return <p key={b.id}>{b.value}</p>;
           if (b.type === "button") return <button key={b.id} className="site-button" onClick={() => setRunMessage(b.action || "Bonjour !")}>{b.value}</button>;
