@@ -45,7 +45,7 @@ function parseInitialValue(value) {
   return String(value);
 }
 
-const supported = new Set(["condition", "repeat", "variable", "change-variable", "list-create", "list-add", "list-remove", "text-input", "text-concat", "text-length", "text-replace", "text-split", "wait", "text", "heading", "event-key-down", "event-key-up", "event-click", "event-double-click", "event-pointer-down", "event-pointer-up", "sprite-create", "move-sprite", "set-sprite-position", "turn-sprite", "set-sprite-direction", "set-sprite-costume", "next-sprite-costume", "animate-sprite", "scene-create", "scene-switch", "scene-set-background", "if-sprite-touching", "keep-sprite-in-bounds", "enable-sprite-physics", "physics-step", "jump-sprite"]);
+const supported = new Set(["condition", "repeat", "variable", "change-variable", "list-create", "list-add", "list-remove", "text-input", "text-concat", "text-length", "text-replace", "text-split", "wait", "text", "heading", "event-key-down", "event-key-up", "event-click", "event-double-click", "event-pointer-down", "event-pointer-up", "sprite-create", "move-sprite", "set-sprite-position", "turn-sprite", "set-sprite-direction", "set-sprite-costume", "next-sprite-costume", "animate-sprite", "scene-create", "scene-switch", "scene-set-background", "if-sprite-touching", "if-sprite-grounded", "keep-sprite-in-bounds", "enable-sprite-physics", "physics-step", "jump-sprite", "platform-create", "set-sprite-horizontal-speed"]);
 
 export function convertEditorBlocks(blocks = []) {
   if (!Array.isArray(blocks)) throw new Error("Les blocs du projet doivent être une liste.");
@@ -107,6 +107,23 @@ export function convertEditorBlocks(blocks = []) {
         const other = String(block.other || "").trim();
         if (!name || !other || name === other) throw new Error(where + " : choisis deux objets différents pour tester le contact.");
         return [{ type: "if-sprite-touching", name, other, then: convert(block.then || [], where + " / SI CONTACT"), else: convert(block.else || [], where + " / SINON") }];
+      }
+      case "if-sprite-grounded": {
+        const name = String(block.name || "").trim();
+        if (!name) throw new Error(where + " : nom d’objet manquant.");
+        return [{ type: "if-sprite-grounded", name, then: convert(block.then || [], where + " / AU SOL"), else: convert(block.else || [], where + " / EN L’AIR") }];
+      }
+      case "platform-create": {
+        const name = String(block.name || "").trim();
+        const x = Number(block.x ?? 0), y = Number(block.y ?? 300);
+        const width = Number(block.width ?? 180), height = Number(block.height ?? 16);
+        if (!name || ![x, y, width, height].every(Number.isFinite) || width <= 0 || height <= 0 || width > 10000 || height > 10000) throw new Error(where + " : paramètres de plateforme invalides.");
+        return [{ type: "platform-create", name, x, y, width, height }];
+      }
+      case "set-sprite-horizontal-speed": {
+        const name = String(block.name || "").trim(), speed = Number(block.speed);
+        if (!name || !Number.isFinite(speed) || Math.abs(speed) > 10000) throw new Error(where + " : vitesse horizontale invalide.");
+        return [{ type: "set-sprite-horizontal-speed", name, speed }];
       }
       case "keep-sprite-in-bounds": {
         const name = String(block.name || "").trim();
