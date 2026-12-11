@@ -5,7 +5,7 @@ import {
   Globe2, HardDrive, Layers3, MousePointer2, Play, Plus, Rocket,
   Settings2, Smartphone, Sparkles, Trash2, Type, WandSparkles, History,
   X, Zap, Palette, Circle, Square, Star, Eraser, Move, Upload, Download as DownloadIcon, Pause,
-  Volume2, VolumeX, Music, Image as ImageIcon, Maximize2, EyeOff, Video
+  Volume2, VolumeX, Music, Image as ImageIcon, Maximize2, EyeOff, Video, ShieldCheck
 } from "lucide-react";
 import "./style.css";
 import { generateWebProject } from "./engine/blockEngine.js";
@@ -19,7 +19,7 @@ import { validateApiConnection, testPublicApiRequest } from "./engine/apiConnect
 import { getCameraOffset, getParallaxLayers, getParallaxOffset } from "./engine/gameCamera.js";
 import { parseLevelProject, serializeLevelProject } from "./engine/levelSerializer.js";
 import { renderDataViewHtml } from "./engine/dataViews.js";
-import { parseFormFields } from "./engine/formBuilder.js";
+import { parseFormFields } from "./engine/formBuilder.js";\nimport { validateAuthConfig, getAuthProviderCatalog } from "./engine/authConfig.js";
 
 const catalog = [
   { group: "Structure", color: "purple", items: [
@@ -310,12 +310,12 @@ function App() {
   const [projectType, setProjectType] = useState("site");
   const [rightTab, setRightTab] = useState("properties");
   const [costConfig, setCostConfig] = useState({ usage: {}, rates: {} });
-  const [apiConnections, setApiConnections] = useState([]);
+  const [apiConnections, setApiConnections] = useState([]);\n  const [authDraft, setAuthDraft] = useState({ provider: "supabase", endpoint: "", publicKey: "" });\n  const [authConfig, setAuthConfig] = useState(null);
   const [apiConnectionDraft, setApiConnectionDraft] = useState({ name: "", baseUrl: "", headers: '{"Accept":"application/json"}' });
   const [apiTestDraft, setApiTestDraft] = useState({ url: "https://jsonplaceholder.typicode.com/todos/1", method: "GET", headers: '{"Accept":"application/json"}', body: "" });
   const [apiTestResult, setApiTestResult] = useState(null);
   const [apiTestBusy, setApiTestBusy] = useState(false);
-  const costEstimate = useMemo(() => estimateProjectCosts(blocks, { usage: costConfig.usage, rates: costConfig.rates }), [blocks, costConfig]);
+  const costEstimate = useMemo(() => estimateProjectCosts(authConfig ? [...blocks, { type: "auth-sign-in" }] : blocks, { usage: costConfig.usage, rates: costConfig.rates }), [blocks, costConfig, authConfig]);
   useEffect(() => {
     if (!physicsRunning) return undefined;
     let frameId = 0;
@@ -350,7 +350,7 @@ function App() {
       notify("Connexion API enregistrée pour cette session.");
     } catch (error) { notify(error.message); }
   };
-  const runApiTest = async () => {
+  const saveAuthConfig = () => {\n    try { const config = validateAuthConfig(authDraft); setAuthConfig(config); notify("Configuration d’authentification validée pour cette session."); }\n    catch (error) { notify(error.message); }\n  };\n  const runApiTest = async () => {
     setApiTestBusy(true);
     setApiTestResult(null);
     try {
@@ -1059,8 +1059,18 @@ function App() {
         </section>
 
         <aside className="right-panel">
-          <div className="right-tabs"><button className={rightTab === "properties" ? "right-tab-active" : ""} onClick={() => setRightTab("properties")}><Settings2 size={15}/> Propriétés</button><button className={rightTab === "code" ? "right-tab-active" : ""} onClick={() => setRightTab("code")}><Code2 size={15}/> Code</button><button className={rightTab === "costs" ? "right-tab-active" : ""} onClick={() => setRightTab("costs")}><HardDrive size={15}/> Coûts</button><button className={rightTab === "log" ? "right-tab-active" : ""} onClick={() => setRightTab("log")}><History size={15}/> Journal</button><button className={rightTab === "sprites" ? "right-tab-active" : ""} onClick={() => setRightTab("sprites")}><Palette size={15}/> Sprites</button><button className={rightTab === "api" ? "right-tab-active" : ""} onClick={() => setRightTab("api")}><Globe2 size={15}/> API</button></div>
-          {rightTab === "api" ? <div className="api-manager-panel">
+          <div className="right-tabs"><button className={rightTab === "properties" ? "right-tab-active" : ""} onClick={() => setRightTab("properties")}><Settings2 size={15}/> Propriétés</button><button className={rightTab === "code" ? "right-tab-active" : ""} onClick={() => setRightTab("code")}><Code2 size={15}/> Code</button><button className={rightTab === "costs" ? "right-tab-active" : ""} onClick={() => setRightTab("costs")}><HardDrive size={15}/> Coûts</button><button className={rightTab === "log" ? "right-tab-active" : ""} onClick={() => setRightTab("log")}><History size={15}/> Journal</button><button className={rightTab === "sprites" ? "right-tab-active" : ""} onClick={() => setRightTab("sprites")}><Palette size={15}/> Sprites</button><button className={rightTab === "api" ? "right-tab-active" : ""} onClick={() => setRightTab("api")}><Globe2 size={15}/> API</button><button className={rightTab === "auth" ? "right-tab-active" : ""} onClick={() => setRightTab("auth")}><ShieldCheck size={15}/> Comptes</button></div>
+                    {rightTab === "auth" ? <div className="api-manager-panel">
+            <div className="property-heading"><div><small>APPLICATIONS EXPORTÉES</small><h3>Authentification</h3></div><span className="property-symbol"><ShieldCheck size={18}/></span></div>
+            <p className="cost-intro">Prépare le fournisseur qui gérera les comptes des utilisateurs de ton application. Cette configuration est conservée uniquement pendant cette session de l’éditeur.</p>
+            <label className="field-label">Fournisseur<select value={authDraft.provider} onChange={(e) => setAuthDraft((old) => ({ ...old, provider: e.target.value }))}>{getAuthProviderCatalog().map((provider) => <option key={provider.id} value={provider.id}>{provider.label}</option>)}</select></label>
+            <label className="field-label">{getAuthProviderCatalog().find((item) => item.id === authDraft.provider)?.endpointLabel || "URL HTTPS du fournisseur"}<input type="url" value={authDraft.endpoint} onChange={(e) => setAuthDraft((old) => ({ ...old, endpoint: e.target.value }))} placeholder="https://projet.exemple.com"/></label>
+            <label className="field-label">{getAuthProviderCatalog().find((item) => item.id === authDraft.provider)?.keyLabel || "Identifiant public"}<input value={authDraft.publicKey} onChange={(e) => setAuthDraft((old) => ({ ...old, publicKey: e.target.value }))} placeholder="Clé publique uniquement" autoComplete="off"/></label>
+            <button className="run-button" onClick={saveAuthConfig}><ShieldCheck size={14}/> Valider la configuration</button>
+            {authConfig && <div className="api-connection-card"><div><b>{getAuthProviderCatalog().find((item) => item.id === authConfig.provider)?.label}</b><code>{authConfig.endpoint}</code><small>Identifiant public configuré · aucune clé secrète enregistrée</small></div><span className="api-test-success">Validé</span></div>}
+            <p className="cost-disclaimer">{getAuthProviderCatalog().find((item) => item.id === authDraft.provider)?.note}</p>
+            <p className="cost-disclaimer">Important : cette étape prépare et valide les paramètres du fournisseur. Les blocs d’inscription, de connexion, de déconnexion et de profil ainsi que le flux réel de sessions ne sont pas encore activés. Ne mets jamais une clé secrète, service-role ou administrative dans le navigateur.</p>
+          </div> : rightTab === "api" ? <div className="api-manager-panel">
             <div className="property-heading"><div><small>CONNEXIONS RÉUTILISABLES</small><h3>Gestionnaire API</h3></div><span className="property-symbol"><Globe2 size={18}/></span></div>
             <p className="cost-intro">Enregistre les adresses de base et les en-têtes publics pour les réutiliser dans tes blocs de requête.</p>
             <div className="api-connection-form">
