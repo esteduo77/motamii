@@ -45,7 +45,7 @@ function parseInitialValue(value) {
   return String(value);
 }
 
-const supported = new Set(["condition", "repeat", "variable", "change-variable", "list-create", "list-add", "list-remove", "text-input", "text-concat", "text-length", "text-replace", "text-split", "wait", "text", "heading", "event-key-down", "event-key-up", "event-click", "event-double-click", "event-pointer-down", "event-pointer-up", "sprite-create", "move-sprite", "set-sprite-position", "turn-sprite", "set-sprite-direction", "set-sprite-costume", "next-sprite-costume", "animate-sprite", "scene-create", "scene-switch", "scene-set-background"]);
+const supported = new Set(["condition", "repeat", "variable", "change-variable", "list-create", "list-add", "list-remove", "text-input", "text-concat", "text-length", "text-replace", "text-split", "wait", "text", "heading", "event-key-down", "event-key-up", "event-click", "event-double-click", "event-pointer-down", "event-pointer-up", "sprite-create", "move-sprite", "set-sprite-position", "turn-sprite", "set-sprite-direction", "set-sprite-costume", "next-sprite-costume", "animate-sprite", "scene-create", "scene-switch", "scene-set-background", "if-sprite-touching", "keep-sprite-in-bounds"]);
 
 export function convertEditorBlocks(blocks = []) {
   if (!Array.isArray(blocks)) throw new Error("Les blocs du projet doivent être une liste.");
@@ -102,10 +102,24 @@ export function convertEditorBlocks(blocks = []) {
         if (!background) throw new Error(where + " : arrière-plan manquant.");
         return [{ type: "scene-set-background", background }];
       }
+      case "if-sprite-touching": {
+        const name = String(block.name || "").trim();
+        const other = String(block.other || "").trim();
+        if (!name || !other || name === other) throw new Error(where + " : choisis deux objets différents pour tester le contact.");
+        return [{ type: "if-sprite-touching", name, other, then: convert(block.then || [], where + " / SI CONTACT"), else: convert(block.else || [], where + " / SINON") }];
+      }
+      case "keep-sprite-in-bounds": {
+        const name = String(block.name || "").trim();
+        if (!name) throw new Error(where + " : nom d’objet manquant.");
+        const minX = Number(block.minX ?? 0), maxX = Number(block.maxX ?? 600);
+        const minY = Number(block.minY ?? 0), maxY = Number(block.maxY ?? 400);
+        if (![minX, maxX, minY, maxY].every(Number.isFinite) || minX > maxX || minY > maxY) throw new Error(where + " : limites du terrain invalides.");
+        return [{ type: "keep-sprite-in-bounds", name, minX, maxX, minY, maxY }];
+      }
       case "sprite-create": {
         const name = String(block.name || block.value || "sprite").trim();
         if (!name) throw new Error(where + " : nom d’objet manquant.");
-        return [{ type: "sprite-create", name, x: parseInitialValue(block.x ?? "80"), y: parseInitialValue(block.y ?? "80"), appearance: String(block.appearance || "⭐"), costumes: Array.isArray(block.costumes) ? block.costumes.map(String) : [] }];
+        return [{ type: "sprite-create", name, x: parseInitialValue(block.x ?? "80"), y: parseInitialValue(block.y ?? "80"), appearance: String(block.appearance || "⭐"), costumes: Array.isArray(block.costumes) ? block.costumes.map(String) : [], radius: Number(block.radius) || 20 }];
       }
       case "move-sprite": {
         const distance = Number(block.distance);
