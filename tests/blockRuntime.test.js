@@ -114,3 +114,42 @@ test("clones sprite state between executions", async () => {
   assert.equal(first.sprites.hero.x, 1);
   assert.ok(second.sprites.hero.x > 10);
 });
+
+
+test("switches sprite costumes and advances to the next costume", async () => {
+  const first = await runBlocks([{
+    type: "sprite-create", name: "hero", costumes: ["costume-a", "costume-b", "costume-c"], appearance: "costume-a",
+  }]);
+  const second = await runBlocks([
+    { type: "next-sprite-costume", name: "hero" },
+    { type: "set-sprite-costume", name: "hero", index: 2 },
+  ], { sprites: first.sprites });
+  assert.equal(second.sprites.hero.appearance, "costume-c");
+  assert.equal(second.sprites.hero.costumeIndex, 2);
+});
+
+test("animates through sprite costumes and reports each visible frame", async () => {
+  const frames = [];
+  const created = await runBlocks([{
+    type: "sprite-create", name: "hero", costumes: ["frame-1", "frame-2"], appearance: "frame-1",
+  }]);
+  const result = await runBlocks([
+    { type: "animate-sprite", name: "hero", duration: 40, loops: 2 },
+  ], {
+    sprites: created.sprites,
+    onSpritesChange: (sprites) => frames.push(sprites.hero.appearance),
+  });
+  assert.deepEqual(frames, ["frame-1", "frame-2", "frame-1", "frame-2"]);
+  assert.equal(result.sprites.hero.appearance, "frame-2");
+});
+
+test("rejects sprite animation without enough costumes or invalid timing", async () => {
+  await assert.rejects(runBlocks([
+    { type: "sprite-create", name: "hero", costumes: ["only-one"] },
+    { type: "animate-sprite", name: "hero", duration: 100, loops: 1 },
+  ]), /au moins deux costumes/);
+  await assert.rejects(runBlocks([
+    { type: "sprite-create", name: "hero", costumes: ["a", "b"] },
+    { type: "animate-sprite", name: "hero", duration: 10, loops: 1 },
+  ]), /40 et 5000 ms/);
+});
