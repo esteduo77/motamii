@@ -291,7 +291,7 @@ function App() {
         <div className="project-title"><span className="status-dot"/><input value={projectName} onChange={(e) => setProjectName(e.target.value)} aria-label="Nom du projet"/><span className="saved-label">Session temporaire</span></div>
         <div className="top-actions">
           <button className="top-button export" onClick={exportHtml}><Download size={16}/> Exporter</button>
-          <button className="top-button publish" onClick={() => { setRightTab("costs"); notify("Vérifie les coûts estimés avant publication."); }}><Rocket size={16}/> Publier</button>
+          <button className="top-button publish" onClick={() => { setRightTab("costs"); notify("La publication n’est pas encore activée. Vérifie les coûts estimés ici."); }}><Rocket size={16}/> Publier</button>
         </div>
       </header>
 
