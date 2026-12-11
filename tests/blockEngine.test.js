@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import vm from "node:vm";
 import {
   generateWebProject,
   parseProject,
@@ -165,4 +166,27 @@ test("web generator rejects unsafe video URLs and invalid volume", () => {
   assert.equal(validateBlocks([{ type: "video-play", src: "../private.mp4" }]).valid, false);
   assert.equal(validateBlocks([{ type: "video-play", src: "clip.mp4", volume: 2 }]).valid, false);
   assert.equal(validateBlocks([{ type: "video-volume", volume: -0.1 }]).valid, false);
+});
+
+
+test("web generator exports API fetch requests and safe JSON path extraction", () => {
+  const result = generateWebProject({ blocks: [
+    { type: "api-request", url: "https://api.example.test/items", method: "POST", headers: '{"Content-Type":"application/json"}', body: '{"name":"test"}', responseVariable: "payload", statusVariable: "httpStatus", errorVariable: "requestError" },
+    { type: "api-json-value", sourceVariable: "payload", path: "data.item.name", targetVariable: "itemName" },
+  ] });
+  const js = result.files["main.js"];
+  assert.match(js, /fetch\("https:\/\/api\.example\.test\/items"/);
+  assert.match(js, /method: "POST"/);
+  assert.match(js, /motamiiVars\["payload"\]/);
+  assert.match(js, /motamiiVars\["httpStatus"\]/);
+  assert.match(js, /motamiiVars\["requestError"\]/);
+  assert.match(js, /data", "item", "name/);
+  assert.doesNotThrow(() => new vm.Script(js));
+  assert.equal(result.validation.warnings.length, 0);
+});
+
+test("web generator rejects secret API headers, unsafe URLs and invalid JSON paths", () => {
+  assert.equal(validateBlocks([{ type: "api-request", url: "javascript:alert(1)", responseVariable: "data" }]).valid, false);
+  assert.equal(validateBlocks([{ type: "api-request", url: "https://api.example.test", headers: '{"Authorization":"Bearer x"}', responseVariable: "data" }]).valid, false);
+  assert.equal(validateBlocks([{ type: "api-json-value", sourceVariable: "data", path: "constructor.prototype", targetVariable: "value" }]).valid, false);
 });
