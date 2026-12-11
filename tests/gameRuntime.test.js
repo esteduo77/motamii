@@ -1,7 +1,71 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import vm from "node:vm";
 import { generateGameProject } from "../src/engine/gameRuntime.js";
-const level={format:"motamii-level",version:1,worldSize:{width:1200,height:800},scenes:{start:{id:"start",name:"Départ",background:"#ddeeff"},cave:{id:"cave",name:"Grotte",background:"#222222"}},activeSceneId:"start",sprites:{hero:{name:"hero",sceneId:"start",x:120,y:180,direction:30,appearance:"🐱",radius:22,costumes:[],costumeIndex:0}},platforms:{ground:{name:"sol",sceneId:"start",x:0,y:400,width:900,height:24}},controlledSpriteName:"hero",camera:{follow:"hero"},parallaxPreset:"forest"};
-test("generates standalone game files with scenes, sprites, platforms and camera",()=>{const r=generateGameProject({name:"Mon jeu",level});assert.deepEqual(Object.keys(r.files).sort(),["index.html","main.js","styles.css"]);assert.match(r.files["index.html"],/scene-navigation/);assert.match(r.files["main.js"],/switchScene/);assert.match(r.files["main.js"],/Départ/);assert.match(r.files["main.js"],/game-platform/);assert.match(r.files["main.js"],/game-sprite/);assert.match(r.files["main.js"],/updateCamera/);});
-test("escapes script-closing content embedded in sprite appearance",()=>{const unsafe=structuredClone(level);unsafe.sprites.hero.appearance="</script><script>alert(1)</script>";const output=generateGameProject({level:unsafe}).files["main.js"];assert.equal(output.includes("</script>"),false);assert.equal(output.includes("\\u003c"),true);});
-test("rejects malformed or unsupported level data",()=>{assert.throws(()=>generateGameProject({level:{format:"wrong",version:1}}),/pas un niveau/);});
+
+const level = {
+  format: "motamii-level",
+  version: 1,
+  worldSize: { width: 1200, height: 800 },
+  scenes: {
+    start: { id: "start", name: "Départ", background: "#ddeeff" },
+    cave: { id: "cave", name: "Grotte", background: "#222222" },
+  },
+  activeSceneId: "start",
+  sprites: {
+    hero: {
+      name: "hero", sceneId: "start", x: 120, y: 180, direction: 30,
+      appearance: "🐱", radius: 22, costumes: ["🐱", "🐯"], costumeIndex: 0,
+    },
+  },
+  platforms: {
+    ground: { name: "sol", sceneId: "start", x: 0, y: 400, width: 900, height: 24 },
+  },
+  controlledSpriteName: "hero",
+  camera: { follow: "hero" },
+  parallaxPreset: "forest",
+};
+
+test("generates standalone game files with scenes, sprites, platforms and camera", () => {
+  const result = generateGameProject({ name: "Mon jeu", level });
+  assert.deepEqual(Object.keys(result.files).sort(), ["index.html", "main.js", "styles.css"]);
+  assert.match(result.files["index.html"], /scene-navigation/);
+  assert.match(result.files["index.html"], /Espace pour sauter/);
+  assert.match(result.files["main.js"], /switchScene/);
+  assert.match(result.files["main.js"], /game-platform/);
+  assert.match(result.files["main.js"], /game-sprite/);
+  assert.match(result.files["main.js"], /updateCamera/);
+});
+
+test("generated runtime is valid JavaScript and includes keyboard movement, jumping and gravity", () => {
+  const { files } = generateGameProject({ level });
+  assert.doesNotThrow(() => new vm.Script(files["main.js"]));
+  assert.match(files["main.js"], /arrowleft/);
+  assert.match(files["main.js"], /arrowright/);
+  assert.match(files["main.js"], /jumpSpeed/);
+  assert.match(files["main.js"], /physics\.gravity/);
+  assert.match(files["main.js"], /crossedTop/);
+  assert.match(files["main.js"], /requestAnimationFrame/);
+  assert.match(files["main.js"], /physics\.grounded/);
+});
+
+test("adds default physics to a selected character without physics settings", () => {
+  const withoutPhysics = structuredClone(level);
+  withoutPhysics.sprites.hero.physics = undefined;
+  const { files } = generateGameProject({ level: withoutPhysics });
+  assert.match(files["main.js"], /gravity: 1200/);
+  assert.match(files["main.js"], /const controlledPhysics/);
+});
+
+test("escapes script-closing content embedded in sprite appearance", () => {
+  const unsafe = structuredClone(level);
+  unsafe.sprites.hero.appearance = "</script><script>alert(1)</script>";
+  const output = generateGameProject({ level: unsafe }).files["main.js"];
+  assert.equal(output.includes("</script>"), false);
+  assert.equal(output.includes("\\u003c"), true);
+  assert.doesNotThrow(() => new vm.Script(output));
+});
+
+test("rejects malformed or unsupported level data", () => {
+  assert.throws(() => generateGameProject({ level: { format: "wrong", version: 1 } }), /pas un niveau/);
+});
