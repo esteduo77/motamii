@@ -290,7 +290,7 @@ export async function runBlocks(blocks, options = {}) {
             ? await options.auth.signUp(email, password)
             : await options.auth.signIn(email, password);
           context.variables[block.userVariable] = user ? { id: user.id || "", email: user.email || "", created_at: user.created_at || null } : null;
-          context.variables[block.statusVariable] = user ? "success" : "pending-confirmation";
+          context.variables[block.statusVariable] = block.type === "auth-sign-up" && !options.auth.getSession?.() ? "pending-confirmation" : "success";
           break;
         }
         case "auth-sign-out": {
