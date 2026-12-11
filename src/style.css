@@ -114,3 +114,31 @@
     flex-basis: 100%;
   }
 }
+
+
+/* Scrollable 2D world with a camera-follow viewport */
+.game-camera-viewport {
+  position: relative;
+  width: 100%;
+  height: 420px;
+  overflow: hidden;
+  border-radius: 0 0 7px 7px;
+  background: #eaf0f8;
+  isolation: isolate;
+}
+.game-world-layer {
+  position: relative;
+  flex: none;
+  padding: 0;
+  transform-origin: top left;
+  will-change: transform;
+}
+.scene-toolbar label input[type="number"] {
+  width: 72px;
+  border: 1px solid #393d50;
+  border-radius: 6px;
+  background: #222634;
+  color: #e0e2ec;
+  padding: 6px 7px;
+  font-size: 9px;
+}
