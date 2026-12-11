@@ -327,7 +327,7 @@ test("exports Supabase sign-in, session refresh and authenticated branches", () 
     authConfig: { provider: "supabase", endpoint: "https://demo.supabase.co", publicKey: "sb_publishable_demo_key" },
     blocks: [
       { type: "variable", value: "email", initial: "member@example.com" },
-      { type: "variable", value: "password", initial: "temporary-test-value" },
+      { type: "text-input", value: "password", prompt: "Mot de passe", inputKind: "password" },
       { type: "auth-sign-in", email: "$email", password: "$password", userVariable: "user", statusVariable: "status" },
       { type: "auth-require-user", userVariable: "currentUser", then: [{ type: "text", value: "Espace privé" }], else: [{ type: "text", value: "Connexion requise" }] },
       { type: "auth-sign-out", statusVariable: "status" },
@@ -340,6 +340,8 @@ test("exports Supabase sign-in, session refresh and authenticated branches", () 
   assert.match(result.files["main.js"], /Connexion requise/);
   assert.match(result.files["main.js"], /sb_publishable_demo_key/);
   assert.doesNotMatch(result.files["main.js"], /service_role/i);
+  assert.doesNotMatch(result.files["main.js"], /temporary-test-value/);
+  assert.match(result.files["main.js"], /field\.type = kind === "number" \? "number" : kind === "password" \? "password" : "text"/);
   assert.doesNotThrow(() => new vm.Script(result.files["main.js"]));
 });
 
