@@ -12,6 +12,7 @@ import { getEditorEventHandlers, runEditorProject } from "./engine/editorRuntime
 import { runBlocks, stepPhysicsWorld } from "./engine/blockRuntime.js";
 import { findBlock as findBlockInTree, moveBlock } from "./engine/blockTree.js";
 import { estimateProjectCosts, getCostServiceCatalog } from "./engine/costEstimator.js";
+import { getHorizontalSpeed, isJumpKey } from "./engine/gameControls.js";
 
 const catalog = [
   { group: "Structure", color: "purple", items: [
@@ -446,14 +447,13 @@ function App() {
       const player = getControlledSprite(current);
       if (!player?.physics) return current;
       const name = player.name;
-      const horizontal = (keys.has("arrowleft") || keys.has("a") ? -1 : 0)
-        + (keys.has("arrowright") || keys.has("d") ? 1 : 0);
+      const horizontalSpeed = getHorizontalSpeed(keys);
       const next = { ...current, [name]: { ...player, physics: { ...player.physics } } };
       if (jump && player.physics.grounded) {
         next[name].physics.vy = -420;
         next[name].physics.grounded = false;
       }
-      next[name].physics.vx = horizontal * 220;
+      next[name].physics.vx = horizontalSpeed;
       return next;
     });
   };
@@ -461,7 +461,7 @@ function App() {
   const handleGameKeyDown = (event) => {
     const key = event.key.toLowerCase();
     const isMove = ["arrowleft", "arrowright", "a", "d"].includes(key);
-    const isJump = event.code === "Space" || key === " ";
+    const isJump = isJumpKey(event.key, event.code);
     if (isMove || isJump) {
       event.preventDefault();
       const wasPressed = pressedGameKeys.current.has(key);
