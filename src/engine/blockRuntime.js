@@ -281,6 +281,14 @@ export async function runBlocks(blocks, options = {}) {
           }
           break;
         }
+        case "auth-require-user": {
+          if (!options.auth) throw new Error("Configure Supabase Auth dans l’onglet Comptes avant de protéger une page.");
+          const session = options.auth.getSession?.();
+          const user = session?.user || null;
+          if (block.userVariable) context.variables[block.userVariable] = user ? { id: user.id || "", email: user.email || "" } : null;
+          await execute(user ? block.then || [] : block.else || []);
+          break;
+        }
         case "auth-sign-up":
         case "auth-sign-in": {
           if (!options.auth) throw new Error("Configure Supabase Auth dans l’onglet Comptes avant d’utiliser ces blocs.");
