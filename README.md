@@ -412,3 +412,17 @@ Après un bloc **Requête API HTTP**, utilise les blocs de la famille JSON pour 
 - **Formater du JSON en texte** : obtenir une représentation JSON indentée dans une variable texte.
 
 Laisse le chemin vide pour désigner la réponse entière. Les chemins dangereux (`__proto__`, `prototype`, `constructor`) sont bloqués. Le bloc **Afficher une donnée JSON** écrit directement la valeur choisie dans les sorties de l’exécution. Le bloc **Formater du JSON en texte** place la version indentée dans une variable texte. Les réponses sont traitées dans le navigateur ; les règles CORS et les limites de l’API distante restent applicables.
+
+
+## Tableaux et cartes de données
+
+Les blocs **Tableau de données** et **Cartes de données** affichent une liste Motamii sous forme de contenu visuel dans l’aperçu et dans les sites web exportés. Ils peuvent être placés après **Créer une liste**, **Ajouter à une liste** ou **Convertir un tableau JSON** pour présenter des données locales ou une réponse d’API publique.
+
+- **Nom de la liste source** : nom de la liste à afficher (par exemple `utilisateurs`).
+- **Titre de la vue** et **message si la liste est vide** : textes personnalisables.
+- **Champs à afficher** : un chemin JSON par ligne ou séparé par des virgules, au format `chemin=Libellé`. Exemple : `profile.name=Nom` et `email=E-mail`.
+- **Cartes** : champs supplémentaires pour le titre, la description et une image facultative. Les images n’acceptent que les URL HTTP(S) ou les Data URL d’images PNG/JPEG/GIF/WebP.
+
+Les chemins de champs acceptent les propriétés imbriquées et les index, par exemple `profile.name` ou `items[0].title`. Les chemins dangereux (`__proto__`, `prototype`, `constructor`) sont bloqués. Les valeurs sont insérées comme texte, pas comme HTML ; les URL d’images sont filtrées. Le rendu est limité à 1 000 lignes ou cartes par vue.
+
+Dans l’aperçu de l’éditeur, clique sur **Exécuter** pour remplir les listes et actualiser les tableaux et cartes. Dans un site exporté, les vues sont générées avec le JavaScript embarqué et s’actualisent après les blocs qui remplissent la liste. Les vues de données sont destinées aux sites web exportés ; elles ne sont pas encore prises en charge dans l’export autonome des jeux 2D.
