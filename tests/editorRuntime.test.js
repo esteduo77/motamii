@@ -323,3 +323,28 @@ test("rejects invalid dynamic sprite parameters", () => {
   assert.throws(() => convertEditorBlocks([{ type: "sprite-clone", name: "hero", offsetX: "oops" }]), /paramètres de clonage invalides/);
   assert.throws(() => convertEditorBlocks([{ type: "sprite-delete", name: " " }]), /nom d’objet manquant/);
 });
+
+
+test("converts sound and background music blocks with validated sources and volume", () => {
+  const converted = convertEditorBlocks([
+    { type: "audio-play", name: "clic", src: "assets/clic.mp3", volume: "0.8", loop: true },
+    { type: "audio-stop", name: "clic" },
+    { type: "audio-volume", channel: "music", volume: "0.4" },
+    { type: "music-play", src: "https://cdn.example.org/theme.ogg", volume: "0.5" },
+    { type: "music-stop" },
+  ]);
+  assert.deepEqual(converted.blocks, [
+    { type: "audio-play", name: "clic", src: "assets/clic.mp3", volume: 0.8, loop: true },
+    { type: "audio-stop", name: "clic" },
+    { type: "audio-volume", channel: "music", name: "son", volume: 0.4 },
+    { type: "music-play", name: "music", src: "https://cdn.example.org/theme.ogg", volume: 0.5, loop: true },
+    { type: "music-stop" },
+  ]);
+  assert.equal(converted.warnings.length, 0);
+});
+
+test("rejects unsafe audio sources and out-of-range volume values", () => {
+  assert.throws(() => convertEditorBlocks([{ type: "audio-play", src: "javascript:alert(1)" }]), /URL HTTP\(S\) ou un chemin audio relatif/);
+  assert.throws(() => convertEditorBlocks([{ type: "music-play", src: "../private.mp3" }]), /URL HTTP\(S\) ou un chemin audio relatif/);
+  assert.throws(() => convertEditorBlocks([{ type: "audio-play", src: "sound.mp3", volume: "1.5" }]), /volume doit être compris/);
+});
