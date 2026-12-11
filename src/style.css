@@ -253,3 +253,5 @@
 .input-dialog-label input { width:100%; min-height:44px; padding:10px 12px; border:1px solid var(--border,#dce2ea); border-radius:9px; background:var(--surface,#fff); color:inherit; font:inherit; font-size:16px; }
 .input-dialog-actions { justify-content:flex-end; }
 .input-dialog-actions .run-button { min-height:36px; }
+
+.preview-section { position: relative; }
