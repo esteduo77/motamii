@@ -22,3 +22,14 @@
 .workspace-block[draggable="true"]:active{cursor:grabbing}
 
 .site-preview{position:relative;min-height:180px;overflow:hidden}.motamii-preview-sprite{position:absolute;z-index:4;display:grid;place-items:center;min-width:34px;min-height:34px;padding:3px;border-radius:10px;background:#fff;border:1px solid #d9d3ff;box-shadow:0 3px 12px #29204422;font-size:25px;line-height:1;pointer-events:none;user-select:none;transform-origin:center center}
+
+/* Pre-publication service cost estimator */
+.right-tabs button{display:flex;align-items:center;gap:6px;border:0;background:transparent;color:#85899d;font-size:10px;padding:0;cursor:pointer;border-bottom:2px solid transparent}
+.right-tabs button:hover{color:#d8d2ff}
+.cost-panel{padding:16px 14px;overflow:auto;max-height:calc(100% - 48px)}
+.cost-intro{font-size:9px;line-height:1.55;color:#9296aa;margin:0 0 13px}
+.cost-total{display:flex;flex-direction:column;gap:5px;padding:13px;border:1px solid #4b416d;background:#252239;border-radius:9px;margin-bottom:14px}
+.cost-total span{font-size:9px;color:#c3b8ed}.cost-total strong{font:700 23px 'Space Grotesk',sans-serif;color:#d9ceff}.cost-total small{font-size:8px;color:#8f89aa}
+.cost-service{padding:12px 0;border-bottom:1px solid #303344}.cost-service-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.cost-service-head b{font-size:10px;color:#e3e3ed}.cost-service-head span{font-size:8px;color:#9d91d1;background:#2c2742;padding:4px 6px;border-radius:12px;white-space:nowrap}
+.cost-service .field-label{margin-bottom:10px}.cost-service .field-label input{padding:8px}.cost-line-total{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:9px;color:#9fa2b2;margin-top:8px}.cost-line-total b{color:#c8f0db;font-size:10px}.cost-missing{color:#e8c77d;font-size:8px;line-height:1.4}.cost-note{display:block;color:#777c91;font-size:8px;line-height:1.45;margin-top:7px}.cost-empty{padding:24px 16px;text-align:center;color:#9699aa;font-size:10px;line-height:1.6}.cost-disclaimer{font-size:8px;line-height:1.5;color:#777c90;margin:14px 0 4px}
+@media(max-width:760px){.cost-panel{max-height:none}.right-tabs{gap:15px}.right-tabs button{font-size:9px}}
