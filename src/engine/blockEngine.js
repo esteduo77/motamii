@@ -11,6 +11,7 @@ const supportedTypes = new Set([
   "variable", "local-save", "local-read", "game-score",
   "condition", "repeat", "wait",
   "video-play", "video-pause", "video-resume", "video-stop", "video-volume",
+  "api-request", "api-json-value",
 ]);
 
 function isSafeMediaSource(source, kind) {
@@ -26,7 +27,24 @@ function isSafeMediaSource(source, kind) {
   return extensions.some((extension) => path.endsWith(extension));
 }
 
-function parseCondition(source) {
+
+function parseApiHeaders(source) {
+  let headers;
+  try { headers = JSON.parse(String(source || "{}")); } catch { return null; }
+  if (!headers || typeof headers !== "object" || Array.isArray(headers)) return null;
+  const entries = Object.entries(headers);
+  if (entries.length > 30) return null;
+  for (const [name, value] of entries) {
+    if (!/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(name) || typeof value !== "string" || value.length > 2000) return null;
+    if (/(authorization|cookie|api[-_]?key|token|secret)/i.test(name)) return null;
+  }
+  return headers;
+}
+function isSafeApiUrl(source) {
+  try { const url = new URL(String(source || "")); return ["http:", "https:"].includes(url.protocol); }
+  catch { return false; }
+}
+\nfunction parseCondition(source) {
   const match = String(source || "").trim().match(/^([a-zA-Z_$][\w$-]*)\s*(==|!=|>=|<=|>|<)\s*(.+)$/);
   if (!match) return null;
   const parseOperand = (raw) => {
@@ -86,6 +104,22 @@ export function validateBlocks(blocks = []) {
     }
     if (block.type === "image" && block.value && !isSafeMediaSource(block.value, "image")) {
       errors.push(position + " : image invalide. Utilise une URL HTTP(S), une Data URL image prise en charge ou un chemin relatif sûr (PNG, JPG, GIF, WebP).");
+    }
+    if (block.type === "api-request") {
+      const method = String(block.method || "GET").toUpperCase();
+      if (!isSafeApiUrl(block.url)) errors.push(position + " : URL API invalide (HTTP ou HTTPS requis).");
+      if (!["GET", "POST", "PUT", "PATCH", "DELETE"].includes(method)) errors.push(position + " : méthode HTTP non autorisée.");
+      if (!String(block.responseVariable || "").trim()) errors.push(position + " : indique une variable pour stocker la réponse.");
+      if (!String(block.statusVariable || "apiStatus").trim()) errors.push(position + " : indique une variable pour le statut HTTP.");
+      if (!String(block.errorVariable || "apiError").trim()) errors.push(position + " : indique une variable pour les erreurs.");
+      if (!parseApiHeaders(block.headers)) errors.push(position + " : en-têtes JSON invalides ou contenant un champ sensible interdit.");
+      if (String(block.body || "").length > 50000) errors.push(position + " : corps de requête trop volumineux (50 Ko maximum).");
+      if (["GET", "DELETE"].includes(method) && String(block.body || "").trim()) errors.push(position + " : cette méthode ne prend pas de corps dans ce bloc.");
+    }
+    if (block.type === "api-json-value") {
+      const path = String(block.path || "").trim();
+      if (!String(block.sourceVariable || "").trim() || !String(block.targetVariable || "").trim()) errors.push(position + " : indique les variables source et résultat.");
+      if (!path || path.split(".").some((part) => !part || ["__proto__", "prototype", "constructor"].includes(part))) errors.push(position + " : chemin JSON invalide.");
     }
     if (block.type === "video-play") {
       if (!isSafeMediaSource(block.src, "video")) errors.push(position + " : vidéo invalide. Utilise une URL HTTP(S), une Data URL vidéo prise en charge ou un chemin relatif sûr (MP4, WebM, OGV, M4V).");
@@ -163,6 +197,22 @@ function compileStatements(blocks, path = "root") {
       case "video-volume":
         statements.push("{ const player = Array.from(document.querySelectorAll('video[data-motamii-video]')).find((item) => item.dataset.motamiiVideo === " + quoteJs(block.name || "video") + "); if (player) player.volume = " + Number(block.volume) + "; }");
         break;
+      case "api-request": {
+        const method = String(block.method || "GET").toUpperCase();
+        const headers = parseApiHeaders(block.headers);
+        const body = String(block.body || "");
+        const responseVariable = String(block.responseVariable).trim();
+        const statusVariable = String(block.statusVariable || "apiStatus").trim();
+        const errorVariable = String(block.errorVariable || "apiError").trim();
+        statements.push("try { const apiResponse = await fetch(" + quoteJs(block.url) + ", { method: " + quoteJs(method) + ", headers: " + quoteJs(headers) + ", signal: AbortSignal.timeout(15000)" + (body && !["GET", "DELETE"].includes(method) ? ", body: " + quoteJs(body) : "") + " }); const apiRaw = await apiResponse.text(); let apiData; try { apiData = apiRaw ? JSON.parse(apiRaw) : null; } catch { apiData = apiRaw; } motamiiVars[" + quoteJs(responseVariable) + "] = apiData; motamiiVars[" + quoteJs(statusVariable) + "] = apiResponse.status; motamiiVars[" + quoteJs(errorVariable) + "] = apiResponse.ok ? \"\" : \"HTTP \" + apiResponse.status; } catch (apiFailure) { motamiiVars[" + quoteJs(responseVariable) + "] = null; motamiiVars[" + quoteJs(statusVariable) + "] = 0; motamiiVars[" + quoteJs(errorVariable) + "] = String(apiFailure?.message || apiFailure); }");
+        break;
+      }
+      case "api-json-value": {
+        const keys = String(block.path).split(".");
+        const pathCode = quoteJs(keys);
+        statements.push("{ let apiValue = motamiiVars[" + quoteJs(String(block.sourceVariable).trim()) + "]; for (const apiKey of " + pathCode + ") { if (apiValue == null || !Object.prototype.hasOwnProperty.call(Object(apiValue), apiKey)) { apiValue = undefined; break; } apiValue = apiValue[apiKey]; } motamiiVars[" + quoteJs(String(block.targetVariable).trim()) + "] = apiValue; }");
+        break;
+      }
       case "game-score":
         statements.push("window.motamiiScore = " + (Number(block.value) || 0) + ";");
         break;
