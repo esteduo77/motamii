@@ -218,3 +218,8 @@ Le dossier `supabase/` contient une première exploration de schéma cloud. Il n
 ### Décors multicouches et parallaxe
 
 L'aperçu des jeux 2D propose deux décors multicouches prédéfinis : **Forêt** et **Coucher de soleil**, ainsi qu'une option pour désactiver la parallaxe. Chaque décor comprend trois plans (lointain, intermédiaire et proche) qui défilent à des vitesses différentes selon le mouvement de la caméra. Le déplacement horizontal et vertical est pris en compte. Les couches sont décoratives et restent derrière les sprites et les plateformes. Les presets et le calcul des décalages sont isolés dans `src/engine/gameCamera.js`. Les décors personnalisables et leur export autonome restent à développer.
+
+
+## Éditeur de niveaux 2D
+
+Dans l'aperçu d'une scène, le bouton **Éditer le niveau** active le mode de construction. L'outil **Sélectionner / déplacer** permet de sélectionner puis de déplacer les plateformes et les sprites à la souris ou au toucher. L'outil **Placer une plateforme** permet d'ajouter une plateforme en cliquant à l'endroit voulu sur la carte. Une plateforme sélectionnée peut être redimensionnée en largeur et en hauteur depuis la barre d'outils, ou supprimée. Le mode édition suspend la simulation physique afin d'éviter de déplacer accidentellement les éléments pendant le jeu. Les modifications restent dans l'état de la session de l'éditeur et sont propres à la scène de l'aperçu active. L'éditeur visuel de niveaux n'est pas encore inclus dans l'export autonome.
