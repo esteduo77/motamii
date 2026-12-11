@@ -411,9 +411,9 @@ export async function runBlocks(blocks, options = {}) {
           if (!sprite) throw new Error("Objet introuvable : " + name);
           const src = String(block.src || "").trim();
         const remote = src.startsWith("http://") || src.startsWith("https://");
-        const dataVideo = ["data:video/mp4;base64,", "data:video/webm;base64,", "data:video/ogg;base64,", "data:video/x-m4v;base64,"].some((prefix) => src.startsWith(prefix));
-        const videoPath = src.split("?")[0].split("#")[0].toLowerCase();
-        const relative = !src.includes("..") && !src.startsWith("/") && !src.includes(":") && [".mp4", ".webm", ".ogv", ".m4v"].some((extension) => videoPath.endsWith(extension));
+        const dataImage = ["data:image/png;base64,", "data:image/jpeg;base64,", "data:image/gif;base64,", "data:image/webp;base64,"].some((prefix) => src.startsWith(prefix));
+        const imagePath = src.split("?")[0].split("#")[0].toLowerCase();
+        const relative = !src.includes("..") && !src.startsWith("/") && !src.includes(":") && [".png", ".jpg", ".jpeg", ".gif", ".webp"].some((extension) => imagePath.endsWith(extension));
           if (!src || (!remote && !dataImage && !relative)) throw new Error("Source d’image invalide.");
           sprite.appearance = src;
           sprite.costumes = [];
@@ -508,10 +508,10 @@ export async function runBlocks(blocks, options = {}) {
           const name = String(block.name || "video").trim();
           const src = String(block.src || "").trim();
           const volume = Number(block.volume ?? 1);
-          const remote = /^https?:\\/\\//i.test(src);
-          const dataVideo = /^data:video\\/(?:mp4|webm|ogg);base64,[a-z0-9+/=]+$/i.test(src);
-          const relative = /^(?!.*\\.\\.)(?:\\.\\/)?[\\w.-]+(?:\\/[\\w.-]+)*\\.(?:mp4|webm|ogv|m4v)(?:[?#][^\\s]*)?$/i.test(src);
-          if (!name || name.length > 80 || !src || (!remote && !dataVideo && !relative) || !Number.isFinite(volume) || volume < 0 || volume > 1) throw new Error("Paramètres vidéo invalides.");
+          const remote = src.startsWith("http://") || src.startsWith("https://");
+          const dataVideo = ["data:video/mp4;base64,", "data:video/webm;base64,", "data:video/ogg;base64,", "data:video/x-m4v;base64,"].some((prefix) => src.startsWith(prefix));
+          const videoPath = src.split("?")[0].split("#")[0].toLowerCase();
+          const relative = !src.includes("..") && !src.startsWith("/") && !src.includes(":") && [".mp4", ".webm", ".ogv", ".m4v"].some((extension) => videoPath.endsWith(extension));
           options.onVideoAction?.({ type: "play", name, src, volume, loop: Boolean(block.loop), controls: block.controls !== false });
           break;
         }
