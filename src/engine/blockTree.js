@@ -5,7 +5,7 @@
 
 const CHILD_SLOTS = {
   condition: ["then", "else"],
-  repeat: ["body"],
+  repeat: ["body"],\n  "event-key-down": ["body"],\n  "event-key-up": ["body"],\n  "event-click": ["body"],\n  "event-double-click": ["body"],
 };
 
 function containsId(block, id) {
