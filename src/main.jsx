@@ -849,6 +849,23 @@ function App() {
     updatePlayerFromKeys(pressedGameKeys.current);
   };
 
+  const handleVirtualGameKeyDown = (key, event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const wasPressed = pressedGameKeys.current.has(key);
+    pressedGameKeys.current.add(key);
+    updatePlayerFromKeys(pressedGameKeys.current, key === " " && !wasPressed);
+    if (!wasPressed) firePreviewEvent("event-key-down", key === " " ? " " : key);
+  };
+
+  const handleVirtualGameKeyUp = (key, event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    pressedGameKeys.current.delete(key);
+    updatePlayerFromKeys(pressedGameKeys.current);
+    firePreviewEvent("event-key-up", key === " " ? " " : key);
+  };
+
   const firePreviewEvent = async (type, key = "") => {
     const matching = activeEventHandlers.filter((handler) => handler.type === type && (!handler.key || handler.key.toLowerCase() === key.toLowerCase()));
     for (const handler of matching) {
@@ -971,6 +988,14 @@ function App() {
           if (["cloud-variable","cloud-save","multiplayer","api"].includes(b.type)) return <div className="preview-placeholder" key={b.id}><Cloud size={14}/>{b.label} : extension à connecter</div>;
           return null;
         })}{Object.values(previewPlatforms).filter((platform) => (platform.sceneId || "scene-1") === activeSceneId).map((platform) => <div key={platform.name} className={"motamii-preview-platform" + (selectedLevelItem?.type === "platform" && selectedLevelItem.name === platform.name ? " level-item-selected" : "")} title={platform.name} onPointerDown={(event) => startLevelItemDrag(event, "platform", platform.name)} style={{ left: platform.x, top: platform.y, width: platform.width, height: platform.height, pointerEvents: levelEditMode ? "auto" : "none", cursor: levelEditMode ? "move" : "default" }}/>) }{Object.values(previewSprites).filter((sprite) => (sprite.sceneId || "scene-1") === activeSceneId).map((sprite) => <div key={sprite.name} className={"motamii-preview-sprite" + (selectedLevelItem?.type === "sprite" && selectedLevelItem.name === sprite.name ? " level-item-selected" : "")} title={sprite.name} onPointerDown={(event) => startLevelItemDrag(event, "sprite", sprite.name)} style={{ left: sprite.x, top: sprite.y, width: sprite.width || Math.max(24, (sprite.radius || 20) * 2), height: sprite.height || Math.max(24, (sprite.radius || 20) * 2), visibility: sprite.visible === false ? "hidden" : "visible", pointerEvents: levelEditMode ? "auto" : "none", cursor: levelEditMode ? "move" : "default", transform: "translate(-50%, -50%) rotate(" + sprite.direction + "deg)" }}>{/^(?:data:image\/|https?:\/\/|(?:\.\/)?[\w.-]+(?:\/[\w.-]+)*\.(?:png|jpe?g|gif|webp)(?:[?#][^\s]*)?$)/i.test(String(sprite.appearance || "")) ? <img src={sprite.appearance} alt={sprite.name} className="preview-costume-image"/> : sprite.appearance}</div>)}{blocks.every(b => !["heading","text","button","image","section","sprite-create"].includes(b.type)) && <div className="preview-empty">Ajoute des blocs de contenu pour construire ta page.</div>}</div></div></div></div>
+           {!levelEditMode && device === "mobile" && <div className="mobile-game-controls" aria-label="Commandes tactiles du jeu">
+             <div className="mobile-game-directions">
+               <button type="button" aria-label="Aller à gauche" onPointerDown={(event) => { event.currentTarget.setPointerCapture?.(event.pointerId); handleVirtualGameKeyDown("a", event); }} onPointerUp={(event) => handleVirtualGameKeyUp("a", event)} onPointerCancel={(event) => handleVirtualGameKeyUp("a", event)} onLostPointerCapture={(event) => { if (pressedGameKeys.current.has("a")) handleVirtualGameKeyUp("a", event); }}>←</button>
+               <button type="button" aria-label="Aller à droite" onPointerDown={(event) => { event.currentTarget.setPointerCapture?.(event.pointerId); handleVirtualGameKeyDown("d", event); }} onPointerUp={(event) => handleVirtualGameKeyUp("d", event)} onPointerCancel={(event) => handleVirtualGameKeyUp("d", event)} onLostPointerCapture={(event) => { if (pressedGameKeys.current.has("d")) handleVirtualGameKeyUp("d", event); }}>→</button>
+             </div>
+             <button type="button" className="mobile-game-jump" aria-label="Sauter" onPointerDown={(event) => { event.currentTarget.setPointerCapture?.(event.pointerId); handleVirtualGameKeyDown(" ", event); }} onPointerUp={(event) => handleVirtualGameKeyUp(" ", event)} onPointerCancel={(event) => handleVirtualGameKeyUp(" ", event)} onLostPointerCapture={(event) => { if (pressedGameKeys.current.has(" ")) handleVirtualGameKeyUp(" ", event); }}>SAUT</button>
+           </div>}
+         </div>
         {runMessage && <div className="run-message"><span>{runMessage}</span><button onClick={() => setRunMessage("")}><X size={13}/></button></div>}
       </section>
       {toast && <div className="toast"><span className="toast-check">✓</span>{toast}</div>}
