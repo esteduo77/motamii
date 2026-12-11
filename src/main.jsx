@@ -389,7 +389,7 @@ function App() {
 
   const exportGame = () => {
     try {
-      const result = generateGameProject({ name: projectName, level: { worldSize, scenes: previewScenes, activeSceneId, sprites: previewSprites, platforms: previewPlatforms, controlledSpriteName, parallaxPreset } });
+      const result = generateGameProject({ name: projectName, level: { worldSize, scenes: previewScenes, activeSceneId, sprites: previewSprites, platforms: previewPlatforms, controlledSpriteName, parallaxPreset }, blocks });
       Object.entries(result.files).forEach(([filename, fileContent], index) => {
         window.setTimeout(() => {
           const mime = filename.endsWith(".html") ? "text/html" : filename.endsWith(".css") ? "text/css" : "text/javascript";
