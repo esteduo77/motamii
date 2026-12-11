@@ -15,7 +15,7 @@ import { runBlocks, stepPhysicsWorld } from "./engine/blockRuntime.js";
 import { findBlock as findBlockInTree, moveBlock } from "./engine/blockTree.js";
 import { estimateProjectCosts, getCostServiceCatalog } from "./engine/costEstimator.js";
 import { getHorizontalSpeed, isJumpKey } from "./engine/gameControls.js";
-import { validateApiConnection } from "./engine/apiConnections.js";
+import { validateApiConnection, testPublicApiRequest } from "./engine/apiConnections.js";
 import { getCameraOffset, getParallaxLayers, getParallaxOffset } from "./engine/gameCamera.js";
 import { parseLevelProject, serializeLevelProject } from "./engine/levelSerializer.js";
 
@@ -295,6 +295,9 @@ function App() {
   const [costConfig, setCostConfig] = useState({ usage: {}, rates: {} });
   const [apiConnections, setApiConnections] = useState([]);
   const [apiConnectionDraft, setApiConnectionDraft] = useState({ name: "", baseUrl: "", headers: '{"Accept":"application/json"}' });
+  const [apiTestDraft, setApiTestDraft] = useState({ url: "https://jsonplaceholder.typicode.com/todos/1", method: "GET", headers: '{"Accept":"application/json"}', body: "" });
+  const [apiTestResult, setApiTestResult] = useState(null);
+  const [apiTestBusy, setApiTestBusy] = useState(false);
   const costEstimate = useMemo(() => estimateProjectCosts(blocks, { usage: costConfig.usage, rates: costConfig.rates }), [blocks, costConfig]);
   useEffect(() => {
     if (!physicsRunning) return undefined;
@@ -329,6 +332,22 @@ function App() {
       setApiConnectionDraft({ name: "", baseUrl: "", headers: '{"Accept":"application/json"}' });
       notify("Connexion API enregistrée pour cette session.");
     } catch (error) { notify(error.message); }
+  };
+  const runApiTest = async () => {
+    setApiTestBusy(true);
+    setApiTestResult(null);
+    try {
+      const result = await testPublicApiRequest(apiTestDraft);
+      setApiTestResult({ ...result, testedAt: new Date().toLocaleTimeString("fr-FR") });
+    } catch (error) {
+      setApiTestResult({ error: error.message, testedAt: new Date().toLocaleTimeString("fr-FR") });
+    } finally { setApiTestBusy(false); }
+  };
+  const applyConnectionToTester = (name) => {
+    const connection = apiConnections.find((item) => item.name === name);
+    if (!connection) return;
+    setApiTestDraft((old) => ({ ...old, url: connection.baseUrl, headers: JSON.stringify(connection.headers, null, 2) }));
+    setApiTestResult(null);
   };
   const removeApiConnection = (name) => setApiConnections((old) => old.filter((item) => item.name !== name));
   const applyApiConnection = (connectionName) => {
@@ -1034,6 +1053,20 @@ function App() {
             <div className="api-connection-list"><b>Mes connexions · {apiConnections.length}</b>
               {apiConnections.length ? apiConnections.map((connection) => <article className="api-connection-card" key={connection.name}><div><b>{connection.name}</b><code>{connection.baseUrl}</code><small>{Object.keys(connection.headers).length} en-tête(s) public(s)</small></div><button className="log-clear" onClick={() => removeApiConnection(connection.name)} aria-label={"Supprimer " + connection.name}><Trash2 size={14}/></button></article>) : <div className="cost-empty">Aucune connexion enregistrée pour le moment.</div>}
             </div>
+            <section className="api-tester">
+              <div className="property-heading"><div><small>OUTIL DE DIAGNOSTIC</small><h3>Tester une requête</h3></div><span className="property-symbol"><FlaskConical size={18}/></span></div>
+              {apiConnections.length > 0 && <label className="field-label">Préremplir depuis une connexion<select defaultValue="" onChange={(e) => applyConnectionToTester(e.target.value)}><option value="">Choisir une connexion…</option>{apiConnections.map((connection) => <option key={connection.name} value={connection.name}>{connection.name}</option>)}</select></label>}
+              <label className="field-label">URL complète<input type="url" value={apiTestDraft.url} onChange={(e) => setApiTestDraft((old) => ({ ...old, url: e.target.value }))} placeholder="https://api.exemple.com/v1/items"/></label>
+              <label className="field-label">Méthode<select value={apiTestDraft.method} onChange={(e) => setApiTestDraft((old) => ({ ...old, method: e.target.value }))}>{["GET","POST","PUT","PATCH","DELETE"].map((method) => <option key={method}>{method}</option>)}</select></label>
+              <label className="field-label">En-têtes publics (JSON)<textarea rows={3} value={apiTestDraft.headers} onChange={(e) => setApiTestDraft((old) => ({ ...old, headers: e.target.value }))}/></label>
+              {!["GET","DELETE"].includes(apiTestDraft.method) && <label className="field-label">Corps de la requête<textarea rows={4} value={apiTestDraft.body} onChange={(e) => setApiTestDraft((old) => ({ ...old, body: e.target.value }))} placeholder={'{"title":"Test"}'}/></label>}
+              <button className="run-button" onClick={runApiTest} disabled={apiTestBusy}><FlaskConical size={14}/>{apiTestBusy ? "Envoi en cours…" : "Envoyer la requête"}</button>
+              {apiTestResult && <div className="api-test-result">
+                <div className="api-test-result-head"><b>Résultat</b>{apiTestResult.error ? <span className="api-test-error">Échec</span> : <span className={apiTestResult.ok ? "api-test-success" : "api-test-error"}>{apiTestResult.status} {apiTestResult.statusText}</span>}</div>
+                {apiTestResult.error ? <p>{apiTestResult.error}</p> : <><small>{apiTestResult.durationMs} ms · {apiTestResult.contentType || "Type de contenu inconnu"} · {apiTestResult.testedAt}</small><pre>{typeof apiTestResult.body === "string" ? apiTestResult.body : JSON.stringify(apiTestResult.body, null, 2)}</pre>{apiTestResult.truncated && <small>Réponse tronquée à 20 000 caractères.</small>}</>}
+              </div>}
+              <p className="cost-disclaimer">Délai maximum : 10 secondes. Aperçu de réponse limité à 20 000 caractères. Une API peut refuser l’accès depuis le navigateur (CORS). Aucun jeton ni secret n’est accepté.</p>
+            </section>
             <p className="cost-disclaimer">Ces connexions restent uniquement dans la mémoire de cette session et ne sont pas incluses dans les fichiers du projet. Les secrets, jetons et clés privées sont refusés. Pour une API privée, il faudra un proxy serveur sécurisé.</p>
           </div> : rightTab === "costs" ? <div className="cost-panel"><div className="property-heading"><div><small>AVANT PUBLICATION</small><h3>Coûts des services</h3></div><span className="property-symbol"><HardDrive size={18}/></span></div><p className="cost-intro">Motamii repère les blocs qui nécessitent un service externe. Renseigne une consommation mensuelle et le tarif de chaque fournisseur pour obtenir une estimation.</p><div className="cost-total"><span>Total mensuel estimé</span><strong>{money(costEstimate.estimatedMonthlyTotal)}</strong><small>{costEstimate.services.length} service(s) détecté(s)</small></div>{costEstimate.services.length ? costEstimate.services.map((service) => { const definition = getCostServiceCatalog().find((item) => item.id === service.id); const usageValue = costConfig.usage?.[definition.usageKey] ?? ""; const rateValue = costConfig.rates?.[service.id]?.[definition.rateKey] ?? ""; return <div className="cost-service" key={service.id}><div className="cost-service-head"><b>{service.label}</b><span>{service.blockCount} bloc(s)</span></div><label className="field-label">Consommation estimée / mois ({service.unit})<input type="number" min="0" value={usageValue} onChange={(e) => updateCostConfig(service.id, "usage", definition.usageKey, e.target.value)} placeholder="Ex. 25000"/></label><label className="field-label">Tarif fournisseur ({costEstimate.currency})<input type="number" min="0" step="any" value={rateValue} onChange={(e) => updateCostConfig(service.id, "rates", definition.rateKey, e.target.value)} placeholder="Prix selon le fournisseur"/></label><div className="cost-line-total">{service.pricingConfigured ? <><span>Coût mensuel estimé</span><b>{money(service.monthlyCost)}</b></> : <span className="cost-missing">{!service.rateConfigured ? "Tarif fournisseur à configurer" : "Consommation mensuelle à renseigner"} — estimation incomplète</span>}</div><small className="cost-note">{service.note}</small></div>; }) : <div className="cost-empty">Aucun bloc payant ou service externe détecté dans ce projet.</div>}<p className="cost-disclaimer">{costEstimate.disclaimer} Les coûts réels peuvent varier selon l'utilisation, les offres et les frais supplémentaires du fournisseur.</p></div> : rightTab === "sprites" ? spritePanel : rightTab === "log" ? <div className="execution-log-panel"><div className="log-heading"><div><small>HISTORIQUE DE SESSION</small><h3>Journal des exécutions</h3></div><button className="log-clear" onClick={() => setExecutionLog([])} disabled={!executionLog.length}><Trash2 size={13}/> Effacer</button></div><div className="log-summary"><b>{executionLog.length}</b><span>événement(s) conservé(s) · maximum 200</span></div>{executionLog.length ? <div className="log-list">{executionLog.map((entry) => <article className="log-entry" key={entry.id}><span className={"log-status log-" + entry.level}>{entry.level === "success" ? "✓" : entry.level === "error" ? "!" : entry.level === "warning" ? "⚠" : "•"}</span><div className="log-entry-content"><div className="log-entry-meta"><b>{entry.source}</b><time>{entry.time}</time></div><p>{entry.message}</p>{entry.details && <small>{entry.details}</small>}</div></article>)}</div> : <div className="cost-empty"><History size={24}/><p>Aucune exécution enregistrée.</p><span>Clique sur « Exécuter » pour commencer à remplir le journal.</span></div>}<p className="cost-disclaimer">Le journal est temporaire : il reste disponible pendant cette session de l’éditeur et n’est pas envoyé dans le cloud.</p></div> : rightTab === "code" ? <div className="cost-empty">L’onglet Code sera complété dans une prochaine étape.</div> : <>{current ? <div className="properties"><div className="property-heading"><div><small>BLOC SÉLECTIONNÉ</small><h3>{current.label}</h3></div><span className="property-symbol"><Settings2 size={18}/></span></div><label className="field-label">Nom du bloc<input value={current.label} onChange={(e) => updateBlock("label", e.target.value)}/></label><label className="field-label">{["image"].includes(current.type) ? "URL de l'image" : ["click","load","condition","navigate","api","cloud-variable","cloud-save","multiplayer"].includes(current.type) ? "Valeur / paramètre" : "Contenu"}<textarea rows={3} value={current.value || ""} onChange={(e) => updateBlock("value", e.target.value)}/></label>{["button","click"].includes(current.type) && <label className="field-label">Action au clic<input value={current.action || ""} onChange={(e) => updateBlock("action", e.target.value)}/></label>}{["variable","local-save"].includes(current.type) && <label className="field-label">Valeur initiale<input value={current.initial || ""} onChange={(e) => updateBlock("initial", e.target.value)}/></label>}
           {current.type === "media-input" && <><label className="field-label">Type de média<select value={current.mediaKind || "all"} onChange={(e) => updateBlock("mediaKind", e.target.value)}><option value="all">Image, audio ou vidéo</option><option value="image">Image uniquement</option><option value="audio">Audio uniquement</option><option value="video">Vidéo uniquement</option></select></label><small>La source du fichier est enregistrée dans la variable indiquée dans « Contenu ». Le nom et le type MIME sont aussi disponibles dans les variables « {current.value || "media"}Name » et « {current.value || "media"}Type ». Limite : 10 Mo.</small></>}
