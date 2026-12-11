@@ -390,7 +390,7 @@ function compileStatements(blocks, path = "root") {
 export function generateWebProject({ name = "Mon projet Motamii", blocks = [], authConfig = null } = {}) {
   const validation = validateBlocks(blocks);
   let usesAuth = false;
-  walkBlocks(blocks, (block) => { if (block && ["auth-sign-up", "auth-sign-in", "auth-sign-out", "auth-get-profile", "auth-require-user"].includes(block.type)) usesAuth = true; });
+  walkBlocks(blocks, (block) => { if (block && ["auth-sign-up", "auth-sign-in", "auth-sign-out", "auth-get-profile", "auth-require-user", "auth-update-profile", "auth-reset-password", "auth-resend-verification"].includes(block.type)) usesAuth = true; });
   if (usesAuth && (!authConfig || authConfig.provider !== "supabase" || !/^https:\/\//i.test(String(authConfig.endpoint || "")) || !String(authConfig.publicKey || "").trim() || /(service[_ -]?role|secret|private|admin)/i.test(String(authConfig.publicKey)))) {
     const error = new Error("Configure Supabase Auth avec une URL HTTPS et une clé anon/publishable publique avant l’export.");
     error.validation = { valid: false, errors: [error.message], warnings: validation.warnings };
