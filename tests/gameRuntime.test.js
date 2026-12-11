@@ -169,3 +169,20 @@ test("exports sprite contact, grounded checks, bounds and physics control blocks
   assert.match(output, /entry\.sprite\.physics\.grounded/);
   assert.match(output, /platforms\.set\(name/);
 });
+
+
+test("exports runtime scene creation, switching and background changes", () => {
+  const blocks = [
+    { type: "scene-create", name: "Bonus", background: "#123456" },
+    { type: "scene-switch", name: "Bonus" },
+    { type: "scene-set-background", background: "#abcdef" },
+  ];
+  const output = generateGameProject({ level, blocks }).files["main.js"];
+  assert.doesNotThrow(() => new vm.Script(output));
+  assert.match(output, /case "scene-create"/);
+  assert.match(output, /case "scene-switch"/);
+  assert.match(output, /case "scene-set-background"/);
+  assert.match(output, /runtime-scene-/);
+  assert.match(output, /LEVEL\.scenes\[activeSceneId\]\.background = background/);
+  assert.match(output, /switchScene\(scene\.id\)/);
+});
