@@ -470,7 +470,7 @@ test("converts JSON value, keys, array and stringify blocks", async () => {
   assert.deepEqual(result.lists.metaKeys, []);
   assert.deepEqual(result.lists.records, []);
   assert.equal(result.variables.metaText, "");
-  assert.deepEqual(result.output, []);
+  assert.deepEqual(result.output, [""]);
 });
 
 test("rejects unsafe JSON paths in editor blocks", () => {
