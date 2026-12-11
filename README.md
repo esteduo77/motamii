@@ -48,6 +48,19 @@ npm run preview
 - Exécution depuis le bouton « Exécuter » via l'interpréteur logique pour conditions, répétitions, variables, attentes et sortie texte.
 - Tests automatisés des générateurs, du runtime et des arbres de blocs (`npm test`).
 
+## Variables et listes
+
+L'éditeur propose les blocs suivants, exécutés par `src/engine/editorRuntime.js` :
+
+- **Créer une variable** : initialise une variable avec une valeur numérique, booléenne ou textuelle.
+- **Modifier une variable** : ajoute une quantité numérique (positive ou négative).
+- **Créer une liste** : initialise une liste vide.
+- **Ajouter à une liste** : ajoute un élément à la fin ; écrire `$nomVariable` dans le champ élément pour utiliser une variable.
+- **Retirer d'une liste** : retire l'élément à l'index indiqué, en commençant à zéro.
+- **Condition sur une liste** : la syntaxe `@nomListe contains "valeur"` teste si la liste contient une valeur.
+
+Ces blocs peuvent être placés dans les branches des conditions et dans les répétitions. Les listes et variables vivent uniquement pendant l'exécution du projet dans l'éditeur ; elles ne constituent pas une sauvegarde persistante.
+
 ## Règles du produit
 
 Motamii est réservé à l'équipe : aucun compte utilisateur n'est prévu et l'éditeur ne sauvegarde pas les projets. L'export des fichiers générés est le moyen de récupérer le travail. Les blocs de stockage local proposés dans la bibliothèque sont des fonctionnalités destinées aux applications créées, pas une sauvegarde de l'éditeur.
