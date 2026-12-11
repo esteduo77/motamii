@@ -13,7 +13,7 @@ const quoteJs = (value) => JSON.stringify(value ?? "");
 const supportedTypes = new Set([
   "heading", "text", "button", "image", "section",
   "variable", "local-save", "local-read", "game-score", "text-input", "media-input", "list-create", "list-add", "list-remove", "api-json-to-list", "data-table", "data-cards", "form-view",
-  "condition", "repeat", "wait", "auth-sign-up", "auth-sign-in", "auth-sign-out", "auth-get-profile", "auth-require-user",
+  "condition", "repeat", "wait", "auth-sign-up", "auth-sign-in", "auth-sign-out", "auth-get-profile", "auth-require-user", "auth-update-profile", "auth-reset-password", "auth-resend-verification",
   "video-play", "video-pause", "video-resume", "video-stop", "video-volume",
   "api-request", "api-json-value", "scroll-page", "scroll-to-element", "open-url", "navigate-url", "get-current-url", "get-url-parameter", "create-link",
 ]);
@@ -262,6 +262,21 @@ function compileStatements(blocks, path = "root") {
       case "auth-get-profile":
         statements.push("{ const profile = await motamiiAuth.getProfile(); motamiiVars[" + quoteJs(String(block.userVariable || "authUser")) + "] = profile; motamiiVars[" + quoteJs(String(block.statusVariable || "authStatus")) + "] = profile ? \"signed-in\" : \"signed-out\"; }");
         break;
+      case "auth-update-profile": {
+        const name = String(block.displayName || "");
+        const avatar = String(block.avatarUrl || "");
+        const nameCode = name.startsWith("$") ? "String(motamiiVars[" + quoteJs(name.slice(1)) + "] ?? \"\")" : quoteJs(name);
+        const avatarCode = avatar.startsWith("$") ? "String(motamiiVars[" + quoteJs(avatar.slice(1)) + "] ?? \"\")" : quoteJs(avatar);
+        statements.push("{ await motamiiAuth.updateProfile(" + nameCode + ", " + avatarCode + "); motamiiVars[" + quoteJs(String(block.statusVariable || "authStatus")) + "] = \"profile-updated\"; }");
+        break;
+      }
+      case "auth-reset-password":
+      case "auth-resend-verification": {
+        const email = String(block.email || "");
+        const emailCode = email.startsWith("$") ? "String(motamiiVars[" + quoteJs(email.slice(1)) + "] ?? \"\")" : quoteJs(email);
+        statements.push("await motamiiAuth." + (block.type === "auth-reset-password" ? "requestPasswordReset" : "resendEmailVerification") + "(" + emailCode + "); motamiiVars[" + quoteJs(String(block.statusVariable || "authStatus")) + "] = " + quoteJs(block.type === "auth-reset-password" ? "reset-email-sent" : "verification-email-sent") + ";");
+        break;
+      }
       case "auth-require-user": {
         const userVariable = String(block.userVariable || "authUser");
         statements.push("{ const currentUser = await motamiiAuth.getProfile(); motamiiVars[" + quoteJs(userVariable) + "] = currentUser; if (currentUser) {");
