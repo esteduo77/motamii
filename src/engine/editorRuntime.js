@@ -175,9 +175,9 @@ export function convertEditorBlocks(blocks = []) {
         const name = String(block.name || "sprite").trim();
         const src = String(block.src || block.value || "").trim();
         const remote = src.startsWith("http://") || src.startsWith("https://");
-        const dataVideo = ["data:video/mp4;base64,", "data:video/webm;base64,", "data:video/ogg;base64,", "data:video/x-m4v;base64,"].some((prefix) => src.startsWith(prefix));
-        const videoPath = src.split("?")[0].split("#")[0].toLowerCase();
-        const relative = !src.includes("..") && !src.startsWith("/") && !src.includes(":") && [".mp4", ".webm", ".ogv", ".m4v"].some((extension) => videoPath.endsWith(extension));
+        const dataImage = ["data:image/png;base64,", "data:image/jpeg;base64,", "data:image/gif;base64,", "data:image/webp;base64,"].some((prefix) => src.startsWith(prefix));
+        const imagePath = src.split("?")[0].split("#")[0].toLowerCase();
+        const relative = !src.includes("..") && !src.startsWith("/") && !src.includes(":") && [".png", ".jpg", ".jpeg", ".gif", ".webp"].some((extension) => imagePath.endsWith(extension));
         if (!name || !src || (!remote && !dataImage && !relative)) throw new Error(where + " : image invalide. Utilise une URL HTTP(S), un fichier image importé ou un chemin PNG/JPG/GIF/WebP relatif.");
         return [{ type: "set-sprite-image", name, src }];
       }
@@ -236,10 +236,10 @@ export function convertEditorBlocks(blocks = []) {
       }
       case "video-play": {
         const src = String(block.src || block.value || "").trim();
-        const remote = /^https?:\\/\\//i.test(src);
-        const dataVideo = /^data:video\\/(?:mp4|webm|ogg);base64,[a-z0-9+/=]+$/i.test(src);
-        const relative = /^(?!.*\\.\\.)(?:\\.\\/)?[\\w.-]+(?:\\/[\\w.-]+)*\\.(?:mp4|webm|ogv|m4v)(?:[?#][^\\s]*)?$/i.test(src);
-        const volume = Number(block.volume ?? 1);
+        const remote = src.startsWith("http://") || src.startsWith("https://");
+        const dataVideo = ["data:video/mp4;base64,", "data:video/webm;base64,", "data:video/ogg;base64,", "data:video/x-m4v;base64,"].some((prefix) => src.startsWith(prefix));
+        const videoPath = src.split("?")[0].split("#")[0].toLowerCase();
+        const relative = !src.includes("..") && !src.startsWith("/") && !src.includes(":") && [".mp4", ".webm", ".ogv", ".m4v"].some((extension) => videoPath.endsWith(extension));
         const name = String(block.name || "video").trim();
         if (!src || (!remote && !dataVideo && !relative)) throw new Error(where + " : indique une URL HTTP(S) ou un chemin vidéo relatif valide (MP4, WebM, OGV ou M4V).");
         if (!name || name.length > 80) throw new Error(where + " : nom vidéo invalide.");
