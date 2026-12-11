@@ -207,3 +207,24 @@ test("exports dynamic sprite creation, deletion and cloning blocks", () => {
   assert.match(output, /JSON\.parse\(JSON\.stringify\(source\.sprite\)\)/);
   assert.match(output, /node\.addEventListener\("pointerdown"/);
 });
+
+
+test("exports sound effects and background music controls", () => {
+  const blocks = [
+    { type: "audio-play", name: "clic", src: "assets/clic.mp3", volume: 0.8 },
+    { type: "audio-stop", name: "clic" },
+    { type: "audio-volume", channel: "music", volume: 0.4 },
+    { type: "music-play", src: "assets/theme.ogg", volume: 0.5 },
+    { type: "music-stop" },
+  ];
+  const output = generateGameProject({ level, blocks }).files["main.js"];
+  assert.doesNotThrow(() => new vm.Script(output));
+  for (const type of ["audio-play", "audio-stop", "audio-volume", "music-play", "music-stop"]) {
+    assert.match(output, new RegExp('case "' + type + '"'));
+  }
+  assert.match(output, /new Audio\(action\.src\)/);
+  assert.match(output, /audioPlayers\.set\(key, player\)/);
+  assert.match(output, /player\.pause\(\)/);
+  assert.match(output, /player\.volume/);
+  assert.match(output, /loop: block\.type === "music-play"/);
+});
