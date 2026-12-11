@@ -45,7 +45,7 @@ function parseInitialValue(value) {
   return String(value);
 }
 
-const supported = new Set(["condition", "repeat", "variable", "change-variable", "list-create", "list-add", "list-remove", "text-input", "text-concat", "text-length", "text-replace", "text-split", "wait", "text", "heading", "event-key-down", "event-key-up", "event-click", "event-double-click", "event-pointer-down", "event-pointer-up", "sprite-create", "sprite-delete", "sprite-clone", "move-sprite", "set-sprite-position", "turn-sprite", "set-sprite-direction", "set-sprite-costume", "next-sprite-costume", "animate-sprite", "scene-create", "scene-switch", "scene-set-background", "if-sprite-touching", "if-sprite-grounded", "keep-sprite-in-bounds", "enable-sprite-physics", "physics-step", "jump-sprite", "platform-create", "set-sprite-horizontal-speed", "audio-play", "audio-stop", "audio-volume", "music-play", "music-stop"]);
+const supported = new Set(["condition", "repeat", "variable", "change-variable", "list-create", "list-add", "list-remove", "text-input", "text-concat", "text-length", "text-replace", "text-split", "wait", "text", "heading", "event-key-down", "event-key-up", "event-click", "event-double-click", "event-pointer-down", "event-pointer-up", "sprite-create", "sprite-delete", "sprite-clone", "set-sprite-image", "set-sprite-size", "show-sprite", "hide-sprite", "move-sprite", "set-sprite-position", "turn-sprite", "set-sprite-direction", "set-sprite-costume", "next-sprite-costume", "animate-sprite", "scene-create", "scene-switch", "scene-set-background", "if-sprite-touching", "if-sprite-grounded", "keep-sprite-in-bounds", "enable-sprite-physics", "physics-step", "jump-sprite", "platform-create", "set-sprite-horizontal-speed", "audio-play", "audio-stop", "audio-volume", "music-play", "music-stop"]);
 
 export function convertEditorBlocks(blocks = []) {
   if (!Array.isArray(blocks)) throw new Error("Les blocs du projet doivent être une liste.");
@@ -170,6 +170,27 @@ export function convertEditorBlocks(blocks = []) {
         const offsetX = Number(block.offsetX ?? 24), offsetY = Number(block.offsetY ?? 24);
         if (!name || !cloneName || cloneName.length > 80 || ![offsetX, offsetY].every(Number.isFinite)) throw new Error(where + " : paramètres de clonage invalides.");
         return [{ type: "sprite-clone", name, cloneName, offsetX, offsetY }];
+      }
+      case "set-sprite-image": {
+        const name = String(block.name || "sprite").trim();
+        const src = String(block.src || block.value || "").trim();
+        const remote = /^https?:\/\//i.test(src);
+        const dataImage = /^data:image\/(?:png|jpeg|gif|webp);base64,[a-z0-9+/=]+$/i.test(src);
+        const relative = /^(?!.*\.\.)(?:\.\/)?[\w.-]+(?:\/[\w.-]+)*\.(?:png|jpe?g|gif|webp)(?:[?#][^\s]*)?$/i.test(src);
+        if (!name || !src || (!remote && !dataImage && !relative)) throw new Error(where + " : image invalide. Utilise une URL HTTP(S), un fichier image importé ou un chemin PNG/JPG/GIF/WebP relatif.");
+        return [{ type: "set-sprite-image", name, src }];
+      }
+      case "set-sprite-size": {
+        const name = String(block.name || "sprite").trim();
+        const width = Number(block.width), height = Number(block.height);
+        if (!name || ![width, height].every(Number.isFinite) || width < 1 || height < 1 || width > 2000 || height > 2000) throw new Error(where + " : dimensions d’image invalides (1 à 2000 pixels).");
+        return [{ type: "set-sprite-size", name, width, height }];
+      }
+      case "show-sprite":
+      case "hide-sprite": {
+        const name = String(block.name || "sprite").trim();
+        if (!name) throw new Error(where + " : nom d’objet manquant.");
+        return [{ type: block.type, name }];
       }
       case "move-sprite": {
         const distance = Number(block.distance);
