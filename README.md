@@ -411,4 +411,4 @@ Après un bloc **Requête API HTTP**, utilise les blocs de la famille JSON pour 
 - **Convertir un tableau JSON** : copier les éléments d’un tableau dans une liste Motamii (10 000 éléments maximum).
 - **Formater du JSON en texte** : obtenir une représentation JSON indentée dans une variable texte.
 
-Laisse le chemin vide pour désigner la réponse entière. Les chemins dangereux (`__proto__`, `prototype`, `constructor`) sont bloqués. Pour afficher le résultat dans le journal d’exécution, utilise ensuite les blocs de sortie adaptés ou lis les variables et listes dans le runtime. Les réponses sont traitées dans le navigateur ; les règles CORS et les limites de l’API distante restent applicables.
+Laisse le chemin vide pour désigner la réponse entière. Les chemins dangereux (`__proto__`, `prototype`, `constructor`) sont bloqués. Le bloc **Afficher une donnée JSON** écrit directement la valeur choisie dans les sorties de l’exécution. Le bloc **Formater du JSON en texte** place la version indentée dans une variable texte. Les réponses sont traitées dans le navigateur ; les règles CORS et les limites de l’API distante restent applicables.
