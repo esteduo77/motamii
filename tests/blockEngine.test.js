@@ -340,7 +340,7 @@ test("exports Supabase sign-in, session refresh and authenticated branches", () 
   assert.match(result.files["main.js"], /Connexion requise/);
   assert.match(result.files["main.js"], /sb_publishable_demo_key/);
   assert.doesNotMatch(result.files["main.js"], /service_role/i);
-  assert.doesNotThrow(() => new Function(result.files["main.js"]));
+  assert.doesNotThrow(() => new vm.Script(result.files["main.js"]));
 });
 
 test("requires a public Supabase configuration before exporting authentication blocks", () => {
