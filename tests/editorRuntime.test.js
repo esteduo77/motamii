@@ -464,11 +464,13 @@ test("converts JSON value, keys, array and stringify blocks", async () => {
     { type: "api-json-keys", sourceVariable: "apiResponse", path: "meta", targetList: "metaKeys" },
     { type: "api-json-to-list", sourceVariable: "apiResponse", path: "records", targetList: "records" },
     { type: "api-json-stringify", sourceVariable: "apiResponse", path: "meta", targetVariable: "metaText" },
+    { type: "api-json-display", sourceVariable: "apiResponse", path: "meta" },
   ]);
   assert.equal(result.variables.firstTitle, null);
   assert.deepEqual(result.lists.metaKeys, []);
   assert.deepEqual(result.lists.records, []);
   assert.equal(result.variables.metaText, "");
+  assert.deepEqual(result.output, []);
 });
 
 test("rejects unsafe JSON paths in editor blocks", () => {
