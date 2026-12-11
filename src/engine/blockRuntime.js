@@ -503,6 +503,32 @@ export async function runBlocks(blocks, options = {}) {
           }
           break;
         }
+        case "video-play": {
+          const name = String(block.name || "video").trim();
+          const src = String(block.src || "").trim();
+          const volume = Number(block.volume ?? 1);
+          const remote = /^https?:\\/\\//i.test(src);
+          const dataVideo = /^data:video\\/(?:mp4|webm|ogg);base64,[a-z0-9+/=]+$/i.test(src);
+          const relative = /^(?!.*\\.\\.)(?:\\.\\/)?[\\w.-]+(?:\\/[\\w.-]+)*\\.(?:mp4|webm|ogv|m4v)(?:[?#][^\\s]*)?$/i.test(src);
+          if (!name || name.length > 80 || !src || (!remote && !dataVideo && !relative) || !Number.isFinite(volume) || volume < 0 || volume > 1) throw new Error("Paramètres vidéo invalides.");
+          options.onVideoAction?.({ type: "play", name, src, volume, loop: Boolean(block.loop), controls: block.controls !== false });
+          break;
+        }
+        case "video-pause":
+        case "video-resume":
+        case "video-stop": {
+          const name = String(block.name || "video").trim();
+          if (!name || name.length > 80) throw new Error("Nom vidéo invalide.");
+          options.onVideoAction?.({ type: block.type.slice(6), name });
+          break;
+        }
+        case "video-volume": {
+          const name = String(block.name || "video").trim();
+          const volume = Number(block.volume);
+          if (!name || !Number.isFinite(volume) || volume < 0 || volume > 1) throw new Error("Volume vidéo invalide.");
+          options.onVideoAction?.({ type: "volume", name, volume });
+          break;
+        }
         case "audio-play":
         case "music-play": {
           const channel = block.type === "music-play" ? "music" : "sound";
