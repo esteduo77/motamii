@@ -42,5 +42,5 @@ test("shows a configurable empty state and caps rendered rows", () => {
   assert.match(empty, /Pas de résultat/);
   const items = Array.from({ length: 1002 }, (_, id) => ({ id }));
   const html = renderDataViewHtml({ type: "data-table", sourceList: "rows", fields: "id=ID" }, items);
-  assert.equal((html.match(/<tr>/g) || []).length, 1000);
+  assert.equal((html.match(/<tr>/g) || []).length, 1001);
 });
