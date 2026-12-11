@@ -1,3 +1,4 @@
+import { parseJsonPath } from "./jsonData.js";
 import { runBlocks } from "./blockRuntime.js";
 
 function parseOperand(source) {
@@ -45,7 +46,7 @@ function parseInitialValue(value) {
   return String(value);
 }
 
-const supported = new Set(["condition", "repeat", "media-input", "variable", "change-variable", "list-create", "list-add", "list-remove", "text-input", "text-concat", "text-length", "text-replace", "text-split", "wait", "text", "heading", "event-key-down", "event-key-up", "event-click", "event-double-click", "event-pointer-down", "event-pointer-up", "sprite-create", "sprite-delete", "sprite-clone", "set-sprite-image", "set-sprite-size", "show-sprite", "hide-sprite", "move-sprite", "set-sprite-position", "turn-sprite", "set-sprite-direction", "set-sprite-costume", "next-sprite-costume", "animate-sprite", "scene-create", "scene-switch", "scene-set-background", "if-sprite-touching", "if-sprite-grounded", "keep-sprite-in-bounds", "enable-sprite-physics", "physics-step", "jump-sprite", "platform-create", "set-sprite-horizontal-speed", "audio-play", "audio-stop", "audio-volume", "music-play", "music-stop", "video-play", "video-pause", "video-resume", "video-stop", "video-volume", "api-request", "api-json-value", "scroll-page", "scroll-to-element", "open-url", "navigate-url", "get-current-url", "get-url-parameter"]);
+const supported = new Set(["condition", "repeat", "media-input", "variable", "change-variable", "list-create", "list-add", "list-remove", "text-input", "text-concat", "text-length", "text-replace", "text-split", "wait", "text", "heading", "event-key-down", "event-key-up", "event-click", "event-double-click", "event-pointer-down", "event-pointer-up", "sprite-create", "sprite-delete", "sprite-clone", "set-sprite-image", "set-sprite-size", "show-sprite", "hide-sprite", "move-sprite", "set-sprite-position", "turn-sprite", "set-sprite-direction", "set-sprite-costume", "next-sprite-costume", "animate-sprite", "scene-create", "scene-switch", "scene-set-background", "if-sprite-touching", "if-sprite-grounded", "keep-sprite-in-bounds", "enable-sprite-physics", "physics-step", "jump-sprite", "platform-create", "set-sprite-horizontal-speed", "audio-play", "audio-stop", "audio-volume", "music-play", "music-stop", "video-play", "video-pause", "video-resume", "video-stop", "video-volume", "api-request", "api-json-value", "api-json-keys", "api-json-to-list", "api-json-stringify", "scroll-page", "scroll-to-element", "open-url", "navigate-url", "get-current-url", "get-url-parameter"]);
 
 export function convertEditorBlocks(blocks = []) {
   if (!Array.isArray(blocks)) throw new Error("Les blocs du projet doivent être une liste.");
@@ -346,8 +347,26 @@ export function convertEditorBlocks(blocks = []) {
         const sourceVariable = String(block.sourceVariable || "").trim();
         const targetVariable = String(block.targetVariable || "").trim();
         const path = String(block.path || "").trim();
-        if (![sourceVariable, targetVariable].every((name) => name && name.length <= 80) || !path || path.split(".").some((key) => !key || ["__proto__", "prototype", "constructor"].includes(key))) throw new Error(where + " : variables ou chemin JSON invalides.");
+        if (![sourceVariable, targetVariable].every((name) => /^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(name))) throw new Error(where + " : variables JSON invalides.");
+        try { parseJsonPath(path); } catch { throw new Error(where + " : chemin JSON invalide ou interdit."); }
         return [{ type: "api-json-value", sourceVariable, targetVariable, path }];
+      }
+      case "api-json-keys":
+      case "api-json-to-list": {
+        const sourceVariable = String(block.sourceVariable || "").trim();
+        const targetList = String(block.targetList || "").trim();
+        const path = String(block.path || "").trim();
+        if (![sourceVariable, targetList].every((name) => /^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(name))) throw new Error(where + " : variables ou liste JSON invalides.");
+        try { parseJsonPath(path); } catch { throw new Error(where + " : chemin JSON invalide ou interdit."); }
+        return [{ type: block.type, sourceVariable, targetList, path }];
+      }
+      case "api-json-stringify": {
+        const sourceVariable = String(block.sourceVariable || "").trim();
+        const targetVariable = String(block.targetVariable || "").trim();
+        const path = String(block.path || "").trim();
+        if (![sourceVariable, targetVariable].every((name) => /^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(name))) throw new Error(where + " : variables JSON invalides.");
+        try { parseJsonPath(path); } catch { throw new Error(where + " : chemin JSON invalide ou interdit."); }
+        return [{ type: "api-json-stringify", sourceVariable, targetVariable, path }];
       }
       case "wait": {
         const seconds = Number(block.value);
