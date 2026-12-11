@@ -228,3 +228,23 @@ test("exports sound effects and background music controls", () => {
   assert.match(output, /player\.volume/);
   assert.match(output, /loop: block\.type === "music-play"/);
 });
+
+
+test("exports image appearance, resizing and visibility blocks", () => {
+  const blocks = [
+    { type: "set-sprite-image", name: "hero", src: "assets/hero.webp" },
+    { type: "set-sprite-size", name: "hero", width: 128, height: 96 },
+    { type: "hide-sprite", name: "hero" },
+    { type: "show-sprite", name: "hero" },
+  ];
+  const output = generateGameProject({ level, blocks }).files["main.js"];
+  assert.doesNotThrow(() => new vm.Script(output));
+  for (const type of ["set-sprite-image", "set-sprite-size", "hide-sprite", "show-sprite"]) {
+    assert.match(output, new RegExp('case "' + type + '"'));
+  }
+  assert.match(output, /entry\.sprite\.appearance = src/);
+  assert.match(output, /entry\.sprite\.width = width/);
+  assert.match(output, /entry\.sprite\.visible = block\.type === "show-sprite"/);
+  assert.match(output, /node\.hidden = sprite\.visible === false/);
+  assert.match(output, /appearance\.startsWith\("data:image\/"\)/);
+});
