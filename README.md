@@ -318,3 +318,15 @@ La catégorie **Images & apparences** ajoute quatre blocs :
 Une image peut être importée directement dans les propriétés d’un bloc **Créer un objet** ou **Définir l’image**. L’import local accepte les fichiers PNG, JPG/JPEG, GIF et WebP jusqu’à 5 Mo ; le fichier est intégré au projet sous forme de Data URL. Les blocs acceptent également les URL HTTP(S) et les chemins relatifs sûrs vers ces formats. Les SVG externes ne sont pas acceptés par l’import local de ces blocs.
 
 Les images s’affichent dans l’aperçu et dans le jeu 2D exporté. Les dimensions et l’état visible/masqué sont conservés dans le fichier de niveau JSON. Le redimensionnement visuel ne change pas automatiquement le rayon de collision du sprite. Les images distantes nécessitent une connexion réseau au moment de l’exécution.
+
+
+## Vidéo dans les applications et jeux
+
+La catégorie **Vidéo** propose cinq blocs :
+
+- **Lire une vidéo** : affiche un lecteur vidéo dans l’aperçu ou dans le jeu exporté, avec lecture immédiate, volume, boucle et commandes natives configurables.
+- **Mettre en pause** et **Reprendre la vidéo** : contrôlent la lecture d’une vidéo par son nom.
+- **Arrêter la vidéo** : met la vidéo en pause et revient au début.
+- **Volume vidéo** : règle le volume d’une vidéo nommée.
+
+Les sources acceptées sont les URL HTTP(S), les chemins relatifs MP4, WebM, OGV ou M4V, et les fichiers importés localement. L’import local accepte MP4, WebM, OGG et M4V jusqu’à 25 Mo ; le fichier est intégré au bloc sous forme de Data URL. Pour des vidéos plus volumineuses, préfère un fichier hébergé et un chemin relatif ou une URL. Les vidéos locales importées augmentent la taille du projet et du JavaScript exporté. La lecture dépend des codecs pris en charge par le navigateur et de ses règles d’autoplay ; un clic utilisateur peut être nécessaire pour démarrer la lecture.
