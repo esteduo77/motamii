@@ -223,7 +223,7 @@ function App() {
 
   const runProject = async () => {
     try {
-      const result = await runEditorProject(blocks);
+      const result = await runEditorProject(blocks, { input: async (prompt, details) => { const answer = window.prompt(prompt || (details.kind === "number" ? "Saisis un nombre :" : "Saisis un texte :")); if (answer === null) throw new Error("Saisie annulée."); return answer; } });
       const details = result.output.length ? " Sortie : " + result.output.join(" · ") : "";
       const warnings = result.warnings.length ? " Non exécutés : " + result.warnings.join(" ; ") : "";
       setRunMessage("Exécution terminée : " + result.steps + " instructions." + details + warnings);
