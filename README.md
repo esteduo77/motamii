@@ -223,3 +223,11 @@ L'aperçu des jeux 2D propose deux décors multicouches prédéfinis : **Forêt*
 ## Éditeur de niveaux 2D
 
 Dans l'aperçu d'une scène, le bouton **Éditer le niveau** active le mode de construction. L'outil **Sélectionner / déplacer** permet de sélectionner puis de déplacer les plateformes et les sprites à la souris ou au toucher. L'outil **Placer une plateforme** permet d'ajouter une plateforme en cliquant à l'endroit voulu sur la carte. Une plateforme sélectionnée peut être redimensionnée en largeur et en hauteur depuis la barre d'outils, ou supprimée. Le mode édition suspend la simulation physique afin d'éviter de déplacer accidentellement les éléments pendant le jeu. Les modifications restent dans l'état de la session de l'éditeur et sont propres à la scène de l'aperçu active. L'éditeur visuel de niveaux n'est pas encore inclus dans l'export autonome.
+
+## Import et export des niveaux 2D
+
+La barre d’outils de l’aperçu propose **Exporter niveau** et **Importer niveau**. L’export produit un fichier JSON autonome de données au format `motamii-level`, version 1. Il conserve les dimensions du monde, les scènes et leurs couleurs de fond, les sprites (position, direction, apparence, costumes et paramètres physiques), les plateformes, le personnage contrôlé et le preset de parallaxe. Le réglage de caméra mémorisé indique si le suivi est automatique ou lié au personnage sélectionné.
+
+L’import vérifie le format, la version, les dimensions, les références aux scènes et les paramètres des sprites et plateformes avant de remplacer le niveau actuellement affiché. Les fichiers de plus de 10 Mo sont refusés. Les images importées dans les costumes sont conservées lorsqu’elles sont intégrées sous forme de données dans le costume. Les données restent locales : aucun compte ni transfert cloud n’est utilisé.
+
+**Important :** ce fichier JSON transporte la configuration du niveau ; il ne contient pas encore un moteur autonome jouable. L’export HTML/CSS/JavaScript actuel ne sait pas encore reconstruire les scènes, la physique, les plateformes, les contrôles clavier, la caméra et les animations du jeu.
