@@ -280,3 +280,8 @@ Les blocs de création dynamique de sprites, saisie interactive, physique person
 Le runtime autonome reconnaît également les blocs de physique et de contact déjà présents dans l'éditeur : activer la physique d'un sprite, régler sa vitesse horizontale, déclencher un saut lorsqu'il est au sol, limiter sa position dans un rectangle, tester le contact entre deux sprites et tester l'état au sol. Le bloc de création de plateforme ajoute une plateforme dans la scène active du jeu exporté.
 
 Les tests de génération vérifient que le JavaScript produit reste syntaxiquement valide et que chacun de ces blocs dispose d'un traitement dédié. Les tests ne remplacent pas encore une simulation complète dans un navigateur réel. Les collisions restent circulaires et les plateformes sont statiques ; les masses personnalisées, les pentes et les collisions polygonales ne sont pas prises en charge.
+
+
+## Gestion des scènes par blocs dans le jeu exporté
+
+Les blocs **Créer une scène**, **Changer de scène** et **Définir l'arrière-plan de la scène** fonctionnent maintenant dans le runtime 2D autonome. Une scène créée par bloc est ajoutée à la navigation ; le changement de scène actualise l'affichage des sprites et plateformes de la scène active. Le changement d'arrière-plan s'applique immédiatement à la scène affichée. Les scènes ajoutées et leurs modifications restent en mémoire pendant la session du jeu exporté et ne sont pas sauvegardées dans un fichier de niveau.
