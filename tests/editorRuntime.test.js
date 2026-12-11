@@ -416,7 +416,7 @@ test("converts API request and JSON extraction blocks for execution", async () =
   assert.equal(result.variables.title, "Hello");
   assert.throws(() => convertEditorBlocks([{ type: "api-request", url: "javascript:alert(1)", responseVariable: "data" }]), /URL HTTP\(S\)/);
   assert.throws(() => convertEditorBlocks([{ type: "api-request", url: "https://api.example.test", headers: '{"Authorization":"Bearer secret"}', responseVariable: "data" }]), /en-têtes invalides/);
-  assert.throws(() => convertEditorBlocks([{ type: "api-json-value", sourceVariable: "data", path: "__proto__.x", targetVariable: "x" }]), /chemin JSON invalides/);
+  assert.throws(() => convertEditorBlocks([{ type: "api-json-value", sourceVariable: "data", path: "__proto__.x", targetVariable: "x" }]), /chemin JSON invalide ou interdit/);
 });
 
 
@@ -459,18 +459,17 @@ test("converts local media picker blocks and validates target variable and kind"
 
 test("converts JSON value, keys, array and stringify blocks", async () => {
   const result = await runEditorProject([
-    { type: "variable", value: "apiResponse", initial: "" },
     { type: "api-json-value", sourceVariable: "apiResponse", path: "records[0].title", targetVariable: "firstTitle" },
     { type: "api-json-keys", sourceVariable: "apiResponse", path: "meta", targetList: "metaKeys" },
     { type: "api-json-to-list", sourceVariable: "apiResponse", path: "records", targetList: "records" },
     { type: "api-json-stringify", sourceVariable: "apiResponse", path: "meta", targetVariable: "metaText" },
     { type: "api-json-display", sourceVariable: "apiResponse", path: "meta" },
-  ]);
-  assert.equal(result.variables.firstTitle, null);
-  assert.deepEqual(result.lists.metaKeys, []);
-  assert.deepEqual(result.lists.records, []);
-  assert.equal(result.variables.metaText, "");
-  assert.deepEqual(result.output, [""]);
+  ], { variables: { apiResponse: { records: [{ title: "Motamii" }], meta: { page: 1, total: 3 } } } });
+  assert.equal(result.variables.firstTitle, "Motamii");
+  assert.deepEqual(result.lists.metaKeys, ["page", "total"]);
+  assert.deepEqual(result.lists.records, [{ title: "Motamii" }]);
+  assert.equal(result.variables.metaText, '{\n  "page": 1,\n  "total": 3\n}');
+  assert.deepEqual(result.output, ['{\n  "page": 1,\n  "total": 3\n}']);
 });
 
 test("rejects unsafe JSON paths in editor blocks", () => {
