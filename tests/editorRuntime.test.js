@@ -348,3 +348,29 @@ test("rejects unsafe audio sources and out-of-range volume values", () => {
   assert.throws(() => convertEditorBlocks([{ type: "music-play", src: "../private.mp3" }]), /URL HTTP\(S\) ou un chemin audio relatif/);
   assert.throws(() => convertEditorBlocks([{ type: "audio-play", src: "sound.mp3", volume: "1.5" }]), /volume doit être compris/);
 });
+
+
+test("converts image source, image size and sprite visibility blocks", () => {
+  const converted = convertEditorBlocks([
+    { type: "set-sprite-image", name: "hero", src: "assets/hero.webp" },
+    { type: "set-sprite-size", name: "hero", width: "128", height: "96" },
+    { type: "hide-sprite", name: "hero" },
+    { type: "show-sprite", name: "hero" },
+  ]);
+  assert.deepEqual(converted.blocks, [
+    { type: "set-sprite-image", name: "hero", src: "assets/hero.webp" },
+    { type: "set-sprite-size", name: "hero", width: 128, height: 96 },
+    { type: "hide-sprite", name: "hero" },
+    { type: "show-sprite", name: "hero" },
+  ]);
+  assert.equal(converted.warnings.length, 0);
+});
+
+test("accepts imported raster data images and rejects unsafe image sources and sizes", () => {
+  const data = "data:image/png;base64,aGVsbG8=";
+  assert.equal(convertEditorBlocks([{ type: "set-sprite-image", name: "hero", src: data }]).blocks[0].src, data);
+  assert.throws(() => convertEditorBlocks([{ type: "set-sprite-image", name: "hero", src: "javascript:alert(1)" }]), /image invalide/);
+  assert.throws(() => convertEditorBlocks([{ type: "set-sprite-image", name: "hero", src: "../private.png" }]), /image invalide/);
+  assert.throws(() => convertEditorBlocks([{ type: "set-sprite-size", name: "hero", width: "0", height: "40" }]), /dimensions d’image invalides/);
+  assert.throws(() => convertEditorBlocks([{ type: "hide-sprite", name: " " }]), /nom d’objet manquant/);
+});
