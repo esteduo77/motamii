@@ -68,6 +68,7 @@ export async function runBlocks(blocks, options = {}) {
   const context = {
     variables: cloneValue(options.variables || {}),
     lists: cloneValue(options.lists || {}),
+    sprites: cloneValue(options.sprites || {}),
     events: [],
     output: [],
     steps: 0,
@@ -107,6 +108,45 @@ export async function runBlocks(blocks, options = {}) {
             if (Number.isInteger(index) && index >= 0) context.lists[block.name].splice(index, 1);
           }
           break;
+        case "sprite-create": {
+          const name = String(block.name || "sprite").trim();
+          if (!name) throw new Error("Le nom de l’objet est obligatoire.");
+          const x = Number(getValue(block.x ?? 80, context));
+          const y = Number(getValue(block.y ?? 80, context));
+          if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error("La position de l’objet doit être numérique.");
+          context.sprites[name] = { name, x: Math.max(-100000, Math.min(100000, x)), y: Math.max(-100000, Math.min(100000, y)), direction: 0, appearance: String(block.appearance || "⭐").slice(0, 12) };
+          break;
+        }
+        case "move-sprite": {
+          const sprite = context.sprites[String(block.name || "sprite")];
+          if (!sprite) throw new Error("Objet introuvable : " + String(block.name || "sprite"));
+          const distance = Number(getValue(block.distance, context));
+          if (!Number.isFinite(distance)) throw new Error("La distance doit être numérique.");
+          const radians = sprite.direction * Math.PI / 180;
+          sprite.x = Math.max(-100000, Math.min(100000, sprite.x + Math.cos(radians) * distance));
+          sprite.y = Math.max(-100000, Math.min(100000, sprite.y + Math.sin(radians) * distance));
+          break;
+        }
+        case "set-sprite-position": {
+          const sprite = context.sprites[String(block.name || "sprite")];
+          if (!sprite) throw new Error("Objet introuvable : " + String(block.name || "sprite"));
+          const x = Number(getValue(block.x, context)), y = Number(getValue(block.y, context));
+          if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error("Les coordonnées doivent être numériques.");
+          sprite.x = Math.max(-100000, Math.min(100000, x));
+          sprite.y = Math.max(-100000, Math.min(100000, y));
+          break;
+        }
+        case "turn-sprite":
+        case "set-sprite-direction": {
+          const sprite = context.sprites[String(block.name || "sprite")];
+          if (!sprite) throw new Error("Objet introuvable : " + String(block.name || "sprite"));
+          const degrees = Number(getValue(block.degrees, context));
+          if (!Number.isFinite(degrees)) throw new Error("L’angle doit être numérique.");
+          sprite.direction = block.type === "turn-sprite"
+            ? ((sprite.direction + degrees) % 360 + 360) % 360
+            : ((degrees % 360) + 360) % 360;
+          break;
+        }
         case "input": {
           if (typeof options.input !== "function") throw new Error("Ce projet demande une saisie clavier, mais aucune fonction de saisie n\u0027est configurée.");
           const answer = await options.input(String(block.prompt || ""), { kind: block.inputKind === "number" ? "number" : "text", name: block.name });
@@ -180,6 +220,7 @@ export async function runBlocks(blocks, options = {}) {
   return {
     variables: context.variables,
     lists: context.lists,
+    sprites: context.sprites,
     events: context.events,
     output: context.output,
     steps: context.steps,
