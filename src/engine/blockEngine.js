@@ -96,6 +96,9 @@ export function validateBlocks(blocks = []) {
     if (["data-table", "data-cards"].includes(block.type)) {
       try { validateDataViewBlock(block); } catch (error) { errors.push(position + " : " + error.message); }
     }
+    if (block.type === "form-view") {
+      try { validateFormBlock(block); } catch (error) { errors.push(position + " : " + error.message); }
+    }
     if (block.type === "api-json-to-list") {
       if (!/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(String(block.sourceVariable || "")) || !/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(String(block.targetList || ""))) errors.push(position + " : variables ou liste JSON invalides.");
       try { parseJsonPath(block.path || ""); } catch { errors.push(position + " : chemin JSON invalide ou interdit."); }
