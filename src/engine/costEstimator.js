@@ -47,7 +47,13 @@ const SERVICE_DEFINITIONS = {
     divisor: 1,
     note: "Dépend du fournisseur et du nombre de caractères traduits."
   },
-  "authentication": {\n    label: "Authentification et gestion des comptes",\n    unit: "utilisateurs actifs mensuels",\n    usageKey: "monthlyActiveUsers",\n    rateKey: "perThousandActiveUsers",\n    divisor: 1000,\n    note: "Les quotas gratuits, utilisateurs actifs et options de sécurité varient selon le fournisseur."\n  },\n  "text-to-speech": {
+  "authentication": {
+    label: "Authentification et gestion des comptes",
+    unit: "utilisateurs actifs mensuels",
+    usageKey: "monthlyActiveUsers",
+    rateKey: "perThousandActiveUsers",
+    divisor: 1000,
+    note: "Les quotas gratuits, utilisateurs actifs et options de sécurité varient selon le fournisseur."\n  },\n  "text-to-speech": {
     label: "Synthèse vocale",
     unit: "million de caractères",
     usageKey: "speechMillionsChars",
