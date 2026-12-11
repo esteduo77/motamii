@@ -61,6 +61,7 @@ const EVENTS = ${safeJson(eventHandlers)};
   const sprites = new Map();
   const platforms = new Map();
   const audioPlayers = new Map();
+  const videoPlayers = new Map();
   const keys = new Set();
   const variables = Object.create(null);
   const lists = Object.create(null);
@@ -104,6 +105,48 @@ const EVENTS = ${safeJson(eventHandlers)};
     }
   }
 
+  function applyVideoAction(action) {
+    const current = videoPlayers.get(action.name);
+    if (action.type === "pause") { if (current) current.pause(); return; }
+    if (action.type === "resume") {
+      if (current) {
+        const playback = current.play();
+        if (playback && typeof playback.catch === "function") playback.catch((error) => console.warn("Lecture vidéo impossible :", error));
+      }
+      return;
+    }
+    if (action.type === "stop") {
+      if (current) { current.pause(); try { current.currentTime = 0; } catch {} }
+      return;
+    }
+    if (action.type === "volume") { if (current) current.volume = Math.max(0, Math.min(1, Number(action.volume))); return; }
+    if (action.type === "play") {
+      if (current) { current.pause(); current.remove(); }
+      const player = document.createElement("video");
+      player.src = action.src;
+      player.controls = action.controls !== false;
+      player.playsInline = true;
+      player.preload = "metadata";
+      player.loop = Boolean(action.loop);
+      player.volume = Math.max(0, Math.min(1, Number(action.volume)));
+      player.className = "motamii-video-player";
+      player.dataset.videoName = action.name;
+      player.style.position = "absolute";
+      player.style.right = "12px";
+      player.style.bottom = "12px";
+      player.style.width = "min(360px, calc(100% - 24px))";
+      player.style.maxHeight = "42%";
+      player.style.zIndex = "20";
+      player.style.background = "#000";
+      player.style.borderRadius = "8px";
+      player.style.objectFit = "contain";
+      viewport.appendChild(player);
+      videoPlayers.set(action.name, player);
+      const playback = player.play();
+      if (playback && typeof playback.catch === "function") playback.catch((error) => console.warn("Lecture vidéo impossible :", error));
+    }
+  }
+
   function testCondition(condition) {
     if (!condition || typeof condition !== "object" || !condition.operator) return Boolean(valueOf(condition));
     const left = valueOf(condition.left), right = valueOf(condition.right);
@@ -134,6 +177,17 @@ const EVENTS = ${safeJson(eventHandlers)};
           case "list-create": lists[block.name] = []; break;
           case "list-add": if (!Array.isArray(lists[block.name])) lists[block.name] = []; lists[block.name].push(valueOf(block.value)); break;
           case "list-remove": if (Array.isArray(lists[block.name])) lists[block.name].splice(block.index, 1); break;
+          case "video-play":
+            applyVideoAction({ type: "play", name: block.name || "video", src: block.src, volume: block.volume, loop: block.loop, controls: block.controls });
+            break;
+          case "video-pause":
+          case "video-resume":
+          case "video-stop":
+            applyVideoAction({ type: block.type.slice(6), name: block.name || "video" });
+            break;
+          case "video-volume":
+            applyVideoAction({ type: "volume", name: block.name || "video", volume: block.volume });
+            break;
           case "audio-play":
           case "music-play":
             applyAudioAction({ type: "play", channel: block.type === "music-play" ? "music" : "sound", name: block.type === "music-play" ? "music" : block.name, src: block.src, volume: block.volume, loop: block.type === "music-play" || block.loop });
@@ -722,7 +776,7 @@ const EVENTS = ${safeJson(eventHandlers)};
     getVariables: () => ({ ...variables }),
     getLists: () => ({ ...lists }),
     run: () => runScript(PROGRAM),
-    stop: () => { if (animationFrame) window.cancelAnimationFrame(animationFrame); keys.clear(); for (const player of audioPlayers.values()) player.pause(); audioPlayers.clear(); },
+    stop: () => { if (animationFrame) window.cancelAnimationFrame(animationFrame); keys.clear(); for (const player of audioPlayers.values()) player.pause(); audioPlayers.clear(); for (const player of videoPlayers.values()) { player.pause(); player.remove(); } videoPlayers.clear(); },
   };
 })();`;
 
