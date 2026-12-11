@@ -93,3 +93,41 @@ test("rejects invalid list removal indexes", () => {
     { type: "list-remove", value: "items", index: "-1" },
   ]), /index de liste invalide/);
 });
+
+
+test("executes text concatenation, length, replacement and splitting", async () => {
+  const result = await runEditorProject([
+    { type: "variable", value: "prenom", initial: "Ada" },
+    { type: "text-concat", value: "salutation", first: "Bonjour ", second: "$prenom" },
+    { type: "text-length", value: "taille", source: "$salutation" },
+    { type: "text-replace", value: "corrige", source: "$salutation", search: "Bonjour", replacement: "Salut" },
+    { type: "text-split", value: "mots", source: "pomme,poire,kiwi", separator: "," },
+  ]);
+  assert.equal(result.variables.salutation, "Bonjour Ada");
+  assert.equal(result.variables.taille, 10);
+  assert.equal(result.variables.corrige, "Salut Ada");
+  assert.deepEqual(result.variables.mots, ["pomme", "poire", "kiwi"]);
+});
+
+test("supports text and numeric keyboard input through an injected input handler", async () => {
+  const prompts = [];
+  const result = await runEditorProject([
+    { type: "text-input", value: "pseudo", prompt: "Ton pseudo ?" },
+    { type: "text-input", value: "age", prompt: "Ton âge ?", inputKind: "number" },
+  ], {
+    input: async (prompt, details) => {
+      prompts.push({ prompt, kind: details.kind });
+      return details.kind === "number" ? "14" : "Motamii";
+    },
+  });
+  assert.equal(result.variables.pseudo, "Motamii");
+  assert.equal(result.variables.age, 14);
+  assert.deepEqual(prompts, [{ prompt: "Ton pseudo ?", kind: "text" }, { prompt: "Ton âge ?", kind: "number" }]);
+});
+
+test("requires an input handler and rejects invalid numeric keyboard input", async () => {
+  await assert.rejects(runEditorProject([{ type: "text-input", value: "answer", prompt: "Réponse ?" }]), /aucune fonction de saisie/);
+  await assert.rejects(runEditorProject([{ type: "text-input", value: "age", inputKind: "number" }], {
+    input: async () => "pas un nombre",
+  }), /nombre valide/);
+});
