@@ -142,3 +142,24 @@
   padding: 6px 7px;
   font-size: 9px;
 }
+
+
+/* Decorative parallax layers sit behind the playable world. */
+.game-camera-viewport {
+  background-color: #eaf0f8;
+}
+.game-parallax-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-repeat: repeat-x;
+  background-size: 220% 100%;
+  will-change: background-position;
+}
+.game-parallax-layer.parallax-mountains {
+  background-size: 190% 100%;
+}
+.game-world-layer {
+  z-index: 1;
+}
