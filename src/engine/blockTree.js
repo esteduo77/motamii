@@ -10,6 +10,8 @@ const CHILD_SLOTS = {
   "event-key-up": ["body"],
   "event-click": ["body"],
   "event-double-click": ["body"],
+  "event-pointer-down": ["body"],
+  "event-pointer-up": ["body"],
 };
 
 function containsId(block, id) {
