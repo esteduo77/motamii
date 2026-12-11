@@ -61,6 +61,73 @@ L'éditeur propose les blocs suivants, exécutés par `src/engine/editorRuntime.
 
 Ces blocs peuvent être placés dans les branches des conditions et dans les répétitions. Les listes et variables vivent uniquement pendant l'exécution du projet dans l'éditeur ; elles ne constituent pas une sauvegarde persistante.
 
+## Texte et clavier
+
+Les blocs de la catégorie « Texte & clavier » permettent de demander une saisie texte ou numérique à l'exécution, de concaténer deux valeurs, de compter les caractères, de remplacer une chaîne et de découper une chaîne en liste. Les opérations peuvent lire une variable en préfixant son nom par `# Motamii Studio
+
+Motamii Studio est un éditeur visuel en blocs destiné à une équipe, pour produire des fichiers de code sans devoir tout écrire à la main.
+
+## Exécution dans l'éditeur
+
+`src/engine/editorRuntime.js` convertit les blocs visuels en instructions du runtime commun. Les conditions, répétitions, variables, attentes et sorties texte sont exécutées dans l'ordre, y compris à plusieurs niveaux d'imbrication. Les blocs non pris en charge sont listés dans les avertissements d'exécution. Des tests dédiés couvrent la conversion, les conditions, les limites et les extensions indisponibles.
+
+## Formats ciblés
+
+- HTML, CSS et JavaScript
+- Applications web
+- Jeux 2D
+- Applications mobiles
+- Scripts et automatisations
+
+L'objectif est de partager une bibliothèque et un format de blocs communs, puis d'ajouter un générateur adapté à chaque cible.
+
+## Démarrer
+
+Prérequis : Node.js 20 ou plus récent.
+
+```bash
+npm install
+npm run dev
+```
+
+Pour générer la version de production et lancer les tests :
+
+```bash
+npm run build
+npm test
+npm run preview
+```
+
+## Fonctionnalités présentes
+
+- Éditeur visuel React avec bibliothèque de blocs par catégories.
+- Ajout des blocs par clic ou glisser-déposer, réorganisation et suppression.
+- Panneau de propriétés et aperçu de page.
+- Générateur web séparé de l'interface React dans `src/engine/blockEngine.js`.
+- Export web en trois fichiers : `index.html`, `styles.css` et `main.js`, avec génération JavaScript des conditions, répétitions, variables, attentes et sorties texte imbriquées.
+- Format JSON Motamii versionné avec fonctions de sérialisation et de lecture.
+- Validation de base des blocs et avertissements pour les blocs dont le moteur n'est pas encore implémenté.
+- Zones imbriquées récursives dans les blocs « Si / sinon » et « Répéter » ; les blocs peuvent être glissés entre la racine et les branches imbriquées, puis réorganisés dans une même branche.
+- Déplacement d'arbre immuable avec prévention des déplacements qui créeraient une boucle parent/enfant (`src/engine/blockTree.js`).
+- Tests unitaires dédiés aux déplacements, changements de branche, réordonnancement et prévention des cycles (`tests/blockTree.test.js`).
+- Exécution depuis le bouton « Exécuter » via l'interpréteur logique pour conditions, répétitions, variables, attentes et sortie texte.
+- Tests automatisés des générateurs, du runtime et des arbres de blocs (`npm test`).
+
+## Variables et listes
+
+L'éditeur propose les blocs suivants, exécutés par `src/engine/editorRuntime.js` :
+
+- **Créer une variable** : initialise une variable avec une valeur numérique, booléenne ou textuelle.
+- **Modifier une variable** : ajoute une quantité numérique (positive ou négative).
+- **Créer une liste** : initialise une liste vide.
+- **Ajouter à une liste** : ajoute un élément à la fin ; écrire `$nomVariable` dans le champ élément pour utiliser une variable.
+- **Retirer d'une liste** : retire l'élément à l'index indiqué, en commençant à zéro.
+- **Condition sur une liste** : la syntaxe `@nomListe contains "valeur"` teste si la liste contient une valeur.
+
+Ces blocs peuvent être placés dans les branches des conditions et dans les répétitions. Les listes et variables vivent uniquement pendant l'exécution du projet dans l'éditeur ; elles ne constituent pas une sauvegarde persistante.
+
+. La saisie dans l'éditeur utilise la boîte de dialogue du navigateur ; l'interpréteur peut aussi recevoir une fonction `input` personnalisée.
+
 ## Règles du produit
 
 Motamii est réservé à l'équipe : aucun compte utilisateur n'est prévu et l'éditeur ne sauvegarde pas les projets. L'export des fichiers générés est le moyen de récupérer le travail. Les blocs de stockage local proposés dans la bibliothèque sont des fonctionnalités destinées aux applications créées, pas une sauvegarde de l'éditeur.
