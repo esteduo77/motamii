@@ -265,3 +265,32 @@ test("rejects invalid media input variable names and media kinds", () => {
   assert.equal(validateBlocks([{ type: "media-input", value: "", mediaKind: "image" }]).valid, false);
   assert.equal(validateBlocks([{ type: "media-input", value: "asset", mediaKind: "document" }]).valid, false);
 });
+
+
+test("exports data lists into responsive tables and cards using safe DOM text", () => {
+  const result = generateWebProject({ blocks: [
+    { type: "list-create", value: "users" },
+    { type: "list-add", value: "users", item: "Ada" },
+    { type: "api-request", url: "https://api.example.test/users", method: "GET", headers: "{}", responseVariable: "payload", statusVariable: "status", errorVariable: "error" },
+    { type: "api-json-to-list", sourceVariable: "payload", path: "data.users", targetList: "users" },
+    { type: "data-table", sourceList: "users", title: "Utilisateurs", fields: "name=Nom,email=E-mail", emptyMessage: "Aucun résultat" },
+    { type: "data-cards", sourceList: "users", title: "Cartes", fields: "email=E-mail", titleField: "name", descriptionField: "email", imageField: "avatar" },
+  ] });
+  const html = result.files["index.html"], js = result.files["main.js"], css = result.files["styles.css"];
+  assert.match(html, /motamii-data-mount/);
+  assert.match(js, /const motamiiLists = Object\.create\(null\)/);
+  assert.match(js, /motamiiLists\["users"\]/);
+  assert.match(js, /motamiiRenderDataView\("motamii-block-5", "data-table"/);
+  assert.match(js, /motamiiRenderDataView\("motamii-block-6", "data-cards"/);
+  assert.match(js, /textContent/);
+  assert.match(js, /data:image/);
+  assert.match(css, /motamii-data-grid/);
+  assert.doesNotThrow(() => new vm.Script(js));
+  assert.equal(result.validation.warnings.length, 0);
+});
+
+test("rejects unsafe data view fields and invalid list sources", () => {
+  assert.equal(validateBlocks([{ type: "data-table", sourceList: "bad name", fields: "name=Nom" }]).valid, false);
+  assert.equal(validateBlocks([{ type: "data-cards", sourceList: "items", fields: "__proto__.x=Champ" }]).valid, false);
+  assert.equal(validateBlocks([{ type: "api-json-to-list", sourceVariable: "payload", targetList: "items", path: "constructor.prototype" }]).valid, false);
+});
