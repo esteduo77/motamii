@@ -374,3 +374,27 @@ test("accepts imported raster data images and rejects unsafe image sources and s
   assert.throws(() => convertEditorBlocks([{ type: "set-sprite-size", name: "hero", width: "0", height: "40" }]), /dimensions d’image invalides/);
   assert.throws(() => convertEditorBlocks([{ type: "hide-sprite", name: " " }]), /nom d’objet manquant/);
 });
+
+
+test("converts video playback controls and validates sources and volume", () => {
+  const converted = convertEditorBlocks([
+    { type: "video-play", name: "intro", src: "media/intro.mp4", volume: "0.8", loop: true, controls: false },
+    { type: "video-pause", name: "intro" },
+    { type: "video-resume", name: "intro" },
+    { type: "video-volume", name: "intro", volume: "0.4" },
+    { type: "video-stop", name: "intro" },
+  ]);
+  assert.deepEqual(converted.blocks, [
+    { type: "video-play", name: "intro", src: "media/intro.mp4", volume: 0.8, loop: true, controls: false },
+    { type: "video-pause", name: "intro" },
+    { type: "video-resume", name: "intro" },
+    { type: "video-volume", name: "intro", volume: 0.4 },
+    { type: "video-stop", name: "intro" },
+  ]);
+  assert.equal(converted.warnings.length, 0);
+  const data = "data:video/mp4;base64,AAAA";
+  assert.equal(convertEditorBlocks([{ type: "video-play", src: data }]).blocks[0].src, data);
+  assert.throws(() => convertEditorBlocks([{ type: "video-play", src: "javascript:alert(1)" }]), /URL HTTP\(S\) ou un chemin vidéo relatif/);
+  assert.throws(() => convertEditorBlocks([{ type: "video-play", src: "../private.mp4" }]), /URL HTTP\(S\) ou un chemin vidéo relatif/);
+  assert.throws(() => convertEditorBlocks([{ type: "video-play", src: "clip.mp4", volume: "2" }]), /volume vidéo doit être compris/);
+});
