@@ -511,3 +511,23 @@ test("rejects unsafe navigation URLs and invalid variable names", async () => {
   await assert.rejects(runBlocks([{ type: "open-url", url: "javascript:alert(1)" }]), /HTTP\(S\)/);
   await assert.rejects(runBlocks([{ type: "get-current-url", targetVariable: "bad name" }]), /variable invalide/);
 });
+
+test("reads a selected local media file into variables and notifies the preview", async () => {
+  const selected = { dataUrl: "data:image/png;base64,AAAA", name: "photo.png", type: "image/png", size: 4 };
+  const previews = [];
+  const result = await runBlocks([{ type: "media-input", name: "photo", mediaKind: "image" }], {
+    mediaInput: async (details) => { assert.deepEqual(details, { kind: "image", name: "photo" }); return selected; },
+    onMediaSelected: (media) => previews.push(media),
+  });
+  assert.equal(result.variables.photo, selected.dataUrl);
+  assert.equal(result.variables.photoName, "photo.png");
+  assert.equal(result.variables.photoType, "image/png");
+  assert.deepEqual(previews, [selected]);
+});
+
+test("rejects invalid media returned by the file picker", async () => {
+  await assert.rejects(runBlocks([{ type: "media-input", name: "file" }], {
+    mediaInput: async () => ({ dataUrl: "data:text/html;base64,AAAA", name: "bad.html", type: "text/html" }),
+  }), /Fichier média invalide/);
+  await assert.rejects(runBlocks([{ type: "media-input", name: "file" }]), /sélecteur de média/);
+});
