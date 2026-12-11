@@ -231,3 +231,11 @@ La barre d’outils de l’aperçu propose **Exporter niveau** et **Importer niv
 L’import vérifie le format, la version, les dimensions, les références aux scènes et les paramètres des sprites et plateformes avant de remplacer le niveau actuellement affiché. Les fichiers de plus de 10 Mo sont refusés. Les images importées dans les costumes sont conservées lorsqu’elles sont intégrées sous forme de données dans le costume. Les données restent locales : aucun compte ni transfert cloud n’est utilisé.
 
 **Important :** ce fichier JSON transporte la configuration du niveau ; il ne contient pas encore un moteur autonome jouable. L’export HTML/CSS/JavaScript actuel ne sait pas encore reconstruire les scènes, la physique, les plateformes, les contrôles clavier, la caméra et les animations du jeu.
+
+## Première version du moteur de jeu autonome
+
+Le bouton **Exporter jeu 2D** génère trois fichiers indépendants : `index.html`, `styles.css` et `main.js`. Cette première version du runtime reconstruit les dimensions du monde, les scènes et leurs couleurs de fond, les sprites et leur apparence, ainsi que les plateformes. Une barre de navigation permet de changer de scène. La caméra suit le personnage choisi (ou automatiquement un sprite ayant la physique activée) et reste limitée aux dimensions du monde.
+
+Le runtime est embarqué dans les fichiers générés : il ne nécessite ni serveur Motamii, ni compte, ni connexion cloud. Les costumes qui sont des images intégrées en data URI sont conservés.
+
+**Limites de cette première version :** les scènes, sprites et plateformes sont affichés, mais la simulation physique continue, les collisions, les contrôles clavier, les animations de costumes, les blocs logiques et les effets de parallaxe ne sont pas encore reproduits dans le jeu autonome. L’export classique du site web reste distinct de **Exporter jeu 2D**.
