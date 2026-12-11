@@ -271,3 +271,34 @@ test("rejects invalid editor physics settings", () => {
   assert.throws(() => convertEditorBlocks([{ type: "physics-step", name: "hero", deltaMs: "0" }]), /pas de temps ou limites physiques invalides/);
   assert.throws(() => convertEditorBlocks([{ type: "jump-sprite", name: "hero", force: "0" }]), /force de saut invalide/);
 });
+
+
+test("converts platform, grounded condition and horizontal speed blocks", async () => {
+  const converted = convertEditorBlocks([
+    { type: "platform-create", name: "sol", x: "20", y: "300", width: "240", height: "16" },
+    { type: "if-sprite-grounded", name: "hero", then: [{ type: "text", value: "au sol" }], else: [{ type: "text", value: "en l'air" }] },
+    { type: "set-sprite-horizontal-speed", name: "hero", speed: "-180" },
+  ]);
+  assert.deepEqual(converted.blocks, [
+    { type: "platform-create", name: "sol", x: 20, y: 300, width: 240, height: 16 },
+    { type: "if-sprite-grounded", name: "hero", then: [{ type: "log", value: "au sol" }], else: [{ type: "log", value: "en l'air" }] },
+    { type: "set-sprite-horizontal-speed", name: "hero", speed: -180 },
+  ]);
+  const result = await runEditorProject([
+    { type: "platform-create", name: "sol", x: "20", y: "300", width: "240", height: "16" },
+    { type: "if-sprite-grounded", name: "hero", then: [{ type: "text", value: "au sol" }] },
+    { type: "set-sprite-horizontal-speed", name: "hero", speed: "-180" },
+  ], {
+    sprites: { hero: { name: "hero", x: 80, y: 280, radius: 10, sceneId: "scene-1", physics: { vx: 0, vy: 0, gravity: 900, bounce: 0, grounded: true } } },
+  });
+  assert.equal(result.platforms.sol.width, 240);
+  assert.equal(result.sprites.hero.physics.vx, -180);
+  assert.deepEqual(result.output, ["au sol"]);
+  assert.equal(result.warnings.length, 0);
+});
+
+test("rejects invalid platform geometry and grounded block names", () => {
+  assert.throws(() => convertEditorBlocks([{ type: "platform-create", name: "sol", width: "0" }]), /paramètres de plateforme invalides/);
+  assert.throws(() => convertEditorBlocks([{ type: "if-sprite-grounded", name: "" }]), /nom d’objet manquant/);
+  assert.throws(() => convertEditorBlocks([{ type: "set-sprite-horizontal-speed", name: "hero", speed: "12000" }]), /vitesse horizontale invalide/);
+});
