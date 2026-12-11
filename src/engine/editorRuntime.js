@@ -45,7 +45,7 @@ function parseInitialValue(value) {
   return String(value);
 }
 
-const supported = new Set(["condition", "repeat", "variable", "change-variable", "list-create", "list-add", "list-remove", "text-input", "text-concat", "text-length", "text-replace", "text-split", "wait", "text", "heading", "event-key-down", "event-key-up", "event-click", "event-double-click", "event-pointer-down", "event-pointer-up", "sprite-create", "move-sprite", "set-sprite-position", "turn-sprite", "set-sprite-direction"]);
+const supported = new Set(["condition", "repeat", "variable", "change-variable", "list-create", "list-add", "list-remove", "text-input", "text-concat", "text-length", "text-replace", "text-split", "wait", "text", "heading", "event-key-down", "event-key-up", "event-click", "event-double-click", "event-pointer-down", "event-pointer-up", "sprite-create", "move-sprite", "set-sprite-position", "turn-sprite", "set-sprite-direction", "set-sprite-costume", "next-sprite-costume", "animate-sprite"]);
 
 export function convertEditorBlocks(blocks = []) {
   if (!Array.isArray(blocks)) throw new Error("Les blocs du projet doivent être une liste.");
@@ -90,7 +90,7 @@ export function convertEditorBlocks(blocks = []) {
       case "sprite-create": {
         const name = String(block.name || block.value || "sprite").trim();
         if (!name) throw new Error(where + " : nom d’objet manquant.");
-        return [{ type: "sprite-create", name, x: parseInitialValue(block.x ?? "80"), y: parseInitialValue(block.y ?? "80"), appearance: String(block.appearance || "⭐") }];
+        return [{ type: "sprite-create", name, x: parseInitialValue(block.x ?? "80"), y: parseInitialValue(block.y ?? "80"), appearance: String(block.appearance || "⭐"), costumes: Array.isArray(block.costumes) ? block.costumes.map(String) : [] }];
       }
       case "move-sprite": {
         const distance = Number(block.distance);
@@ -107,6 +107,19 @@ export function convertEditorBlocks(blocks = []) {
         const degrees = Number(block.degrees);
         if (!Number.isFinite(degrees)) throw new Error(where + " : angle invalide.");
         return [{ type: block.type, name: String(block.name || "sprite").trim(), degrees }];
+      }
+      case "set-sprite-costume": {
+        const index = Number(block.index);
+        if (!Number.isInteger(index) || index < 0) throw new Error(where + " : index de costume invalide.");
+        return [{ type: "set-sprite-costume", name: String(block.name || "sprite").trim(), index }];
+      }
+      case "next-sprite-costume":
+        return [{ type: "next-sprite-costume", name: String(block.name || "sprite").trim() }];
+      case "animate-sprite": {
+        const duration = Number(block.duration), loops = Number(block.loops);
+        if (!Number.isFinite(duration) || duration < 40 || duration > 5000) throw new Error(where + " : durée d’image invalide (40 à 5000 ms).");
+        if (!Number.isInteger(loops) || loops < 1 || loops > 100) throw new Error(where + " : nombre de cycles invalide (1 à 100).");
+        return [{ type: "animate-sprite", name: String(block.name || "sprite").trim(), duration, loops }];
       }
       case "text-input":
         return [{ type: "input", name: String(block.value || "").trim(), prompt: String(block.prompt || ""), inputKind: block.inputKind === "number" ? "number" : "text" }];
