@@ -450,7 +450,9 @@ test("converts local media picker blocks and validates target variable and kind"
   const converted = convertEditorBlocks([{ type: "media-input", value: "photo", mediaKind: "image" }]);
   assert.deepEqual(converted.blocks, [{ type: "media-input", name: "photo", mediaKind: "image" }]);
   assert.equal(converted.warnings.length, 0);
-  await assert.rejects(runEditorProject([{ type: "media-input", value: "videoData", mediaKind: "video" }], {
+  const result = await runEditorProject([{ type: "media-input", value: "videoData", mediaKind: "video" }], {
     mediaInput: async () => ({ dataUrl: "data:video/mp4;base64,AAAA", name: "clip.mp4", type: "video/mp4", size: 4 }),
-  }).then((result) => assert.equal(result.variables.videoDataType, "video/mp4")), /./);
+  });
+  assert.equal(result.variables.videoDataType, "video/mp4");
+  assert.equal(result.variables.videoDataName, "clip.mp4");
 });
