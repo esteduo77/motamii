@@ -21,7 +21,7 @@
 .workspace-block[draggable="true"]{cursor:grab}
 .workspace-block[draggable="true"]:active{cursor:grabbing}
 
-.site-preview{position:relative;min-height:180px;overflow:hidden}.motamii-preview-sprite{position:absolute;z-index:4;display:grid;place-items:center;min-width:34px;min-height:34px;padding:3px;border-radius:10px;background:#fff;border:1px solid #d9d3ff;box-shadow:0 3px 12px #29204422;font-size:25px;line-height:1;pointer-events:none;user-select:none;transform-origin:center center}
+.site-preview{position:relative;min-height:180px;overflow:hidden} .motamii-preview-sprite{position:absolute;z-index:4;display:grid;place-items:center;min-width:1px;min-height:1px;padding:0;border-radius:10px;background:#fff;border:1px solid #d9d3ff;box-shadow:0 3px 12px #29204422;font-size:25px;line-height:1;pointer-events:none;user-select:none;transform-origin:center center}
 
 /* Pre-publication service cost estimator */
 .right-tabs button{display:flex;align-items:center;gap:6px;border:0;background:transparent;color:#85899d;font-size:10px;padding:0;cursor:pointer;border-bottom:2px solid transparent}
@@ -72,7 +72,7 @@
 .sprite-size-control input{width:100%;accent-color:#9c85ff}
 .sprite-size-control button,.sprite-apply-button{border:1px solid #594d82;background:#302a49;color:#d9ceff;border-radius:6px;padding:7px 9px;font-size:8px;cursor:pointer}
 .sprite-apply-button{width:100%;margin-top:8px;padding:10px}
-.preview-costume-image{width:42px;height:42px;object-fit:contain}
+.preview-costume-image{width:100%;height:100%;object-fit:contain}
 .sprite-drawing-board svg{touch-action:none}
 
 
