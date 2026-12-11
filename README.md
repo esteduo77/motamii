@@ -12,7 +12,7 @@ Le moteur `src/engine/costEstimator.js` repère récursivement les blocs qui né
 
 L'estimation est mensuelle et repose sur deux éléments à renseigner : une hypothèse de consommation du projet et le tarif du fournisseur réellement choisi. Aucun prix fournisseur n'est inventé. Lorsqu'un tarif manque, le service est signalé comme « tarif à configurer » et n'est jamais présenté comme gratuit. Les blocs de stockage local ne génèrent pas de coût cloud.
 
-Cette première étape fournit le moteur de calcul et ses tests. Le panneau visuel de configuration et le récapitulatif dans l'écran de publication restent à intégrer.
+Le panneau « Coûts » du volet droit détecte automatiquement les services présents dans les blocs, permet de renseigner la consommation mensuelle et le tarif du fournisseur, puis calcule le total estimé. Le bouton « Publier » ouvre ce panneau pour effectuer la vérification préalable. Les paramètres restent dans la session de l'éditeur et ne sont pas envoyés dans le cloud.
 
 ## Formats ciblés
 
