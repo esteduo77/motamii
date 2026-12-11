@@ -264,3 +264,12 @@ L'export **Exporter jeu 2D** inclut maintenant les blocs logiques compatibles ai
 Blocs actuellement pris en charge dans ce runtime autonome : variables, modification de variables, listes (création, ajout, retrait), conditions « Si / sinon », répétitions, attente, concaténation, longueur, remplacement et découpage de texte, ainsi que sortie console. Les événements pris en charge sont event-key-down, event-key-up, event-click, event-double-click, event-pointer-down et event-pointer-up.
 
 Le runtime embarqué n'utilise ni eval() ni Function(). Il limite une exécution à 10 000 instructions, une répétition à 1 000 tours et une attente à 30 secondes. Les blocs de saisie interactive, mouvement piloté par scripts, scènes dynamiques, physique pilotée par blocs, appels cloud et multijoueur ne sont pas encore reproduits par cet export. Les avertissements de conversion sont disponibles dans l'éditeur ; l'export ne transforme pas les blocs non compatibles en fonctionnalités.
+
+
+## Mouvement et animations pilotés par blocs dans le jeu exporté
+
+Le moteur autonome exécute désormais les blocs de déplacement et d'apparence convertis depuis l'éditeur : avancer selon la direction, définir la position, tourner, définir la direction, choisir le costume suivant ou un costume précis, et animer un sprite sur plusieurs cycles avec une durée par image réglable. Ces blocs peuvent être placés dans le programme de démarrage ou dans les scripts d'événements clavier, clic et pointeur.
+
+Les animations pilotées par blocs prennent le contrôle des costumes du sprite ciblé : le défilement automatique de 180 ms est alors désactivé pour ce sprite afin d'éviter que deux animations se disputent son apparence. Les animations utilisent les costumes déjà enregistrés dans le niveau. Les mouvements modifient la position dans le monde et la caméra continue de suivre le personnage contrôlé.
+
+Les blocs de création dynamique de sprites, saisie interactive, physique personnalisée pilotée par blocs, scènes dynamiques, appels cloud et multijoueur ne sont toujours pas pris en charge dans l'export autonome.
