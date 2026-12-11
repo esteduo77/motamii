@@ -465,3 +465,10 @@ Les applications web exportées qui utilisent Supabase Auth traitent maintenant 
 Le bloc **Changer l’adresse e-mail** est disponible dans l’aperçu et dans les applications web exportées avec Supabase Auth. Il nécessite une session utilisateur active et envoie la nouvelle adresse à l’endpoint utilisateur authentifié de Supabase. Le statut devient `email-change-pending` : cela signifie que la demande a été envoyée, pas que l’adresse a déjà changé.
 
 Supabase envoie les e-mails de confirmation selon la configuration du projet. Selon les réglages de sécurité, l’adresse actuelle et la nouvelle adresse peuvent toutes deux devoir être confirmées. Le callback de l’application exportée accepte maintenant les liens `token_hash` de type `email_change` et affiche une confirmation distincte. Configure les URL de redirection et le modèle d’e-mail dans Supabase. Les liens PKCE utilisant uniquement `?code=` ne sont toujours pas pris en charge. Le changement d’adresse ne crée pas une nouvelle boîte mail : il modifie l’adresse associée au compte Supabase.
+
+
+### Changer l’adresse e-mail du compte
+
+Le bloc **Changer l’adresse e-mail** est disponible dans l’aperçu et dans les applications web exportées avec Supabase Auth. Il nécessite une session utilisateur active et envoie la nouvelle adresse à l’endpoint utilisateur authentifié de Supabase. Le statut devient `email-change-pending` : cela signifie que la demande a été envoyée, pas que l’adresse a déjà changé.
+
+Supabase envoie les e-mails de confirmation selon la configuration du projet. Selon les réglages de sécurité, l’adresse actuelle et la nouvelle adresse peuvent toutes deux devoir être confirmées. Le callback de l’application exportée accepte maintenant les liens `token_hash` de type `email_change` et affiche une confirmation distincte. Configure les URL de redirection et le modèle d’e-mail dans Supabase. Les liens PKCE utilisant uniquement `?code=` ne sont toujours pas pris en charge. Le changement d’adresse ne crée pas une nouvelle boîte mail : il modifie l’adresse associée au compte Supabase.
