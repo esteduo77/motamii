@@ -97,3 +97,20 @@
 /* One-way platforms in the 2D game preview */
 .motamii-preview-platform{position:absolute;z-index:2;border:1px solid #6c5735;border-radius:5px;background:linear-gradient(180deg,#d9b477,#9a7040);box-shadow:0 3px 8px #33200b33;pointer-events:none}
 .motamii-preview-sprite{z-index:4}
+
+
+/* Keyboard controls for the platform-game preview */
+.scene-toolbar .game-key-hint {
+  color: #64748b;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.scene-toolbar label select {
+  max-width: 150px;
+}
+@media (max-width: 900px) {
+  .scene-toolbar .game-key-hint {
+    white-space: normal;
+    flex-basis: 100%;
+  }
+}
