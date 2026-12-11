@@ -385,3 +385,7 @@ En mode **Éditer le niveau**, sélectionne un sprite dans l’aperçu : le bout
 ### Champs de saisie intégrés
 
 Le bloc Saisir du texte ouvre désormais un panneau de saisie intégré à l’aperçu au lieu d’une fenêtre système. Le mode Texte affiche un champ texte et le mode Nombre un champ numérique avec inputmode decimal et validation avant enregistrement dans la variable choisie. Sur téléphone, le navigateur peut ainsi proposer un clavier numérique adapté ; le clavier exact dépend toujours de l’appareil et du navigateur. La saisie peut être validée ou annulée.
+
+### Saisie dans les applications web exportées
+
+Le bloc **Saisir du texte** est aussi pris en charge par le générateur web. L’application exportée crée un formulaire accessible au moment de l’exécution, affiche la question configurée, puis affecte la réponse à la variable choisie. Le mode Nombre utilise un champ numérique, `inputmode="decimal"` et une conversion en nombre ; le mode Texte conserve la chaîne saisie. Le formulaire peut être annulé, auquel cas la variable n’est pas modifiée. Les styles et le comportement sont inclus dans les fichiers exportés, sans bibliothèque externe.
