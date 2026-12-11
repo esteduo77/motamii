@@ -45,7 +45,7 @@ function parseInitialValue(value) {
   return String(value);
 }
 
-const supported = new Set(["condition", "repeat", "variable", "change-variable", "list-create", "list-add", "list-remove", "text-input", "text-concat", "text-length", "text-replace", "text-split", "wait", "text", "heading"]);
+const supported = new Set(["condition", "repeat", "variable", "change-variable", "list-create", "list-add", "list-remove", "text-input", "text-concat", "text-length", "text-replace", "text-split", "wait", "text", "heading", "event-key-down", "event-key-up", "event-click", "event-double-click"]);
 
 export function convertEditorBlocks(blocks = []) {
   if (!Array.isArray(blocks)) throw new Error("Les blocs du projet doivent être une liste.");
@@ -53,6 +53,7 @@ export function convertEditorBlocks(blocks = []) {
   const convert = (items, location = "racine") => items.flatMap((block, index) => {
     const where = location + " / bloc " + (index + 1);
     if (!block || typeof block !== "object") throw new Error(where + " est invalide.");
+    if (block.type.startsWith("event-")) return [];
     if (!supported.has(block.type)) {
       warnings.push(where + " (" + (block.label || block.type || "inconnu") + ") n'est pas encore exécutable.");
       return [];
@@ -115,4 +116,17 @@ export async function runEditorProject(blocks, options = {}) {
   const converted = convertEditorBlocks(blocks);
   const result = await runBlocks(converted.blocks, options);
   return { ...result, warnings: converted.warnings };
+}
+
+
+/** Return validated event scripts declared at the project root. */
+export function getEditorEventHandlers(blocks = []) {
+  if (!Array.isArray(blocks)) throw new Error("Les blocs du projet doivent être une liste.");
+  return blocks.filter((block) => block && ["event-key-down", "event-key-up", "event-click", "event-double-click"].includes(block.type))
+    .map((block) => ({
+      type: block.type,
+      key: String(block.key || "").trim(),
+      blocks: convertEditorBlocks(block.body || []).blocks,
+      warnings: convertEditorBlocks(block.body || []).warnings,
+    }));
 }
