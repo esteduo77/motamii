@@ -477,3 +477,15 @@ test("rejects unsafe JSON paths in editor blocks", () => {
     { type: "api-json-value", sourceVariable: "apiResponse", path: "constructor.prototype", targetVariable: "out" },
   ]), /chemin JSON invalide ou interdit/);
 });
+
+
+test("validates data table and card blocks without treating them as sequential logic", () => {
+  const result = convertEditorBlocks([
+    { type: "list-create", value: "users" },
+    { type: "data-table", sourceList: "users", fields: "name=Nom,email=E-mail" },
+    { type: "data-cards", sourceList: "users", fields: "name=Nom", titleField: "name" },
+  ]);
+  assert.deepEqual(result.blocks, [{ type: "list-create", name: "users" }]);
+  assert.equal(result.warnings.length, 0);
+  assert.throws(() => convertEditorBlocks([{ type: "data-table", sourceList: "invalid list", fields: "name=Nom" }]), /Nom de liste invalide/);
+});
