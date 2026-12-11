@@ -484,3 +484,30 @@ test("stores API HTTP and network errors without exposing credentials", async ()
   assert.equal(networkResult.variables.error, "offline");
   await assert.rejects(runBlocks([{ type: "api-request", url: "https://api.example.test", headers: { Authorization: "Bearer secret" }, responseVariable: "data" }]), /Configuration de requête API invalide/);
 });
+
+
+test("runs navigation blocks through safe injected browser callbacks", async () => {
+  const calls = [];
+  const result = await runBlocks([
+    { type: "scroll-page", destination: "bottom", behavior: "smooth" },
+    { type: "scroll-to-element", elementId: "contact", align: "center" },
+    { type: "open-url", url: "https://example.com", target: "blank" },
+    { type: "navigate-url", url: "https://example.org" },
+    { type: "get-current-url", targetVariable: "currentUrl" },
+    { type: "get-url-parameter", parameter: "id", targetVariable: "pageId" },
+  ], {
+    currentUrl: "https://motamii.test/page?id=42",
+    onScroll: (value) => calls.push(["scroll", value]),
+    onOpenUrl: (url, target) => calls.push(["open", url, target]),
+    onNavigate: (url) => calls.push(["navigate", url]),
+  });
+  assert.equal(result.variables.currentUrl, "https://motamii.test/page?id=42");
+  assert.equal(result.variables.pageId, "42");
+  assert.deepEqual(calls.map((call) => call[0]), ["scroll", "scroll", "open", "navigate"]);
+  assert.equal(calls[2][2], "blank");
+});
+
+test("rejects unsafe navigation URLs and invalid variable names", async () => {
+  await assert.rejects(runBlocks([{ type: "open-url", url: "javascript:alert(1)" }]), /HTTP\(S\)/);
+  await assert.rejects(runBlocks([{ type: "get-current-url", targetVariable: "bad name" }]), /variable invalide/);
+});
