@@ -398,3 +398,23 @@ test("converts video playback controls and validates sources and volume", () => 
   assert.throws(() => convertEditorBlocks([{ type: "video-play", src: "../private.mp4" }]), /URL HTTP\(S\) ou un chemin vidéo relatif/);
   assert.throws(() => convertEditorBlocks([{ type: "video-play", src: "clip.mp4", volume: "2" }]), /volume vidéo doit être compris/);
 });
+
+
+test("converts API request and JSON extraction blocks for execution", async () => {
+  const converted = convertEditorBlocks([
+    { type: "api-request", url: "https://api.example.test/items", method: "GET", headers: '{"Accept":"application/json"}', responseVariable: "response", statusVariable: "status", errorVariable: "error" },
+    { type: "api-json-value", sourceVariable: "response", path: "data.name", targetVariable: "name" },
+  ]);
+  assert.deepEqual(converted.blocks, [
+    { type: "api-request", url: "https://api.example.test/items", method: "GET", headers: { Accept: "application/json" }, body: "", responseVariable: "response", statusVariable: "status", errorVariable: "error" },
+    { type: "api-json-value", sourceVariable: "response", targetVariable: "name", path: "data.name" },
+  ]);
+  const result = await runEditorProject([
+    { type: "api-request", url: "https://api.example.test", method: "GET", headers: "{}", responseVariable: "response" },
+    { type: "api-json-value", sourceVariable: "response", path: "title", targetVariable: "title" },
+  ], { fetch: async () => ({ ok: true, status: 200, text: async () => '{"title":"Hello"}' }) });
+  assert.equal(result.variables.title, "Hello");
+  assert.throws(() => convertEditorBlocks([{ type: "api-request", url: "javascript:alert(1)", responseVariable: "data" }]), /URL HTTP\(S\)/);
+  assert.throws(() => convertEditorBlocks([{ type: "api-request", url: "https://api.example.test", headers: '{"Authorization":"Bearer secret"}', responseVariable: "data" }]), /en-têtes invalides/);
+  assert.throws(() => convertEditorBlocks([{ type: "api-json-value", sourceVariable: "data", path: "__proto__.x", targetVariable: "x" }]), /chemin JSON invalides/);
+});
