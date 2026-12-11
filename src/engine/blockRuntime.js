@@ -222,7 +222,7 @@ export async function runBlocks(blocks, options = {}) {
           const x = Number(getValue(block.x ?? 80, context));
           const y = Number(getValue(block.y ?? 80, context));
           const radius = Number(block.radius ?? 20);
-          if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(radius) || radius < 1 || radius > 500) throw new Error("La position ou le rayon de l’objet est invalide.");
+          if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(radius) || radius < 1 || radius > 500) throw new Error("La position de l’objet doit être numérique et son rayon valide.");
           context.sprites[name] = { name, sceneId: context.activeSceneId, x: Math.max(-100000, Math.min(100000, x)), y: Math.max(-100000, Math.min(100000, y)), direction: 0, appearance: String(block.appearance || "⭐"), radius, costumes: Array.isArray(block.costumes) ? block.costumes.map((item) => String(item)) : [], costumeIndex: 0 };
           notifySpritesChange();
           break;
