@@ -471,8 +471,7 @@ function App() {
       if (b.type === "image") return `<img src="${esc(b.value)}" alt="${esc(b.alt)}" />`;
       if (b.type === "section") return `<section><h2>${esc(b.value)}</h2></section>`;
       return "";
-    }).join("
-");
+    }).join("\n");
   }, [blocks]);
 
   const exportLevel = () => {
@@ -561,12 +560,10 @@ function App() {
       });
       notify("Les 3 fichiers du site ont été générés.");
       if (result.validation.warnings.length) {
-        setRunMessage(result.validation.warnings.join("
-"));
+        setRunMessage(result.validation.warnings.join("\n"));
       }
     } catch (error) {
-      notify(error.validation?.errors?.join("
-") || "Impossible de générer le projet.");
+      notify(error.validation?.errors?.join("\n") || "Impossible de générer le projet.");
     }
   };
 
