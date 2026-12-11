@@ -45,7 +45,7 @@ function parseInitialValue(value) {
   return String(value);
 }
 
-const supported = new Set(["condition", "repeat", "variable", "change-variable", "list-create", "list-add", "list-remove", "text-input", "text-concat", "text-length", "text-replace", "text-split", "wait", "text", "heading", "event-key-down", "event-key-up", "event-click", "event-double-click", "event-pointer-down", "event-pointer-up", "sprite-create", "move-sprite", "set-sprite-position", "turn-sprite", "set-sprite-direction", "set-sprite-costume", "next-sprite-costume", "animate-sprite"]);
+const supported = new Set(["condition", "repeat", "variable", "change-variable", "list-create", "list-add", "list-remove", "text-input", "text-concat", "text-length", "text-replace", "text-split", "wait", "text", "heading", "event-key-down", "event-key-up", "event-click", "event-double-click", "event-pointer-down", "event-pointer-up", "sprite-create", "move-sprite", "set-sprite-position", "turn-sprite", "set-sprite-direction", "set-sprite-costume", "next-sprite-costume", "animate-sprite", "scene-create", "scene-switch", "scene-set-background"]);
 
 export function convertEditorBlocks(blocks = []) {
   if (!Array.isArray(blocks)) throw new Error("Les blocs du projet doivent être une liste.");
@@ -86,6 +86,21 @@ export function convertEditorBlocks(blocks = []) {
         const index = Number(block.index);
         if (!Number.isInteger(index) || index < 0) throw new Error(where + " : index de liste invalide.");
         return [{ type: "list-remove", name: String(block.value || "").trim(), index }];
+      }
+      case "scene-create": {
+        const name = String(block.name || "").trim();
+        if (!name) throw new Error(where + " : nom de scène manquant.");
+        return [{ type: "scene-create", name, background: String(block.background || "#ffffff") }];
+      }
+      case "scene-switch": {
+        const name = String(block.name || block.value || "").trim();
+        if (!name) throw new Error(where + " : nom de scène manquant.");
+        return [{ type: "scene-switch", name }];
+      }
+      case "scene-set-background": {
+        const background = String(block.background || block.value || "").trim();
+        if (!background) throw new Error(where + " : arrière-plan manquant.");
+        return [{ type: "scene-set-background", background }];
       }
       case "sprite-create": {
         const name = String(block.name || block.value || "sprite").trim();
