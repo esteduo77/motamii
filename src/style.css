@@ -83,3 +83,7 @@
 .scene-toolbar input[type="color"]{width:28px;height:26px;padding:2px;border:1px solid #393d50;border-radius:5px;background:#222634}
 .scene-toolbar button{border:1px solid #594d82;border-radius:6px;background:#302a49;color:#d9ceff;padding:7px 9px;font-size:9px;cursor:pointer}
 .preview-stage{flex-direction:column;align-items:center}
+
+
+.bounds-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bounds-fields .field-label{min-width:0}
