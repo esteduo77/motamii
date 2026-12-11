@@ -86,3 +86,31 @@ test("rejects a wait longer than the configured maximum", async () => {
     /Durée d'attente trop longue/,
   );
 });
+
+
+test("creates, moves, positions and rotates named sprites", async () => {
+  const result = await runBlocks([
+    { type: "sprite-create", name: "joueur", x: 10, y: 20, appearance: "🚀" },
+    { type: "move-sprite", name: "joueur", distance: 30 },
+    { type: "turn-sprite", name: "joueur", degrees: 90 },
+    { type: "move-sprite", name: "joueur", distance: 10 },
+    { type: "set-sprite-position", name: "joueur", x: 120, y: 75 },
+    { type: "set-sprite-direction", name: "joueur", degrees: 450 },
+  ]);
+  assert.equal(result.sprites.joueur.x, 120);
+  assert.equal(result.sprites.joueur.y, 75);
+  assert.equal(result.sprites.joueur.direction, 90);
+  assert.equal(result.sprites.joueur.appearance, "🚀");
+});
+
+test("rejects movement of an unknown sprite and invalid coordinates", async () => {
+  await assert.rejects(runBlocks([{ type: "move-sprite", name: "missing", distance: 5 }]), /Objet introuvable/);
+  await assert.rejects(runBlocks([{ type: "sprite-create", name: "bad", x: "not-a-number", y: 0 }]), /position.*numérique/);
+});
+
+test("clones sprite state between executions", async () => {
+  const first = await runBlocks([{ type: "sprite-create", name: "hero", x: 1, y: 2 }]);
+  const second = await runBlocks([{ type: "move-sprite", name: "hero", distance: 10 }], { sprites: first.sprites });
+  assert.equal(first.sprites.hero.x, 1);
+  assert.ok(second.sprites.hero.x > 10);
+});
