@@ -45,7 +45,7 @@ function parseInitialValue(value) {
   return String(value);
 }
 
-const supported = new Set(["condition", "repeat", "variable", "change-variable", "list-create", "list-add", "list-remove", "text-input", "text-concat", "text-length", "text-replace", "text-split", "wait", "text", "heading", "event-key-down", "event-key-up", "event-click", "event-double-click", "event-pointer-down", "event-pointer-up", "sprite-create", "sprite-delete", "sprite-clone", "set-sprite-image", "set-sprite-size", "show-sprite", "hide-sprite", "move-sprite", "set-sprite-position", "turn-sprite", "set-sprite-direction", "set-sprite-costume", "next-sprite-costume", "animate-sprite", "scene-create", "scene-switch", "scene-set-background", "if-sprite-touching", "if-sprite-grounded", "keep-sprite-in-bounds", "enable-sprite-physics", "physics-step", "jump-sprite", "platform-create", "set-sprite-horizontal-speed", "audio-play", "audio-stop", "audio-volume", "music-play", "music-stop", "video-play", "video-pause", "video-resume", "video-stop", "video-volume", "api-request", "api-json-value", "scroll-page", "scroll-to-element", "open-url", "navigate-url", "get-current-url", "get-url-parameter"]);
+const supported = new Set(["condition", "repeat", "media-input", "variable", "change-variable", "list-create", "list-add", "list-remove", "text-input", "text-concat", "text-length", "text-replace", "text-split", "wait", "text", "heading", "event-key-down", "event-key-up", "event-click", "event-double-click", "event-pointer-down", "event-pointer-up", "sprite-create", "sprite-delete", "sprite-clone", "set-sprite-image", "set-sprite-size", "show-sprite", "hide-sprite", "move-sprite", "set-sprite-position", "turn-sprite", "set-sprite-direction", "set-sprite-costume", "next-sprite-costume", "animate-sprite", "scene-create", "scene-switch", "scene-set-background", "if-sprite-touching", "if-sprite-grounded", "keep-sprite-in-bounds", "enable-sprite-physics", "physics-step", "jump-sprite", "platform-create", "set-sprite-horizontal-speed", "audio-play", "audio-stop", "audio-volume", "music-play", "music-stop", "video-play", "video-pause", "video-resume", "video-stop", "video-volume", "api-request", "api-json-value", "scroll-page", "scroll-to-element", "open-url", "navigate-url", "get-current-url", "get-url-parameter"]);
 
 export function convertEditorBlocks(blocks = []) {
   if (!Array.isArray(blocks)) throw new Error("Les blocs du projet doivent être une liste.");
@@ -273,6 +273,13 @@ export function convertEditorBlocks(blocks = []) {
       }
       case "music-stop":
         return [{ type: "music-stop" }];
+      case "media-input": {
+        const name = String(block.value || "").trim();
+        const mediaKind = block.mediaKind || "all";
+        if (!/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(name)) throw new Error(where + " : nom de variable média invalide.");
+        if (!["image", "audio", "video", "all"].includes(mediaKind)) throw new Error(where + " : type de média invalide.");
+        return [{ type: "media-input", name, mediaKind }];
+      }
       case "text-input":
         return [{ type: "input", name: String(block.value || "").trim(), prompt: String(block.prompt || ""), inputKind: block.inputKind === "number" ? "number" : "text" }];
       case "text-concat":
