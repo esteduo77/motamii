@@ -45,7 +45,7 @@ function parseInitialValue(value) {
   return String(value);
 }
 
-const supported = new Set(["condition", "repeat", "variable", "change-variable", "list-create", "list-add", "list-remove", "text-input", "text-concat", "text-length", "text-replace", "text-split", "wait", "text", "heading", "event-key-down", "event-key-up", "event-click", "event-double-click", "event-pointer-down", "event-pointer-up", "sprite-create", "move-sprite", "set-sprite-position", "turn-sprite", "set-sprite-direction", "set-sprite-costume", "next-sprite-costume", "animate-sprite", "scene-create", "scene-switch", "scene-set-background", "if-sprite-touching", "keep-sprite-in-bounds"]);
+const supported = new Set(["condition", "repeat", "variable", "change-variable", "list-create", "list-add", "list-remove", "text-input", "text-concat", "text-length", "text-replace", "text-split", "wait", "text", "heading", "event-key-down", "event-key-up", "event-click", "event-double-click", "event-pointer-down", "event-pointer-up", "sprite-create", "move-sprite", "set-sprite-position", "turn-sprite", "set-sprite-direction", "set-sprite-costume", "next-sprite-costume", "animate-sprite", "scene-create", "scene-switch", "scene-set-background", "if-sprite-touching", "keep-sprite-in-bounds", "enable-sprite-physics", "physics-step", "jump-sprite"]);
 
 export function convertEditorBlocks(blocks = []) {
   if (!Array.isArray(blocks)) throw new Error("Les blocs du projet doivent être une liste.");
@@ -115,6 +115,26 @@ export function convertEditorBlocks(blocks = []) {
         const minY = Number(block.minY ?? 0), maxY = Number(block.maxY ?? 400);
         if (![minX, maxX, minY, maxY].every(Number.isFinite) || minX > maxX || minY > maxY) throw new Error(where + " : limites du terrain invalides.");
         return [{ type: "keep-sprite-in-bounds", name, minX, maxX, minY, maxY }];
+      }
+      case "enable-sprite-physics": {
+        const name = String(block.name || "").trim();
+        const vx = Number(block.vx ?? 0), vy = Number(block.vy ?? 0);
+        const gravity = Number(block.gravity ?? 900), bounce = Number(block.bounce ?? 0.5);
+        if (!name || ![vx, vy, gravity, bounce].every(Number.isFinite) || Math.abs(vx) > 10000 || Math.abs(vy) > 10000 || gravity < 0 || gravity > 5000 || bounce < 0 || bounce > 1) throw new Error(where + " : paramètres physiques invalides.");
+        return [{ type: "enable-sprite-physics", name, vx, vy, gravity, bounce }];
+      }
+      case "physics-step": {
+        const name = String(block.name || "").trim();
+        const deltaMs = Number(block.deltaMs ?? 16.67);
+        const minX = Number(block.minX ?? 0), maxX = Number(block.maxX ?? 600);
+        const minY = Number(block.minY ?? 0), maxY = Number(block.maxY ?? 400);
+        if (!name || !Number.isFinite(deltaMs) || deltaMs < 1 || deltaMs > 100 || ![minX, maxX, minY, maxY].every(Number.isFinite) || minX > maxX || minY > maxY) throw new Error(where + " : pas de temps ou limites physiques invalides.");
+        return [{ type: "physics-step", name, deltaMs, minX, maxX, minY, maxY }];
+      }
+      case "jump-sprite": {
+        const name = String(block.name || "").trim(), force = Number(block.force ?? 420);
+        if (!name || !Number.isFinite(force) || force <= 0 || force > 3000) throw new Error(where + " : force de saut invalide.");
+        return [{ type: "jump-sprite", name, force }];
       }
       case "sprite-create": {
         const name = String(block.name || block.value || "sprite").trim();
