@@ -248,3 +248,24 @@ test("exports image appearance, resizing and visibility blocks", () => {
   assert.match(output, /node\.hidden = sprite\.visible === false/);
   assert.match(output, /appearance\.startsWith\("data:image\/"\)/);
 });
+
+
+test("exports video playback and controls with valid generated JavaScript", () => {
+  const blocks = [
+    { type: "video-play", name: "intro", src: "media/intro.mp4", volume: 0.8, loop: true, controls: true },
+    { type: "video-pause", name: "intro" },
+    { type: "video-resume", name: "intro" },
+    { type: "video-volume", name: "intro", volume: 0.4 },
+    { type: "video-stop", name: "intro" },
+  ];
+  const output = generateGameProject({ level, blocks }).files["main.js"];
+  assert.doesNotThrow(() => new vm.Script(output));
+  for (const type of ["video-play", "video-pause", "video-resume", "video-stop", "video-volume"]) {
+    assert.match(output, new RegExp('case "' + type + '"'));
+  }
+  assert.match(output, /document\.createElement\("video"\)/);
+  assert.match(output, /videoPlayers\.set\(action\.name, player\)/);
+  assert.match(output, /player\.playsInline = true/);
+  assert.match(output, /player\.controls = action\.controls !== false/);
+  assert.match(output, /player\.remove\(\)/);
+});
