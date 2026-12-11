@@ -151,3 +151,25 @@ test("reports unsupported blocks inside an event script", () => {
   ]);
   assert.equal(handlers[0].warnings.length, 1);
 });
+
+
+test("converts sprite movement and rotation editor blocks", async () => {
+  const result = await runEditorProject([
+    { type: "sprite-create", name: "joueur", appearance: "🚀", x: "10", y: "20" },
+    { type: "move-sprite", name: "joueur", distance: "25" },
+    { type: "turn-sprite", name: "joueur", degrees: "90" },
+  ]);
+  assert.equal(result.sprites.joueur.x, 35);
+  assert.equal(result.sprites.joueur.y, 20);
+  assert.equal(result.sprites.joueur.direction, 90);
+  assert.equal(result.warnings.length, 0);
+});
+
+test("converts touch and pointer event declarations", () => {
+  const handlers = getEditorEventHandlers([
+    { type: "event-pointer-down", body: [{ type: "move-sprite", name: "joueur", distance: "5" }] },
+    { type: "event-pointer-up", body: [] },
+  ]);
+  assert.equal(handlers.length, 2);
+  assert.equal(handlers[0].blocks[0].type, "move-sprite");
+});
