@@ -54,6 +54,7 @@ const catalog = [
   ]},
   { group: "Texte & clavier", color: "yellow", items: [
     ["text-input", "Saisir du texte", "Demander une saisie au clavier", Type],
+    ["media-input", "Importer un média", "Lire une image, un son ou une vidéo depuis cet appareil", Upload],
     ["text-concat", "Assembler du texte", "Concaténer deux valeurs", Type],
     ["text-length", "Longueur du texte", "Compter les caractères", Type],
     ["text-replace", "Remplacer du texte", "Remplacer une partie d'une chaîne", Type],
@@ -176,6 +177,7 @@ const templates = {
   repeat: { label: "Répéter", value: "3", body: [] },
   wait: { label: "Attendre", value: "1" },
   "text-input": { label: "Saisir du texte", value: "pseudo", prompt: "Quel est ton pseudo ?", inputKind: "text" },
+  "media-input": { label: "Importer un média", value: "media", mediaKind: "all" },
   "text-concat": { label: "Assembler du texte", value: "message", first: "Bonjour ", second: "$pseudo" },
   "text-length": { label: "Longueur du texte", value: "taille", source: "$message" },
   "text-replace": { label: "Remplacer du texte", value: "messageModifie", source: "$message", search: "Bonjour", replacement: "Salut" },
@@ -233,6 +235,7 @@ function App() {
   const [runMessage, setRunMessage] = useState("");
   const [pendingInput, setPendingInput] = useState(null);
   const [inputValue, setInputValue] = useState("");
+  const [mediaPreview, setMediaPreview] = useState(null);
   const inputResolver = useRef(null);
   const [executionLog, setExecutionLog] = useState([]);
   const [activeEventHandlers, setActiveEventHandlers] = useState([]);
@@ -600,6 +603,30 @@ function App() {
     setPendingInput({ prompt: String(prompt || ""), kind: details.kind === "number" ? "number" : "text", name: String(details.name || "") });
   });
 
+  const requestMediaInput = (details = {}) => new Promise((resolve, reject) => {
+    inputResolver.current = { resolve, reject };
+    setPendingInput({ kind: "media", mediaKind: details.kind || "all", prompt: "Choisis un fichier média" });
+  });
+
+  const handleProjectMediaFile = (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    const allowed = ["image", "audio", "video"];
+    const mediaKind = pendingInput?.mediaKind || "all";
+    if (!allowed.some((kind) => file.type.startsWith(kind + "/")) || (mediaKind !== "all" && !file.type.startsWith(mediaKind + "/"))) { notify("Le type de fichier ne correspond pas au bloc."); return; }
+    if (file.size > 10 * 1024 * 1024) { notify("Le fichier doit faire 10 Mo maximum."); return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const resolver = inputResolver.current;
+      if (!resolver) return;
+      const media = { dataUrl: String(reader.result), name: file.name, type: file.type, size: file.size };
+      inputResolver.current = null; setPendingInput(null); resolver.resolve(media);
+    };
+    reader.onerror = () => notify("Impossible de lire ce fichier.");
+    reader.readAsDataURL(file);
+  };
+
   const submitProjectInput = (event) => {
     event.preventDefault();
     const resolver = inputResolver.current;
@@ -627,7 +654,7 @@ function App() {
     try {
       const handlers = getEditorEventHandlers(blocks);
       setActiveEventHandlers(handlers);
-      const result = await runEditorProject(blocks, { scenes: previewScenes, activeSceneId, platforms: previewPlatforms, onPlatformsChange: (platforms) => setPreviewPlatforms(platforms), onSpritesChange: (sprites) => setPreviewSprites(sprites), onScenesChange: (scenes, activeId, sprites) => { setPreviewScenes(scenes); setActiveSceneId(activeId); if (sprites) setPreviewSprites(sprites); }, onAudioAction: performAudioAction, onVideoAction: performVideoAction, input: requestProjectInput });
+      const result = await runEditorProject(blocks, { scenes: previewScenes, activeSceneId, platforms: previewPlatforms, onPlatformsChange: (platforms) => setPreviewPlatforms(platforms), onSpritesChange: (sprites) => setPreviewSprites(sprites), onScenesChange: (scenes, activeId, sprites) => { setPreviewScenes(scenes); setActiveSceneId(activeId); if (sprites) setPreviewSprites(sprites); }, onAudioAction: performAudioAction, onVideoAction: performVideoAction, input: requestProjectInput, mediaInput: requestMediaInput, onMediaSelected: setMediaPreview });
       setPreviewSprites(result.sprites || {});
       setPreviewPlatforms(result.platforms || {});
       setPreviewScenes(result.scenes || previewScenes);
@@ -1045,7 +1072,18 @@ function App() {
              <button type="button" className="mobile-game-jump" aria-label="Sauter" onPointerDown={(event) => { event.currentTarget.setPointerCapture?.(event.pointerId); handleVirtualGameKeyDown(" ", event); }} onPointerUp={(event) => handleVirtualGameKeyUp(" ", event)} onPointerCancel={(event) => handleVirtualGameKeyUp(" ", event)} onLostPointerCapture={(event) => { if (pressedGameKeys.current.has(" ")) handleVirtualGameKeyUp(" ", event); }}>SAUT</button>
            </div>}
          </div></div></div>
+        {mediaPreview && <div className="media-preview-result"><div className="media-preview-meta"><b>{mediaPreview.name}</b><span>{mediaPreview.type}</span></div>{mediaPreview.type.startsWith("image/") ? <img src={mediaPreview.dataUrl} alt={mediaPreview.name}/> : mediaPreview.type.startsWith("video/") ? <video src={mediaPreview.dataUrl} controls playsInline/> : <audio src={mediaPreview.dataUrl} controls/>}</div>}
         {runMessage && <div className="run-message"><span>{runMessage}</span><button onClick={() => setRunMessage("")}><X size={13}/></button></div>}
+        {pendingInput?.kind === "media" && <div className="input-dialog-backdrop">
+          <div className="input-dialog" role="dialog" aria-modal="true" aria-labelledby="media-input-title">
+            <div className="input-dialog-heading"><b id="media-input-title">Choisir un fichier média</b><button type="button" className="input-dialog-close" aria-label="Annuler l’import" onClick={cancelProjectInput}><X size={16}/></button></div>
+            <p className="media-input-help">Images, sons et vidéos · 10 Mo maximum · fichier conservé localement.</p>
+            <label className="input-dialog-label">Fichier
+              <input autoFocus type="file" accept={pendingInput.mediaKind === "all" ? "image/*,audio/*,video/*" : pendingInput.mediaKind + "/*"} onChange={handleProjectMediaFile}/>
+            </label>
+            <div className="input-dialog-actions"><button type="button" className="mini-control" onClick={cancelProjectInput}>Annuler</button></div>
+          </div>
+        </div>}
         {pendingInput && <div className="input-dialog-backdrop">
           <form className="input-dialog" role="dialog" aria-modal="true" aria-labelledby="project-input-title" onSubmit={submitProjectInput}>
             <div className="input-dialog-heading"><b id="project-input-title">{pendingInput.prompt || (pendingInput.kind === "number" ? "Saisis un nombre" : "Saisis un texte")}</b><button type="button" className="input-dialog-close" aria-label="Annuler la saisie" onClick={cancelProjectInput}><X size={16}/></button></div>
