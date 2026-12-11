@@ -225,7 +225,9 @@ test("keeps sprites inside configured arena bounds, accounting for collision rad
   ], { onSpritesChange: (sprites) => changes.push(sprites.joueur) });
   assert.equal(result.sprites.joueur.x, 288);
   assert.equal(result.sprites.joueur.y, 12);
-  assert.equal(changes.length, 1);
+  assert.equal(changes.length, 2);
+  assert.equal(changes[1].x, 288);
+  assert.equal(changes[1].y, 12);
 });
 
 test("rejects invalid arena bounds and missing sprites in collision blocks", async () => {
