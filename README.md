@@ -238,7 +238,7 @@ Le bouton **Exporter jeu 2D** génère trois fichiers indépendants : `index.htm
 
 Le runtime est embarqué dans les fichiers générés : il ne nécessite ni serveur Motamii, ni compte, ni connexion cloud. Les costumes qui sont des images intégrées en data URI sont conservés.
 
-**Limites de cette première version :** les collisions entre sprites, les animations de costumes, les blocs logiques et les effets de parallaxe ne sont pas encore reproduits dans le jeu autonome. L’export classique du site web reste distinct de **Exporter jeu 2D**.
+**Limites de cette version :** les blocs logiques et les effets de parallaxe ne sont pas encore reproduits dans le jeu autonome. L’export classique du site web reste distinct de **Exporter jeu 2D**.
 
 ## Contrôles et physique dans le jeu exporté
 
@@ -246,4 +246,12 @@ Le moteur autonome prend maintenant en charge le personnage défini comme **pers
 
 Le personnage contrôlé reçoit une physique par défaut si aucune physique n’était définie : gravité de 1 200 px/s², vitesse horizontale de 220 px/s et impulsion de saut de 520 px/s. Les sprites auxquels une physique était déjà attribuée continuent également d’être simulés. Le moteur applique la gravité, limite les sprites aux bords du monde et détecte l’atterrissage sur le dessus des plateformes de la scène active. Les plateformes sont traversables par-dessous et ne bloquent pas les déplacements latéraux. La caméra met à jour son suivi pendant la simulation.
 
-Cette version est une base de jeu de plateforme : les collisions entre sprites, les pentes, les plateformes mobiles, les animations automatiques de costumes, les blocs logiques et la parallaxe ne sont pas encore inclus dans l’export autonome.
+Les sprites physiques d’une même scène disposent maintenant de collisions circulaires : les chevauchements sont séparés et les vitesses sont ajustées lors d’un contact. Le coefficient de rebond le plus faible des deux sprites est utilisé. Les collisions entre sprites non physiques ne sont pas calculées. Les sprites ayant plusieurs costumes les font défiler automatiquement toutes les 180 ms dans le jeu exporté. Les limites restantes comprennent les pentes, les plateformes mobiles, les animations pilotées par blocs, les blocs logiques et la parallaxe.
+
+## Collisions et animations dans le jeu exporté
+
+Les sprites ayant une physique activée et appartenant à la scène active se heurtent avec des zones circulaires. Le moteur corrige les chevauchements et ajuste leurs vitesses selon la direction du contact ; le coefficient de rebond le plus faible des deux sprites est appliqué. Les collisions sont traitées après le déplacement de chaque image.
+
+Lorsqu’un sprite possède plusieurs costumes dans son niveau, le moteur autonome passe automatiquement au costume suivant toutes les 180 ms. L’animation est limitée aux costumes enregistrés dans le fichier de niveau et ne dépend d’aucun service externe.
+
+Les collisions ne gèrent pas encore les sprites sans physique, les formes de collision personnalisées ou les masses différentes. Le défilement automatique des costumes n’est pas encore commandé par les blocs « Animer un objet » ; les blocs logiques et événements ne sont pas encore exportés.
