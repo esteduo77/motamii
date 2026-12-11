@@ -15,9 +15,11 @@ const supportedTypes = new Set([
 
 function isSafeMediaSource(source, kind) {
   const value = String(source || "").trim();
-  if (/^https?:\\/\\//i.test(value)) return true;
-  const dataPrefix = kind === "image" ? /^data:image\\/(?:png|jpeg|gif|webp);base64,[a-z0-9+/=]+$/i : /^data:video\\/(?:mp4|webm|ogg|x-m4v);base64,[a-z0-9+/=]+$/i;
-  if (dataPrefix.test(value)) return true;
+  if (value.startsWith("http://") || value.startsWith("https://")) return true;
+  const dataPrefixes = kind === "image"
+    ? ["data:image/png;base64,", "data:image/jpeg;base64,", "data:image/gif;base64,", "data:image/webp;base64,"]
+    : ["data:video/mp4;base64,", "data:video/webm;base64,", "data:video/ogg;base64,", "data:video/x-m4v;base64,"];
+  if (dataPrefixes.some((prefix) => value.startsWith(prefix))) return true;
   if (value.includes("..") || value.startsWith("/") || value.includes(":")) return false;
   const path = value.split("?")[0].split("#")[0].toLowerCase();
   const extensions = kind === "image" ? [".png", ".jpg", ".jpeg", ".gif", ".webp"] : [".mp4", ".webm", ".ogv", ".m4v"];
