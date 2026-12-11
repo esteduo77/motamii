@@ -401,3 +401,14 @@ L’onglet **API** permet de créer des profils réutilisables avec un nom, une 
 ### Testeur API intégré
 
 L’onglet **API** comprend un testeur de requêtes publiques : URL complète, méthodes GET/POST/PUT/PATCH/DELETE, en-têtes publics et corps de requête. Il peut préremplir l’adresse et les en-têtes depuis une connexion enregistrée. Le résultat indique le statut HTTP, la durée, le type de contenu et un aperçu de la réponse (20 000 caractères maximum). Le test expire après 10 secondes par défaut. Les URL doivent être HTTP(S), les en-têtes d’authentification et secrets sont refusés, et les corps GET/DELETE ne sont pas acceptés. Les erreurs CORS dépendent des règles du serveur distant. Ce testeur ne fournit pas d’accès aux API privées.
+
+### Exploration des réponses JSON des API
+
+Après un bloc **Requête API HTTP**, utilise les blocs de la famille JSON pour traiter la variable de réponse (par défaut `apiResponse`) :
+
+- **Lire une valeur JSON** : extraire une propriété ou un élément dans une variable. Les chemins acceptent les points et les index, par exemple `records[0].title`.
+- **Lister les clés JSON** : placer les noms des propriétés d’un objet dans une liste Motamii.
+- **Convertir un tableau JSON** : copier les éléments d’un tableau dans une liste Motamii (10 000 éléments maximum).
+- **Formater du JSON en texte** : obtenir une représentation JSON indentée dans une variable texte.
+
+Laisse le chemin vide pour désigner la réponse entière. Les chemins dangereux (`__proto__`, `prototype`, `constructor`) sont bloqués. Pour afficher le résultat dans le journal d’exécution, utilise ensuite les blocs de sortie adaptés ou lis les variables et listes dans le runtime. Les réponses sont traitées dans le navigateur ; les règles CORS et les limites de l’API distante restent applicables.
