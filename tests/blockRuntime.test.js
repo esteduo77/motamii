@@ -346,3 +346,29 @@ test("rejects invalid platform geometry and horizontal speed settings", async ()
   await assert.rejects(runBlocks([{ type: "platform-create", name: "bad", width: 0 }]), /Paramètres de plateforme invalides/);
   await assert.rejects(runBlocks([{ type: "sprite-create", name: "hero" }, { type: "set-sprite-horizontal-speed", name: "hero", speed: 20 }]), /Active d’abord la physique/);
 });
+
+
+test("clones and deletes sprites while preserving independent costume and physics state", async () => {
+  const result = await runBlocks([
+    { type: "sprite-create", name: "hero", x: 10, y: 20, costumes: ["a", "b"], appearance: "a" },
+    { type: "enable-sprite-physics", name: "hero", vx: 4, vy: 5, gravity: 10, bounce: 0.3 },
+    { type: "sprite-clone", name: "hero", cloneName: "copy", offsetX: 30, offsetY: -5 },
+    { type: "sprite-clone", name: "hero", cloneName: "copy" },
+    { type: "sprite-delete", name: "hero" },
+  ]);
+  assert.equal(result.sprites.hero, undefined);
+  assert.equal(result.sprites.copy.x, 40);
+  assert.equal(result.sprites.copy.y, 15);
+  assert.deepEqual(result.sprites.copy.costumes, ["a", "b"]);
+  assert.deepEqual(result.sprites["copy-2"].physics, result.sprites.copy.physics);
+  assert.notEqual(result.sprites["copy-2"].physics, result.sprites.copy.physics);
+});
+
+test("reports missing sources and invalid names for sprite lifecycle blocks", async () => {
+  await assert.rejects(runBlocks([{ type: "sprite-clone", name: "absent" }]), /introuvable/);
+  await assert.rejects(runBlocks([{ type: "sprite-delete", name: "absent" }]), /introuvable/);
+  await assert.rejects(runBlocks([
+    { type: "sprite-create", name: "hero" },
+    { type: "sprite-create", name: "hero" },
+  ]), /déjà utilisé/);
+});
