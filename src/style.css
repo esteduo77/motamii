@@ -87,3 +87,9 @@
 
 .bounds-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .bounds-fields .field-label{min-width:0}
+
+/* Real-time game simulation controls */
+.preview-actions .physics-toggle,.preview-actions .physics-toggle-active{font-size:9px;padding:7px 10px}
+.preview-actions .physics-toggle{border-color:#3e4a66;color:#b9c5e7}
+.preview-actions .physics-toggle-active{border-color:#3e8b69;background:#20382f;color:#a8e8c7}
+.preview-actions .physics-toggle:hover,.preview-actions .physics-toggle-active:hover{filter:brightness(1.15)}
