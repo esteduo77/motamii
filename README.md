@@ -272,7 +272,7 @@ Le moteur autonome exécute désormais les blocs de déplacement et d'apparence 
 
 Les animations pilotées par blocs prennent le contrôle des costumes du sprite ciblé : le défilement automatique de 180 ms est alors désactivé pour ce sprite afin d'éviter que deux animations se disputent son apparence. Les animations utilisent les costumes déjà enregistrés dans le niveau. Les mouvements modifient la position dans le monde et la caméra continue de suivre le personnage contrôlé.
 
-Les blocs de création dynamique de sprites, saisie interactive, physique personnalisée pilotée par blocs, scènes dynamiques, appels cloud et multijoueur ne sont toujours pas pris en charge dans l'export autonome.
+La saisie interactive, les appels cloud et le multijoueur ne sont toujours pas pris en charge dans l'export autonome. La création dynamique de sprites, les scènes dynamiques et les blocs de physique décrits plus bas sont désormais disponibles.
 
 
 ## Blocs de physique dans le jeu 2D exporté
@@ -292,3 +292,16 @@ Les blocs **Créer une scène**, **Changer de scène** et **Définir l'arrière-
 Les blocs **Créer un objet**, **Cloner un objet** et **Supprimer un objet** sont exécutés dans le runtime de jeu 2D autonome et dans l’interpréteur de l’aperçu. La création ajoute un sprite à la scène active avec sa position, son apparence, son rayon de collision et ses costumes. Le clonage copie l’état du sprite source, y compris ses costumes et ses paramètres physiques, applique un décalage X/Y et choisit un nom libre (un suffixe numérique est ajouté si nécessaire). La suppression retire le sprite des données et de la scène ; si le personnage contrôlé est supprimé, les commandes clavier cessent de le piloter.
 
 Les nouveaux sprites reçoivent les mêmes événements clic, double-clic et pointeur que ceux présents au départ. Les modifications restent en mémoire pendant la session du jeu exporté et ne réécrivent pas le fichier JSON du niveau. Ces opérations sont utilisables au démarrage et dans les scripts d'événements.
+
+
+## Audio : effets sonores et musique de fond
+
+La bibliothèque **Audio** comprend cinq blocs exécutables dans l'aperçu et dans le jeu 2D exporté :
+
+- **Jouer un son** : lit un effet sonore nommé, avec un volume compris entre 0 et 1 et une option de boucle.
+- **Arrêter un son** : arrête le son nommé ; un nom vide arrête tous les effets sonores.
+- **Régler le volume** : modifie le volume du son ciblé ou de la musique.
+- **Jouer une musique** : lance une piste en boucle sur le canal musique.
+- **Arrêter la musique** : arrête la piste de fond.
+
+Les sources acceptées par les blocs sont des URL HTTP(S) ou des chemins relatifs vers des fichiers audio MP3, WAV, OGG, M4A, AAC ou WebM. Pour un jeu exporté, place les fichiers aux chemins indiqués à côté de `index.html`, `styles.css` et `main.js`. Les fichiers audio ne sont pas copiés automatiquement dans l'export. La lecture dépend des formats pris en charge par le navigateur et de ses règles d'autorisation de lecture automatique ; si le navigateur bloque la lecture, le journal signale l'indisponibilité.
