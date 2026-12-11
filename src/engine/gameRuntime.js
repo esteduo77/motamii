@@ -401,6 +401,7 @@ const EVENTS = ${safeJson(eventHandlers)};
 
   window.addEventListener("resize", updateCamera);
   switchScene(activeSceneId);
+  runScript(PROGRAM).catch((error) => console.error("Erreur dans le programme Motamii :", error));
   viewport.focus({ preventScroll: true });
   animationFrame = window.requestAnimationFrame(frame);
   window.motamiiGame = {
