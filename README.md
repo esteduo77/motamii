@@ -285,3 +285,10 @@ Les tests de génération vérifient que le JavaScript produit reste syntaxiquem
 ## Gestion des scènes par blocs dans le jeu exporté
 
 Les blocs **Créer une scène**, **Changer de scène** et **Définir l'arrière-plan de la scène** fonctionnent maintenant dans le runtime 2D autonome. Une scène créée par bloc est ajoutée à la navigation ; le changement de scène actualise l'affichage des sprites et plateformes de la scène active. Le changement d'arrière-plan s'applique immédiatement à la scène affichée. Les scènes ajoutées et leurs modifications restent en mémoire pendant la session du jeu exporté et ne sont pas sauvegardées dans un fichier de niveau.
+
+
+## Création, clonage et suppression de sprites dans le jeu exporté
+
+Les blocs **Créer un objet**, **Cloner un objet** et **Supprimer un objet** sont exécutés dans le runtime de jeu 2D autonome et dans l’interpréteur de l’aperçu. La création ajoute un sprite à la scène active avec sa position, son apparence, son rayon de collision et ses costumes. Le clonage copie l’état du sprite source, y compris ses costumes et ses paramètres physiques, applique un décalage X/Y et choisit un nom libre (un suffixe numérique est ajouté si nécessaire). La suppression retire le sprite des données et de la scène ; si le personnage contrôlé est supprimé, les commandes clavier cessent de le piloter.
+
+Les nouveaux sprites reçoivent les mêmes événements clic, double-clic et pointeur que ceux présents au départ. Les modifications restent en mémoire pendant la session du jeu exporté et ne réécrivent pas le fichier JSON du niveau. Ces opérations sont utilisables au démarrage et dans les scripts d'événements.
