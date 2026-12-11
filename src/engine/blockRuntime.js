@@ -405,6 +405,41 @@ export async function runBlocks(blocks, options = {}) {
           }
           break;
         }
+        case "set-sprite-image": {
+          const name = String(block.name || "sprite").trim();
+          const sprite = context.sprites[name];
+          if (!sprite) throw new Error("Objet introuvable : " + name);
+          const src = String(block.src || "").trim();
+          const remote = /^https?:\/\//i.test(src);
+          const dataImage = /^data:image\/(?:png|jpeg|gif|webp);base64,[a-z0-9+/=]+$/i.test(src);
+          const relative = /^(?!.*\.\.)(?:\.\/)?[\w.-]+(?:\/[\w.-]+)*\.(?:png|jpe?g|gif|webp)(?:[?#][^\s]*)?$/i.test(src);
+          if (!src || (!remote && !dataImage && !relative)) throw new Error("Source d’image invalide.");
+          sprite.appearance = src;
+          sprite.costumes = [];
+          sprite.costumeIndex = 0;
+          notifySpritesChange();
+          break;
+        }
+        case "set-sprite-size": {
+          const name = String(block.name || "sprite").trim();
+          const sprite = context.sprites[name];
+          const width = Number(block.width), height = Number(block.height);
+          if (!sprite) throw new Error("Objet introuvable : " + name);
+          if (![width, height].every(Number.isFinite) || width < 1 || height < 1 || width > 2000 || height > 2000) throw new Error("Dimensions d’image invalides (1 à 2000 pixels).");
+          sprite.width = width;
+          sprite.height = height;
+          notifySpritesChange();
+          break;
+        }
+        case "show-sprite":
+        case "hide-sprite": {
+          const name = String(block.name || "sprite").trim();
+          const sprite = context.sprites[name];
+          if (!sprite) throw new Error("Objet introuvable : " + name);
+          sprite.visible = block.type === "show-sprite";
+          notifySpritesChange();
+          break;
+        }
         case "move-sprite": {
           const sprite = context.sprites[String(block.name || "sprite")];
           if (!sprite) throw new Error("Objet introuvable : " + String(block.name || "sprite"));
