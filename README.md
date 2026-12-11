@@ -42,7 +42,8 @@ npm run preview
 - Export web en trois fichiers : `index.html`, `styles.css` et `main.js`, avec génération JavaScript des conditions, répétitions, variables, attentes et sorties texte imbriquées.
 - Format JSON Motamii versionné avec fonctions de sérialisation et de lecture.
 - Validation de base des blocs et avertissements pour les blocs dont le moteur n'est pas encore implémenté.
-- Déclencheurs « Touche enfoncée », « Touche relâchée », « Clic dans l’aperçu » et « Double-clic », avec scripts imbriqués ;\n- Zones imbriquées récursives dans les blocs « Si / sinon », « Répéter » et les déclencheurs ; les blocs peuvent être glissés entre la racine et les branches imbriquées, puis réorganisés dans une même branche.
+- Déclencheurs « Touche enfoncée », « Touche relâchée », « Clic dans l’aperçu » et « Double-clic », avec scripts imbriqués ;
+- Zones imbriquées récursives dans les blocs « Si / sinon », « Répéter » et les déclencheurs ; les blocs peuvent être glissés entre la racine et les branches imbriquées, puis réorganisés dans une même branche.
 - Déplacement d'arbre immuable avec prévention des déplacements qui créeraient une boucle parent/enfant (`src/engine/blockTree.js`).
 - Tests unitaires dédiés aux déplacements, changements de branche, réordonnancement et prévention des cycles (`tests/blockTree.test.js`).
 - Exécution depuis le bouton « Exécuter » via l'interpréteur logique pour conditions, répétitions, variables, attentes et sortie texte.
