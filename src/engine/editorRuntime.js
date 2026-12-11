@@ -17,12 +17,14 @@ function parseOperand(source) {
 }
 
 export function parseEditorCondition(source) {
-  const match = String(source || "").trim().match(/^(.+?)\s*(==|!=|>=|<=|>|<)\s*(.+)$/);
+  const match = String(source || "").trim().match(/^(.+?)\s*(contains|==|!=|>=|<=|>|<)\s*(.+)$/);
   if (!match) throw new Error("Condition invalide. Exemple : score > 0.");
-  const leftName = match[1].trim().replace(/^["']|["']$/g, "");
-  if (!leftName) throw new Error("Variable manquante dans la condition.");
+  const leftSource = match[1].trim();
+  const isList = leftSource.startsWith("@");
+  const leftName = (isList ? leftSource.slice(1) : leftSource).replace(/^["']|["']$/g, "");
+  if (!leftName) throw new Error("Variable ou liste manquante dans la condition.");
   return {
-    left: { kind: "variable", name: leftName },
+    left: { kind: isList ? "list" : "variable", name: leftName },
     operator: match[2],
     right: parseOperand(match[3]),
   };
@@ -37,7 +39,7 @@ function parseInitialValue(value) {
   return String(value);
 }
 
-const supported = new Set(["condition", "repeat", "variable", "wait", "text", "heading"]);
+const supported = new Set(["condition", "repeat", "variable", "change-variable", "list-create", "list-add", "list-remove", "wait", "text", "heading"]);
 
 export function convertEditorBlocks(blocks = []) {
   if (!Array.isArray(blocks)) throw new Error("Les blocs du projet doivent être une liste.");
@@ -64,6 +66,20 @@ export function convertEditorBlocks(blocks = []) {
       }
       case "variable":
         return [{ type: "set-variable", name: String(block.value || "").trim(), value: parseInitialValue(block.initial) }];
+      case "change-variable":
+        return [{ type: "change-variable", name: String(block.value || "").trim(), value: parseInitialValue(block.amount) }];
+      case "list-create":
+        return [{ type: "list-create", name: String(block.value || "").trim() }];
+      case "list-add": {
+        const item = String(block.item ?? "");
+        const value = item.startsWith("$") ? { kind: "variable", name: item.slice(1) } : parseInitialValue(item);
+        return [{ type: "list-add", name: String(block.value || "").trim(), value }];
+      }
+      case "list-remove": {
+        const index = Number(block.index);
+        if (!Number.isInteger(index) || index < 0) throw new Error(where + " : index de liste invalide.");
+        return [{ type: "list-remove", name: String(block.value || "").trim(), index }];
+      }
       case "wait": {
         const seconds = Number(block.value);
         if (!Number.isFinite(seconds) || seconds < 0) throw new Error(where + " : durée d'attente invalide.");
