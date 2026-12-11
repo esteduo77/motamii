@@ -38,3 +38,19 @@ test("rejects secrets, invalid credentials and reports provider errors", async (
   await assert.rejects(client.signIn("bad", "short"), /Adresse e-mail invalide/);
   await assert.rejects(client.signIn("a@example.com", "password123"), /Invalid login credentials/);
 });
+
+
+test("updates the password only with an authenticated session", async () => {
+  const calls = [];
+  const client = createSupabaseAuthClient(config, { fetch: mockFetch([
+    { status: 200, body: { access_token: "access-test", user: { id: "u2" } } },
+    { status: 200, body: { id: "u2", email: "recover@example.com" } },
+  ], calls) });
+  await assert.rejects(client.updatePassword("new-password"), /lien de récupération/);
+  await client.signIn("recover@example.com", "old-password");
+  assert.equal(await client.updatePassword("new-password"), true);
+  assert.equal(calls[1].url, "https://demo.supabase.co/auth/v1/user");
+  assert.equal(calls[1].init.method, "PUT");
+  assert.deepEqual(JSON.parse(calls[1].init.body), { password: "new-password" });
+  await assert.rejects(client.updatePassword("short"), /entre 6 et 256/);
+});
