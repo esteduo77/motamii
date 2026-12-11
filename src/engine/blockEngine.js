@@ -121,6 +121,13 @@ export function validateBlocks(blocks = []) {
       if (!/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(String(block.userVariable || "authUser")) || !/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(String(block.statusVariable || "authStatus"))) errors.push(position + " : variables de résultat invalides.");
     }
     if (block.type === "auth-get-profile" && (!/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(String(block.userVariable || "authUser")) || !/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(String(block.statusVariable || "authStatus")))) errors.push(position + " : variables de profil invalides.");
+    if (block.type === "auth-update-profile") {
+      if (String(block.displayName || "").length > 500 || String(block.avatarUrl || "").length > 2048 || (block.avatarUrl && !String(block.avatarUrl).startsWith("$") && !/^https:\/\//i.test(String(block.avatarUrl)))) errors.push(position + " : nom ou URL d’avatar invalide (HTTPS requis).");
+      if (!/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(String(block.statusVariable || "authStatus"))) errors.push(position + " : variable de statut invalide.");
+    }
+    if (["auth-reset-password", "auth-resend-verification"].includes(block.type)) {
+      if (!String(block.email || "").trim() || !/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(String(block.statusVariable || "authStatus"))) errors.push(position + " : adresse e-mail ou variable de statut manquante.");
+    }
     if (block.type === "variable") {
       const variableName = String(block.value || "").trim();
       if (!variableName) errors.push(position + " : nom de variable manquant.");
