@@ -65,6 +65,9 @@ const catalog = [
     ["set-sprite-position", "Définir la position", "Placer un objet avec X et Y", MousePointer2],
     ["turn-sprite", "Tourner un objet", "Faire pivoter un objet", Gamepad2],
     ["set-sprite-direction", "Définir la direction", "Orienter un objet en degrés", Gamepad2],
+    ["set-sprite-costume", "Choisir un costume", "Afficher un costume précis", Palette],
+    ["next-sprite-costume", "Costume suivant", "Passer au costume suivant", Palette],
+    ["animate-sprite", "Animer un objet", "Jouer les costumes en boucle", Play],
   ]},
 ];
 
@@ -87,6 +90,9 @@ const templates = {
   "set-sprite-position": { label: "Définir la position", name: "joueur", x: "100", y: "100" },
   "turn-sprite": { label: "Tourner un objet", name: "joueur", degrees: "15" },
   "set-sprite-direction": { label: "Définir la direction", name: "joueur", degrees: "90" },
+  "set-sprite-costume": { label: "Choisir un costume", name: "joueur", index: "0" },
+  "next-sprite-costume": { label: "Costume suivant", name: "joueur" },
+  "animate-sprite": { label: "Animer un objet", name: "joueur", duration: "120", loops: "3" },
   variable: { label: "Créer une variable", value: "score", initial: "0" },
   "change-variable": { label: "Modifier une variable", value: "score", amount: "1" },
   "list-create": { label: "Créer une liste", value: "inventaire" },
@@ -286,7 +292,7 @@ function App() {
     try {
       const handlers = getEditorEventHandlers(blocks);
       setActiveEventHandlers(handlers);
-      const result = await runEditorProject(blocks, { input: async (prompt, details) => { const answer = window.prompt(prompt || (details.kind === "number" ? "Saisis un nombre :" : "Saisis un texte :")); if (answer === null) throw new Error("Saisie annulée."); return answer; } });
+      const result = await runEditorProject(blocks, { onSpritesChange: (sprites) => setPreviewSprites(sprites), input: async (prompt, details) => { const answer = window.prompt(prompt || (details.kind === "number" ? "Saisis un nombre :" : "Saisis un texte :")); if (answer === null) throw new Error("Saisie annulée."); return answer; } });
       setPreviewSprites(result.sprites || {});
       const details = result.output.length ? " Sortie : " + result.output.join(" · ") : "";
       const warnings = result.warnings.length ? " Non exécutés : " + result.warnings.join(" ; ") : "";
@@ -343,10 +349,13 @@ function App() {
     link.href = url; link.download = (currentCostume.name || "costume").toLowerCase().replace(/[^a-z0-9-]+/g, "-") + ".svg"; link.click();
     URL.revokeObjectURL(url); notify("Costume exporté en SVG.");
   };
-  const applyCostumeToBlock = () => {
+  const applyCostumesToBlock = () => {
     if (current?.type !== "sprite-create") { notify("Sélectionne d’abord un bloc « Créer un objet »."); return; }
-    updateBlock("appearance", "data:image/svg+xml;charset=utf-8," + encodeURIComponent(buildCostumeSvg(currentCostume?.shapes || [])));
-    notify("Costume associé au bloc sélectionné.");
+    const costumes = spriteCostumes.map((costume) => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(buildCostumeSvg(costume.shapes || [])));
+    if (costumes.length < 2) { notify("Crée au moins deux costumes pour préparer une animation."); return; }
+    updateBlock("costumes", costumes);
+    updateBlock("appearance", costumes[0]);
+    notify(costumes.length + " costumes associés au sprite.");
   };
   const spritePanel = <div className="sprite-studio">
     <div className="sprite-studio-heading"><div><small>ATELIER GRAPHIQUE</small><h3>Créateur de sprites</h3></div><Palette size={20}/></div>
@@ -364,7 +373,7 @@ function App() {
     <div className="sprite-library"><b>Sprites rapides</b><div>{[["Chat","🐱"],["Personnage","🧑"],["Fantôme","👻"],["Étoile","⭐"],["Fusée","🚀"],["Monstre","👾"]].map(([name,emoji])=><button key={name} onClick={()=>addSpritePreset(name,emoji)}><span>{emoji}</span><small>{name}</small></button>)}</div></div>
     <label className="field-label">Taille des nouvelles formes<input type="range" min="8" max="120" value={spriteToolSize} onChange={(e)=>setSpriteToolSize(Number(e.target.value))}/></label>
     <label className="field-label">Arrière-plan de l’atelier<select value={spriteBackground} onChange={(e)=>setSpriteBackground(e.target.value)}><option value="grid">Grille</option><option value="plain">Uni</option><option value="night">Nuit</option></select></label>
-    <button className="sprite-apply-button" onClick={applyCostumeToBlock}>Utiliser ce costume dans le bloc sélectionné</button>
+    <button className="sprite-apply-button" onClick={applyCostumesToBlock}>Associer tous les costumes au bloc sélectionné</button>
     <p className="sprite-note">Les images importées restent locales à cette session (5 Mo maximum par image). L’export SVG conserve les formes et images importées.</p>
   </div>;
 
@@ -377,7 +386,7 @@ function App() {
     const matching = activeEventHandlers.filter((handler) => handler.type === type && (!handler.key || handler.key.toLowerCase() === key.toLowerCase()));
     for (const handler of matching) {
       try {
-        const result = await runEditorProject(handler.blocks, { sprites: previewSprites });
+        const result = await runEditorProject(handler.blocks, { sprites: previewSprites, onSpritesChange: (sprites) => setPreviewSprites(sprites) });
         setPreviewSprites(result.sprites || {});
         const output = result.output.length ? " Sortie : " + result.output.join(" · ") : "";
         setRunMessage("Événement exécuté (" + handler.type + "). " + result.steps + " instructions." + output);
@@ -430,7 +439,7 @@ function App() {
           <div className="right-tabs"><button className={rightTab === "properties" ? "right-tab-active" : ""} onClick={() => setRightTab("properties")}><Settings2 size={15}/> Propriétés</button><button className={rightTab === "code" ? "right-tab-active" : ""} onClick={() => setRightTab("code")}><Code2 size={15}/> Code</button><button className={rightTab === "costs" ? "right-tab-active" : ""} onClick={() => setRightTab("costs")}><HardDrive size={15}/> Coûts</button><button className={rightTab === "log" ? "right-tab-active" : ""} onClick={() => setRightTab("log")}><History size={15}/> Journal</button><button className={rightTab === "sprites" ? "right-tab-active" : ""} onClick={() => setRightTab("sprites")}><Palette size={15}/> Sprites</button></div>
           {rightTab === "costs" ? <div className="cost-panel"><div className="property-heading"><div><small>AVANT PUBLICATION</small><h3>Coûts des services</h3></div><span className="property-symbol"><HardDrive size={18}/></span></div><p className="cost-intro">Motamii repère les blocs qui nécessitent un service externe. Renseigne une consommation mensuelle et le tarif de chaque fournisseur pour obtenir une estimation.</p><div className="cost-total"><span>Total mensuel estimé</span><strong>{money(costEstimate.estimatedMonthlyTotal)}</strong><small>{costEstimate.services.length} service(s) détecté(s)</small></div>{costEstimate.services.length ? costEstimate.services.map((service) => { const definition = getCostServiceCatalog().find((item) => item.id === service.id); const usageValue = costConfig.usage?.[definition.usageKey] ?? ""; const rateValue = costConfig.rates?.[service.id]?.[definition.rateKey] ?? ""; return <div className="cost-service" key={service.id}><div className="cost-service-head"><b>{service.label}</b><span>{service.blockCount} bloc(s)</span></div><label className="field-label">Consommation estimée / mois ({service.unit})<input type="number" min="0" value={usageValue} onChange={(e) => updateCostConfig(service.id, "usage", definition.usageKey, e.target.value)} placeholder="Ex. 25000"/></label><label className="field-label">Tarif fournisseur ({costEstimate.currency})<input type="number" min="0" step="any" value={rateValue} onChange={(e) => updateCostConfig(service.id, "rates", definition.rateKey, e.target.value)} placeholder="Prix selon le fournisseur"/></label><div className="cost-line-total">{service.pricingConfigured ? <><span>Coût mensuel estimé</span><b>{money(service.monthlyCost)}</b></> : <span className="cost-missing">{!service.rateConfigured ? "Tarif fournisseur à configurer" : "Consommation mensuelle à renseigner"} — estimation incomplète</span>}</div><small className="cost-note">{service.note}</small></div>; }) : <div className="cost-empty">Aucun bloc payant ou service externe détecté dans ce projet.</div>}<p className="cost-disclaimer">{costEstimate.disclaimer} Les coûts réels peuvent varier selon l'utilisation, les offres et les frais supplémentaires du fournisseur.</p></div> : rightTab === "sprites" ? spritePanel : rightTab === "log" ? <div className="execution-log-panel"><div className="log-heading"><div><small>HISTORIQUE DE SESSION</small><h3>Journal des exécutions</h3></div><button className="log-clear" onClick={() => setExecutionLog([])} disabled={!executionLog.length}><Trash2 size={13}/> Effacer</button></div><div className="log-summary"><b>{executionLog.length}</b><span>événement(s) conservé(s) · maximum 200</span></div>{executionLog.length ? <div className="log-list">{executionLog.map((entry) => <article className="log-entry" key={entry.id}><span className={"log-status log-" + entry.level}>{entry.level === "success" ? "✓" : entry.level === "error" ? "!" : entry.level === "warning" ? "⚠" : "•"}</span><div className="log-entry-content"><div className="log-entry-meta"><b>{entry.source}</b><time>{entry.time}</time></div><p>{entry.message}</p>{entry.details && <small>{entry.details}</small>}</div></article>)}</div> : <div className="cost-empty"><History size={24}/><p>Aucune exécution enregistrée.</p><span>Clique sur « Exécuter » pour commencer à remplir le journal.</span></div>}<p className="cost-disclaimer">Le journal est temporaire : il reste disponible pendant cette session de l’éditeur et n’est pas envoyé dans le cloud.</p></div> : rightTab === "code" ? <div className="cost-empty">L’onglet Code sera complété dans une prochaine étape.</div> : <>{current ? <div className="properties"><div className="property-heading"><div><small>BLOC SÉLECTIONNÉ</small><h3>{current.label}</h3></div><span className="property-symbol"><Settings2 size={18}/></span></div><label className="field-label">Nom du bloc<input value={current.label} onChange={(e) => updateBlock("label", e.target.value)}/></label><label className="field-label">{["image"].includes(current.type) ? "URL de l'image" : ["click","load","condition","navigate","api","cloud-variable","cloud-save","multiplayer"].includes(current.type) ? "Valeur / paramètre" : "Contenu"}<textarea rows={3} value={current.value || ""} onChange={(e) => updateBlock("value", e.target.value)}/></label>{["button","click"].includes(current.type) && <label className="field-label">Action au clic<input value={current.action || ""} onChange={(e) => updateBlock("action", e.target.value)}/></label>}{["variable","local-save"].includes(current.type) && <label className="field-label">Valeur initiale<input value={current.initial || ""} onChange={(e) => updateBlock("initial", e.target.value)}/></label>}
           {current.type.startsWith("event-") && current.type.includes("key") && <label className="field-label">Touche (ex. Enter, Space, a)<input value={current.key || ""} onChange={(e) => updateBlock("key", e.target.value)}/><small>Laisse vide pour toutes les touches.</small></label>}
-          {["sprite-create","move-sprite","set-sprite-position","turn-sprite","set-sprite-direction"].includes(current.type) && <label className="field-label">Nom de l’objet<input value={current.name || "joueur"} onChange={(e) => updateBlock("name", e.target.value)}/></label>}
+          {["sprite-create","move-sprite","set-sprite-position","turn-sprite","set-sprite-direction","set-sprite-costume","next-sprite-costume","animate-sprite"].includes(current.type) && <label className="field-label">Nom de l’objet<input value={current.name || "joueur"} onChange={(e) => updateBlock("name", e.target.value)}/></label>}
           {current.type === "sprite-create" && <><label className="field-label">Apparence (emoji ou texte)<input value={current.appearance || "⭐"} onChange={(e) => updateBlock("appearance", e.target.value)}/></label><label className="field-label">Position X<input type="number" value={current.x ?? "80"} onChange={(e) => updateBlock("x", e.target.value)}/></label><label className="field-label">Position Y<input type="number" value={current.y ?? "80"} onChange={(e) => updateBlock("y", e.target.value)}/></label></>}
           {current.type === "move-sprite" && <label className="field-label">Distance (pixels)<input type="number" value={current.distance ?? "20"} onChange={(e) => updateBlock("distance", e.target.value)}/></label>}
           {current.type === "set-sprite-position" && <><label className="field-label">Position X<input type="number" value={current.x ?? "100"} onChange={(e) => updateBlock("x", e.target.value)}/></label><label className="field-label">Position Y<input type="number" value={current.y ?? "100"} onChange={(e) => updateBlock("y", e.target.value)}/></label></>}
