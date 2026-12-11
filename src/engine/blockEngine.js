@@ -10,7 +10,19 @@ const supportedTypes = new Set([
   "heading", "text", "button", "image", "section",
   "variable", "local-save", "local-read", "game-score",
   "condition", "repeat", "wait",
+  "video-play", "video-pause", "video-resume", "video-stop", "video-volume",
 ]);
+
+function isSafeMediaSource(source, kind) {
+  const value = String(source || "").trim();
+  if (/^https?:\\/\\//i.test(value)) return true;
+  const dataPrefix = kind === "image" ? /^data:image\\/(?:png|jpeg|gif|webp);base64,[a-z0-9+/=]+$/i : /^data:video\\/(?:mp4|webm|ogg|x-m4v);base64,[a-z0-9+/=]+$/i;
+  if (dataPrefix.test(value)) return true;
+  if (value.includes("..") || value.startsWith("/") || value.includes(":")) return false;
+  const path = value.split("?")[0].split("#")[0].toLowerCase();
+  const extensions = kind === "image" ? [".png", ".jpg", ".jpeg", ".gif", ".webp"] : [".mp4", ".webm", ".ogv", ".m4v"];
+  return extensions.some((extension) => path.endsWith(extension));
+}
 
 function parseCondition(source) {
   const match = String(source || "").trim().match(/^([a-zA-Z_$][\w$-]*)\s*(==|!=|>=|<=|>|<)\s*(.+)$/);
@@ -70,15 +82,18 @@ export function validateBlocks(blocks = []) {
       && typeof block.value !== "string") {
       errors.push(position + " : le contenu doit être du texte.");
     }
-    if (block.type === "image" && block.value) {
-      try {
-        const url = new URL(block.value);
-        if (!["http:", "https:"].includes(url.protocol)) {
-          errors.push(position + " : seules les adresses HTTP(S) sont acceptées pour les images.");
-        }
-      } catch {
-        errors.push(position + " : adresse d'image invalide.");
-      }
+    if (block.type === "image" && block.value && !isSafeMediaSource(block.value, "image")) {
+      errors.push(position + " : image invalide. Utilise une URL HTTP(S), une Data URL image prise en charge ou un chemin relatif sûr (PNG, JPG, GIF, WebP).");
+    }
+    if (block.type === "video-play") {
+      if (!isSafeMediaSource(block.src, "video")) errors.push(position + " : vidéo invalide. Utilise une URL HTTP(S), une Data URL vidéo prise en charge ou un chemin relatif sûr (MP4, WebM, OGV, M4V).");
+      const volume = Number(block.volume ?? 1);
+      if (!Number.isFinite(volume) || volume < 0 || volume > 1) errors.push(position + " : le volume vidéo doit être compris entre 0 et 1.");
+      if (String(block.name || "video").length > 80) errors.push(position + " : nom vidéo trop long.");
+    }
+    if (["video-pause", "video-resume", "video-stop", "video-volume"].includes(block.type)) {
+      if (String(block.name || "video").length > 80) errors.push(position + " : nom vidéo trop long.");
+      if (block.type === "video-volume" && (!Number.isFinite(Number(block.volume)) || Number(block.volume) < 0 || Number(block.volume) > 1)) errors.push(position + " : le volume vidéo doit être compris entre 0 et 1.");
     }
     if (position.includes("/") && ["button", "image", "section"].includes(block.type)) {
       warnings.push(position + " : ce bloc visuel n'est pas encore généré à l'intérieur d'une structure logique.");
@@ -135,6 +150,17 @@ function compileStatements(blocks, path = "root") {
       case "local-read":
         statements.push("motamiiVars[" + quoteJs("stored_" + id) + "] = localStorage.getItem(" + quoteJs(block.value) + ");");
         break;
+      case "video-play":
+        statements.push("{ const player = document.createElement('video'); player.dataset.motamiiVideo = " + quoteJs(block.name || "video") + "; player.src = " + quoteJs(block.src) + "; player.controls = " + (block.controls !== false) + "; player.loop = " + Boolean(block.loop) + "; player.playsInline = true; player.preload = 'metadata'; player.volume = " + Number(block.volume ?? 1) + "; player.className = 'motamii-video'; document.getElementById('motamii-media-output')?.append(player); const playback = player.play(); if (playback?.catch) playback.catch(() => {}); }";
+        break;
+      case "video-pause":
+      case "video-resume":
+      case "video-stop":
+        statements.push("{ const player = document.querySelector('[data-motamii-video=' + CSS.escape(" + quoteJs(block.name || "video") + ") + ']'); if (player) { " + (block.type === "video-pause" ? "player.pause();" : block.type === "video-resume" ? "const playback = player.play(); if (playback?.catch) playback.catch(() => {});" : "player.pause(); player.currentTime = 0;") + " } }");
+        break;
+      case "video-volume":
+        statements.push("{ const player = document.querySelector('[data-motamii-video=' + CSS.escape(" + quoteJs(block.name || "video") + ") + ']'); if (player) player.volume = " + Number(block.volume) + "; }");
+        break;
       case "game-score":
         statements.push("window.motamiiScore = " + (Number(block.value) || 0) + ";");
         break;
@@ -173,6 +199,7 @@ export function generateWebProject({ name = "Mon projet Motamii", blocks = [] } 
     ".motamii-button{border:0;border-radius:10px;padding:12px 20px;background:#7658ee;color:#fff;font:inherit;cursor:pointer}",
     ".motamii-section{margin:20px 0;padding:24px;border-radius:14px;background:#f2efff}",
     "img{display:block;max-width:100%;height:auto;border-radius:12px}",
+    ".motamii-video{display:block;width:100%;max-width:100%;max-height:70vh;margin:16px 0;background:#000;border-radius:12px}",
   ];
 
   blocks.forEach((block, index) => {
@@ -188,6 +215,10 @@ export function generateWebProject({ name = "Mon projet Motamii", blocks = [] } 
       case "image":
         elements.push('<img id="' + id + '" src="' + escapeHtml(value) + '" alt="' + escapeHtml(block.alt || "") + '" loading="lazy">');
         break;
+      case "video-play":
+        elements.push('<video class="motamii-video" data-motamii-video="' + escapeHtml(block.name || "video") + '" src="' + escapeHtml(block.src) + '"' + (block.controls === false ? "" : " controls") + (block.loop ? " loop" : "") + ' playsinline preload="metadata"></video>');
+        if (block.volume !== undefined) scripts.push("document.querySelector('[data-motamii-video=' + CSS.escape(" + quoteJs(block.name || "video") + ") + ']')?.setAttribute('data-motamii-volume', " + quoteJs(String(block.volume)) + ");");
+        break;
       case "section":
         elements.push('<section class="motamii-section" id="' + id + '"><h2>' + escapeHtml(value) + "</h2></section>");
         break;
@@ -202,10 +233,11 @@ export function generateWebProject({ name = "Mon projet Motamii", blocks = [] } 
     '  <meta name="description" content="Projet créé avec Motamii Studio">\n' +
     "  <title>" + escapeHtml(name) + "</title>\n  <link rel=\"stylesheet\" href=\"./styles.css\">\n</head>\n<body>\n" +
     elements.map((element) => "  " + element).join("\n") +
-    '\n  <div id="motamii-runtime-output" aria-live="polite"></div>\n  <script type="module" src="./main.js"></script>\n</body>\n</html>\n';
+    '\n  <div id="motamii-media-output"></div>\n  <div id="motamii-runtime-output" aria-live="polite"></div>\n  <script type="module" src="./main.js"></script>\n</body>\n</html>\n';
   const javascript = '// Généré par Motamii Studio. Les structures logiques imbriquées sont exécutées dans ce fichier.\n' +
     'const motamiiVars = Object.create(null);\n' +
     'document.addEventListener("DOMContentLoaded", async () => {\n' +
+    '  document.querySelectorAll("[data-motamii-volume]").forEach((player) => { player.volume = Number(player.dataset.motamiiVolume); const playback = player.play(); if (playback?.catch) playback.catch(() => {}); });\n' +
     (scripts.length ? scripts.map((line) => "  " + line).join("\n") + "\n" : "") +
     (logic ? logic.split("\n").map((line) => "  " + line).join("\n") + "\n" : "") +
     '});\n';
