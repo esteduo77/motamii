@@ -48,3 +48,10 @@ test("finds blocks at arbitrary nesting depth", () => {
   ] }];
   assert.equal(findBlock(nested, "deep").id, "deep");
 });
+
+
+test("supports nested event handler bodies", () => {
+  const original = [{ id: "event", type: "event-click", body: [] }, { id: "message", type: "text" }];
+  const result = moveBlock(original, "message", { parentId: "event", slot: "body" });
+  assert.deepEqual(result[0].body.map((block) => block.id), ["message"]);
+});
