@@ -10,6 +10,10 @@ Motamii Studio est un éditeur visuel en blocs destiné à une équipe, pour pro
 
 L’onglet « Journal » conserve jusqu’à 200 événements de la session : démarrage, réussite, durée, nombre d’instructions, sorties, avertissements, erreurs et exécution des déclencheurs. Le journal peut être effacé manuellement et reste uniquement en mémoire dans l’éditeur ; il n’y a pas d’historique cloud ni de sauvegarde permanente.
 
+## Créateur de sprites
+
+L’onglet « Sprites » contient un premier atelier de dessin : ajout de cercles, rectangles et étoiles, choix de couleur, costumes multiples, effacement du costume, arrière-plans d’atelier et une petite bibliothèque de personnages emoji. Les dessins sont conservés dans l’état de la session de l’éditeur. L’import d’images, l’animation et l’intégration des costumes au moteur/export restent à réaliser.
+
 ## Estimation des coûts avant publication
 
 Le moteur `src/engine/costEstimator.js` repère récursivement les blocs qui nécessitent un service externe (base de données cloud, variables cloud, multijoueur et API). Il fournit aussi un catalogue extensible pour le stockage de fichiers, la traduction et la synthèse vocale.
