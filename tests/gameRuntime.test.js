@@ -69,3 +69,19 @@ test("escapes script-closing content embedded in sprite appearance", () => {
 test("rejects malformed or unsupported level data", () => {
   assert.throws(() => generateGameProject({ level: { format: "wrong", version: 1 } }), /pas un niveau/);
 });
+
+test("exported runtime resolves physical sprite overlaps and advances costumes", () => {
+  const withSecondSprite = structuredClone(level);
+  withSecondSprite.sprites.enemy = {
+    name: "enemy", sceneId: "start", x: 180, y: 180, direction: 0,
+    appearance: "👾", radius: 24, costumes: ["👾", "🤖"], costumeIndex: 0,
+    physics: { vx: -30, vy: 0, gravity: 0, bounce: 0.2, grounded: false },
+  };
+  const output = generateGameProject({ level: withSecondSprite }).files["main.js"];
+  assert.doesNotThrow(() => new vm.Script(output));
+  assert.match(output, /minDistance/);
+  assert.match(output, /overlap/);
+  assert.match(output, /firstPhysics/);
+  assert.match(output, /secondPhysics/);
+  assert.match(output, /costumeIndex = \(\(sprite\.costumeIndex/);
+});
