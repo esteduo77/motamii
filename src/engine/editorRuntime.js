@@ -45,7 +45,7 @@ function parseInitialValue(value) {
   return String(value);
 }
 
-const supported = new Set(["condition", "repeat", "variable", "change-variable", "list-create", "list-add", "list-remove", "text-input", "text-concat", "text-length", "text-replace", "text-split", "wait", "text", "heading", "event-key-down", "event-key-up", "event-click", "event-double-click", "event-pointer-down", "event-pointer-up", "sprite-create", "move-sprite", "set-sprite-position", "turn-sprite", "set-sprite-direction", "set-sprite-costume", "next-sprite-costume", "animate-sprite", "scene-create", "scene-switch", "scene-set-background", "if-sprite-touching", "if-sprite-grounded", "keep-sprite-in-bounds", "enable-sprite-physics", "physics-step", "jump-sprite", "platform-create", "set-sprite-horizontal-speed"]);
+const supported = new Set(["condition", "repeat", "variable", "change-variable", "list-create", "list-add", "list-remove", "text-input", "text-concat", "text-length", "text-replace", "text-split", "wait", "text", "heading", "event-key-down", "event-key-up", "event-click", "event-double-click", "event-pointer-down", "event-pointer-up", "sprite-create", "sprite-delete", "sprite-clone", "move-sprite", "set-sprite-position", "turn-sprite", "set-sprite-direction", "set-sprite-costume", "next-sprite-costume", "animate-sprite", "scene-create", "scene-switch", "scene-set-background", "if-sprite-touching", "if-sprite-grounded", "keep-sprite-in-bounds", "enable-sprite-physics", "physics-step", "jump-sprite", "platform-create", "set-sprite-horizontal-speed"]);
 
 export function convertEditorBlocks(blocks = []) {
   if (!Array.isArray(blocks)) throw new Error("Les blocs du projet doivent être une liste.");
@@ -155,8 +155,21 @@ export function convertEditorBlocks(blocks = []) {
       }
       case "sprite-create": {
         const name = String(block.name || block.value || "sprite").trim();
+        const x = Number(block.x ?? 80), y = Number(block.y ?? 80), radius = Number(block.radius ?? 20);
+        if (!name || name.length > 80 || ![x, y, radius].every(Number.isFinite) || radius < 1 || radius > 500) throw new Error(where + " : nom, position ou rayon d’objet invalide.");
+        return [{ type: "sprite-create", name, x, y, appearance: String(block.appearance || "⭐"), costumes: Array.isArray(block.costumes) ? block.costumes.map(String) : [], radius }];
+      }
+      case "sprite-delete": {
+        const name = String(block.name || "").trim();
         if (!name) throw new Error(where + " : nom d’objet manquant.");
-        return [{ type: "sprite-create", name, x: parseInitialValue(block.x ?? "80"), y: parseInitialValue(block.y ?? "80"), appearance: String(block.appearance || "⭐"), costumes: Array.isArray(block.costumes) ? block.costumes.map(String) : [], radius: Number(block.radius) || 20 }];
+        return [{ type: "sprite-delete", name }];
+      }
+      case "sprite-clone": {
+        const name = String(block.name || "").trim();
+        const cloneName = String(block.cloneName || (name + "-copie")).trim();
+        const offsetX = Number(block.offsetX ?? 24), offsetY = Number(block.offsetY ?? 24);
+        if (!name || !cloneName || cloneName.length > 80 || ![offsetX, offsetY].every(Number.isFinite)) throw new Error(where + " : paramètres de clonage invalides.");
+        return [{ type: "sprite-clone", name, cloneName, offsetX, offsetY }];
       }
       case "move-sprite": {
         const distance = Number(block.distance);
