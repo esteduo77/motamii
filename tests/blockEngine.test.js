@@ -371,6 +371,14 @@ test("exports profile editing, password recovery and email verification", () => 
   const js = result.files["main.js"];
   assert.match(js, /auth\/v1\/user/);
   assert.match(js, /auth\/v1\/recover/);
+  assert.match(result.files["index.html"], /motamii-recovery-root/);
+  assert.match(js, /auth\\/v1\\/verify/);
+  assert.match(js, /handleRecoveryLink/);
+  assert.match(js, /Choisir un nouveau mot de passe/);
+  assert.match(js, /Confirmer le mot de passe/);
+  assert.match(js, /redirect_to=/);
+  assert.match(js, /type = "password"/);
+  assert.match(js, /Les deux mots de passe ne correspondent pas/);
   assert.match(js, /auth\/v1\/resend/);
   assert.match(js, /profile-updated/);
   assert.match(js, /verification-email-sent/);
