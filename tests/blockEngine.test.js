@@ -180,7 +180,7 @@ test("web generator exports API fetch requests and safe JSON path extraction", (
   assert.match(js, /motamiiVars\["payload"\]/);
   assert.match(js, /motamiiVars\["httpStatus"\]/);
   assert.match(js, /motamiiVars\["requestError"\]/);
-  assert.match(js, /data", "item", "name/);
+  assert.match(js, /\["data","item","name"\]/);
   assert.doesNotThrow(() => new vm.Script(js));
   assert.equal(result.validation.warnings.length, 0);
 });
