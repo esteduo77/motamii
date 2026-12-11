@@ -339,6 +339,18 @@ Le générateur HTML/CSS/JavaScript prend en charge les blocs **Image** et **Vid
 ## Feuille de route
 
 Les prochaines évolutions prévues sont :
-- **Connecteurs API** : blocs pour appeler des API HTTP, configurer les méthodes, en-têtes et paramètres, lire les réponses JSON et gérer les erreurs. Les clés secrètes devront être conservées côté serveur ou dans un environnement sécurisé, jamais intégrées en clair dans le JavaScript exporté.
+- **Connecteurs API** : première version disponible dans l’éditeur et l’export web avec les blocs **Requête API HTTP** et **Lire une valeur JSON**. La requête accepte GET, POST, PUT, PATCH et DELETE, une URL HTTP(S), des en-têtes publics, un corps de requête et trois variables (réponse, statut, erreur). Le bloc JSON extrait un champ imbriqué avec un chemin comme `data.user.name`. Les réponses JSON sont converties en objets ; les réponses non JSON restent du texte. Les erreurs réseau sont enregistrées dans la variable d’erreur et les erreurs HTTP dans le statut et la variable d’erreur.
+- **Sécurité et limites API** : ces requêtes s’exécutent depuis le navigateur et ne conviennent qu’aux API publiques autorisant les appels cross-origin (CORS). Les en-têtes d’authentification, cookies, clés API, jetons et secrets sont refusés. Ne place jamais de clé privée dans un projet web. La connexion à une API privée nécessitera un proxy serveur sécurisé, qui n’est pas encore inclus. Les requêtes expirent après 15 secondes dans l’export web ; les limites et quotas du fournisseur s’appliquent.
 - **Défilement** : blocs pour faire défiler la page vers le haut, le bas, un élément ou une position, avec défilement fluide.
 - **URLs et navigation** : blocs pour ouvrir une URL, rediriger la page, récupérer l’adresse courante et construire des liens cliquables.
+
+
+### Utiliser les blocs API
+
+1. Ajoute **Requête API HTTP** et indique une URL publique en HTTP ou HTTPS.
+2. Choisis la méthode. Pour POST, PUT ou PATCH, indique un corps JSON et l’en-tête public `Content-Type`.
+3. Choisis les variables qui recevront la réponse, le code HTTP et le message d’erreur.
+4. Ajoute **Lire une valeur JSON** pour extraire un champ. Par exemple, avec une réponse `{"data":{"user":{"name":"Sam"}}}`, utilise la variable source `apiResponse`, le chemin `data.user.name` et la variable résultat `userName`.
+5. Utilise ensuite ces variables dans les conditions et les autres blocs.
+
+Les appels peuvent être refusés par le serveur distant si sa politique CORS ne permet pas l’origine du site exporté. Les en-têtes publics ne doivent contenir aucun secret.
