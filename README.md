@@ -255,3 +255,12 @@ Les sprites ayant une physique activée et appartenant à la scène active se he
 Lorsqu’un sprite possède plusieurs costumes dans son niveau, le moteur autonome passe automatiquement au costume suivant toutes les 180 ms. L’animation est limitée aux costumes enregistrés dans le fichier de niveau et ne dépend d’aucun service externe.
 
 Les collisions ne gèrent pas encore les sprites sans physique, les formes de collision personnalisées ou les masses différentes. Le défilement automatique des costumes n’est pas encore commandé par les blocs « Animer un objet » ; les blocs logiques et événements ne sont pas encore exportés.
+
+
+## Blocs logiques et événements dans le jeu 2D exporté
+
+L'export **Exporter jeu 2D** inclut maintenant les blocs logiques compatibles ainsi que les scripts attachés aux déclencheurs. Le programme racine s'exécute au chargement du jeu. Les déclencheurs clavier s'activent lorsque la zone de jeu a le focus ; les déclencheurs clic, double-clic, pointeur enfoncé et pointeur relâché sont associés aux sprites.
+
+Blocs actuellement pris en charge dans ce runtime autonome : variables, modification de variables, listes (création, ajout, retrait), conditions « Si / sinon », répétitions, attente, concaténation, longueur, remplacement et découpage de texte, ainsi que sortie console. Les événements pris en charge sont event-key-down, event-key-up, event-click, event-double-click, event-pointer-down et event-pointer-up.
+
+Le runtime embarqué n'utilise ni eval() ni Function(). Il limite une exécution à 10 000 instructions, une répétition à 1 000 tours et une attente à 30 secondes. Les blocs de saisie interactive, mouvement piloté par scripts, scènes dynamiques, physique pilotée par blocs, appels cloud et multijoueur ne sont pas encore reproduits par cet export. Les avertissements de conversion sont disponibles dans l'éditeur ; l'export ne transforme pas les blocs non compatibles en fonctionnalités.
