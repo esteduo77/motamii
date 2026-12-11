@@ -36,6 +36,9 @@ function cleanSprite(sprite, key, sceneIds) {
     costumes,
     costumeIndex,
   };
+  if (sprite.width !== undefined) result.width = finiteNumber(sprite.width, "largeur d’image", 1, 2000);
+  if (sprite.height !== undefined) result.height = finiteNumber(sprite.height, "hauteur d’image", 1, 2000);
+  if (sprite.visible !== undefined) result.visible = Boolean(sprite.visible);
   if (isRecord(sprite.physics)) {
     result.physics = {
       vx: finiteNumber(sprite.physics.vx ?? 0, "vitesse X", -100000, 100000),
