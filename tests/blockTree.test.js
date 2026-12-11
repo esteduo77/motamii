@@ -70,3 +70,10 @@ test("supports nested collision branches as child stacks", () => {
   assert.deepEqual(moved[0].then.map((block) => block.id), [2]);
   assert.equal(moved[1], undefined);
 });
+
+test("supports authenticated and unauthenticated branch slots", () => {
+  const original = [{ id: "guard", type: "auth-require-user", then: [], else: [] }, { id: "private", type: "text" }];
+  const result = moveBlock(original, "private", { parentId: "guard", slot: "then" });
+  assert.deepEqual(result[0].then.map((block) => block.id), ["private"]);
+  assert.equal(result[1], undefined);
+});
