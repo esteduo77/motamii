@@ -121,3 +121,30 @@ test("does not execute event trigger blocks as part of the startup script", () =
   assert.doesNotMatch(output.slice(output.indexOf("const PROGRAM"), output.indexOf("const EVENTS")), /event-key-up/);
   assert.match(output, /handler.type !== type/);
 });
+
+
+test("exports sprite movement, rotation, costume changes and timed animations", () => {
+  const blocks = [
+    { type: "move-sprite", name: "hero", distance: 45 },
+    { type: "set-sprite-position", name: "hero", x: 250, y: 310 },
+    { type: "turn-sprite", name: "hero", degrees: 90 },
+    { type: "set-sprite-direction", name: "hero", degrees: 180 },
+    { type: "set-sprite-costume", name: "hero", index: 1 },
+    { type: "next-sprite-costume", name: "hero" },
+    { type: "animate-sprite", name: "hero", duration: 120, loops: 2 },
+    { type: "event-click", body: [
+      { type: "move-sprite", name: "hero", distance: 10 },
+      { type: "next-sprite-costume", name: "hero" },
+    ] },
+  ];
+  const output = generateGameProject({ level, blocks }).files["main.js"];
+  assert.doesNotThrow(() => new vm.Script(output));
+  assert.match(output, /case "move-sprite"/);
+  assert.match(output, /case "set-sprite-position"/);
+  assert.match(output, /case "turn-sprite"/);
+  assert.match(output, /case "set-sprite-costume"/);
+  assert.match(output, /case "animate-sprite"/);
+  assert.match(output, /costumeControlled\.add/);
+  assert.match(output, /window\.setTimeout\(resolve, duration\)/);
+  assert.match(output, /runEvent\("event-click", key\)/);
+});
