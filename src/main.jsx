@@ -177,6 +177,10 @@ function App() {
   const [activeEventHandlers, setActiveEventHandlers] = useState([]);
   const [previewSprites, setPreviewSprites] = useState({});
   const [previewPlatforms, setPreviewPlatforms] = useState({});
+  const [levelEditMode, setLevelEditMode] = useState(false);
+  const [levelTool, setLevelTool] = useState("select");
+  const [selectedLevelItem, setSelectedLevelItem] = useState(null);
+  const levelDrag = useRef(null);
   const platformsRef = useRef(previewPlatforms);
   platformsRef.current = previewPlatforms;
   const [previewScenes, setPreviewScenes] = useState({ "scene-1": { id: "scene-1", name: "Scène 1", background: "#ffffff" } });
@@ -473,6 +477,75 @@ function App() {
     : { x: 0, y: 0 };
   const parallaxLayers = getParallaxLayers(parallaxPreset);
 
+  const handleLevelPointerDown = (event) => {
+    if (!levelEditMode) {
+      firePreviewEvent("event-pointer-down");
+      return;
+    }
+    if (levelTool === "platform" && event.target === event.currentTarget) {
+      const rect = event.currentTarget.getBoundingClientRect();
+      const name = "Plateforme " + (Object.keys(previewPlatforms).length + 1);
+      const platform = {
+        name,
+        x: Math.max(0, Math.round(event.clientX - rect.left)),
+        y: Math.max(0, Math.round(event.clientY - rect.top)),
+        width: 180,
+        height: 20,
+        sceneId: activeSceneId,
+      };
+      setPreviewPlatforms((old) => ({ ...old, [name]: platform }));
+      setSelectedLevelItem({ type: "platform", name });
+      setLevelTool("select");
+      event.preventDefault();
+      return;
+    }
+    if (event.target === event.currentTarget) setSelectedLevelItem(null);
+    firePreviewEvent("event-pointer-down");
+  };
+
+  const startLevelItemDrag = (event, type, name) => {
+    if (!levelEditMode) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const item = type === "platform" ? previewPlatforms[name] : previewSprites[name];
+    if (!item) return;
+    setSelectedLevelItem({ type, name });
+    levelDrag.current = { type, name, startX: event.clientX, startY: event.clientY, itemX: item.x, itemY: item.y };
+  };
+
+  const moveLevelItem = (event) => {
+    const drag = levelDrag.current;
+    if (!levelEditMode || !drag) return;
+    const x = Math.max(0, Math.min(worldSize.width, Math.round(drag.itemX + event.clientX - drag.startX)));
+    const y = Math.max(0, Math.min(worldSize.height, Math.round(drag.itemY + event.clientY - drag.startY)));
+    if (drag.type === "platform") {
+      setPreviewPlatforms((old) => old[drag.name] ? { ...old, [drag.name]: { ...old[drag.name], x, y } } : old);
+    } else {
+      setPreviewSprites((old) => old[drag.name] ? { ...old, [drag.name]: { ...old[drag.name], x, y } } : old);
+    }
+  };
+
+  const finishLevelItemDrag = () => { levelDrag.current = null; };
+
+  const deleteSelectedLevelItem = () => {
+    if (!selectedLevelItem) return;
+    if (selectedLevelItem.type === "platform") {
+      setPreviewPlatforms((old) => { const next = { ...old }; delete next[selectedLevelItem.name]; return next; });
+    } else {
+      setPreviewSprites((old) => { const next = { ...old }; delete next[selectedLevelItem.name]; return next; });
+      if (controlledSpriteName === selectedLevelItem.name) setControlledSpriteName("");
+    }
+    setSelectedLevelItem(null);
+  };
+
+  const resizeSelectedPlatform = (key, value) => {
+    if (selectedLevelItem?.type !== "platform") return;
+    const size = Math.max(10, Math.min(2000, Number(value) || 10));
+    setPreviewPlatforms((old) => old[selectedLevelItem.name]
+      ? { ...old, [selectedLevelItem.name]: { ...old[selectedLevelItem.name], [key]: size } }
+      : old);
+  };
+
   const updatePlayerFromKeys = (keys, jump = false) => {
     setPreviewSprites((current) => {
       const player = getControlledSprite(current);
@@ -612,8 +685,8 @@ function App() {
       <section className="preview-section">
         <div className="preview-head"><div className="preview-label"><Eye size={16}/><b>Aperçu du projet</b><span className="preview-live">EN DIRECT</span></div><div className="preview-actions"><button className={device === "desktop" ? "device active-device" : "device"} onClick={() => setDevice("desktop")}><Globe2 size={15}/></button><button className={device === "mobile" ? "device active-device" : "device"} onClick={() => setDevice("mobile")}><Smartphone size={15}/></button><button className={physicsRunning ? "mini-control physics-toggle-active" : "mini-control physics-toggle"} onClick={() => setPhysicsRunning((running) => !running)} title={physicsRunning ? "Arrêter la simulation" : "Démarrer la simulation"}>{physicsRunning ? <Pause size={13}/> : <Play size={13}/>} {physicsRunning ? "Arrêter" : "Simuler"}</button><button className="run-button" onClick={runProject}><Play size={14} fill="currentColor"/> Exécuter</button></div></div>
         <div className="preview-stage" tabIndex={0} onKeyDown={handleGameKeyDown} onKeyUp={handleGameKeyUp} onBlur={releaseGameKeys}>
-          <div className="scene-toolbar"><label>Carte <input aria-label="Largeur de la carte" type="number" min="640" max="10000" step="100" value={worldSize.width} onChange={(event) => setWorldSize((old) => ({ ...old, width: Math.min(10000, Math.max(640, Number(event.target.value) || 640)) }))}/><span>×</span><input aria-label="Hauteur de la carte" type="number" min="420" max="10000" step="100" value={worldSize.height} onChange={(event) => setWorldSize((old) => ({ ...old, height: Math.min(10000, Math.max(420, Number(event.target.value) || 420)) }))}/></label><label>Personnage <select aria-label="Personnage contrôlé" value={controlledSpriteName || Object.values(previewSprites).find((sprite) => sprite?.physics && (sprite.sceneId || "scene-1") === activeSceneId)?.name || ""} onChange={(event) => { pressedGameKeys.current.clear(); setControlledSpriteName(event.target.value); }}><option value="">Automatique</option>{Object.values(previewSprites).filter((sprite) => sprite?.physics && (sprite.sceneId || "scene-1") === activeSceneId).map((sprite) => <option key={sprite.name} value={sprite.name}>{sprite.name}</option>)}</select></label><span className="game-key-hint">← → / A D : bouger · Espace : sauter</span><label>Parallaxe <select aria-label="Style de parallaxe" value={parallaxPreset} onChange={(event) => setParallaxPreset(event.target.value)}><option value="none">Désactivée</option><option value="forest">Forêt</option><option value="sunset">Coucher de soleil</option></select></label><label>Scène active <select value={activeSceneId} onChange={(e) => setActiveSceneId(e.target.value)}>{Object.values(previewScenes).map((scene) => <option key={scene.id} value={scene.id}>{scene.name}</option>)}</select></label><label>Décor <input aria-label="Couleur du décor" type="color" value={previewScenes[activeSceneId]?.background || "#ffffff"} onChange={(e) => setPreviewScenes((old) => ({ ...old, [activeSceneId]: { ...old[activeSceneId], background: e.target.value } }))}/></label><button onClick={() => { const name = window.prompt("Nom de la nouvelle scène :"); if (!name?.trim()) return; if (Object.values(previewScenes).some((scene) => scene.name.toLowerCase() === name.trim().toLowerCase())) { notify("Une scène porte déjà ce nom."); return; } const id = name.trim(); setPreviewScenes((old) => ({ ...old, [id]: { id, name: name.trim(), background: "#dceeff" } })); setActiveSceneId(id); }}>+ Nouvelle scène</button></div>
-          <div className={`preview-browser ${device === "mobile" ? "mobile-preview" : ""}`}><div className="browser-bar"><div className="browser-dots"><i/><i/><i/></div><div className="browser-address"><span><Globe2 size={11}/></span> aperçu.motamii.local</div><span className="browser-more">•••</span></div><div className="game-camera-viewport" ref={cameraViewportRef} style={{ background: previewScenes[activeSceneId]?.background || "#ffffff" }}>{parallaxLayers.map((layer) => { const offset = getParallaxOffset(cameraOffset, layer.speed); return <div key={layer.id} className={"game-parallax-layer parallax-" + layer.shape} aria-hidden="true" style={{ opacity: layer.opacity, backgroundImage: layer.shape === "mountains" ? "radial-gradient(ellipse 36% 75% at 18% 100%, " + layer.color + " 98%, transparent 100%), radial-gradient(ellipse 42% 85% at 68% 100%, " + layer.color + " 98%, transparent 100%)" : "radial-gradient(ellipse 32% 55% at 18% 100%, " + layer.color + " 98%, transparent 100%), radial-gradient(ellipse 40% 72% at 62% 100%, " + layer.color + " 98%, transparent 100%), radial-gradient(ellipse 28% 48% at 92% 100%, " + layer.color + " 98%, transparent 100%)", backgroundPosition: (-offset.x) + "px " + (-offset.y) + "px" }} />; })}<div className="site-preview game-world-layer" style={{ background: "transparent", width: worldSize.width, height: worldSize.height, maxWidth: "none", margin: 0, transform: "translate(" + (-cameraOffset.x) + "px, " + (-cameraOffset.y) + "px)" }} tabIndex={0} onClick={(event) => { event.currentTarget.focus(); firePreviewEvent("event-click"); }} onDoubleClick={() => firePreviewEvent("event-double-click")} onPointerDown={() => firePreviewEvent("event-pointer-down")} onPointerUp={() => firePreviewEvent("event-pointer-up")}>{blocks.map((b) => {
+          <div className="scene-toolbar"><button className={levelEditMode ? "level-edit-toggle active" : "level-edit-toggle"} onClick={() => { setLevelEditMode((old) => !old); setLevelTool("select"); setSelectedLevelItem(null); levelDrag.current = null; setPhysicsRunning(false); }}>{levelEditMode ? "Terminer l’édition" : "Éditer le niveau"}</button>{levelEditMode && <><label>Outil <select aria-label="Outil de niveau" value={levelTool} onChange={(event) => setLevelTool(event.target.value)}><option value="select">Sélectionner / déplacer</option><option value="platform">Placer une plateforme</option></select></label>{selectedLevelItem && <><span className="level-selection-label">{selectedLevelItem.type === "platform" ? "Plateforme" : "Sprite"} : {selectedLevelItem.name}</span>{selectedLevelItem.type === "platform" && <><label>Largeur <input aria-label="Largeur de la plateforme sélectionnée" type="number" min="10" max="2000" value={previewPlatforms[selectedLevelItem.name]?.width || 180} onChange={(event) => resizeSelectedPlatform("width", event.target.value)}/></label><label>Hauteur <input aria-label="Hauteur de la plateforme sélectionnée" type="number" min="10" max="2000" value={previewPlatforms[selectedLevelItem.name]?.height || 20} onChange={(event) => resizeSelectedPlatform("height", event.target.value)}/></label></>}<button onClick={deleteSelectedLevelItem}>Supprimer</button></>}</>}<label>Carte <input aria-label="Largeur de la carte" type="number" min="640" max="10000" step="100" value={worldSize.width} onChange={(event) => setWorldSize((old) => ({ ...old, width: Math.min(10000, Math.max(640, Number(event.target.value) || 640)) }))}/><span>×</span><input aria-label="Hauteur de la carte" type="number" min="420" max="10000" step="100" value={worldSize.height} onChange={(event) => setWorldSize((old) => ({ ...old, height: Math.min(10000, Math.max(420, Number(event.target.value) || 420)) }))}/></label><label>Personnage <select aria-label="Personnage contrôlé" value={controlledSpriteName || Object.values(previewSprites).find((sprite) => sprite?.physics && (sprite.sceneId || "scene-1") === activeSceneId)?.name || ""} onChange={(event) => { pressedGameKeys.current.clear(); setControlledSpriteName(event.target.value); }}><option value="">Automatique</option>{Object.values(previewSprites).filter((sprite) => sprite?.physics && (sprite.sceneId || "scene-1") === activeSceneId).map((sprite) => <option key={sprite.name} value={sprite.name}>{sprite.name}</option>)}</select></label><span className="game-key-hint">← → / A D : bouger · Espace : sauter</span><label>Parallaxe <select aria-label="Style de parallaxe" value={parallaxPreset} onChange={(event) => setParallaxPreset(event.target.value)}><option value="none">Désactivée</option><option value="forest">Forêt</option><option value="sunset">Coucher de soleil</option></select></label><label>Scène active <select value={activeSceneId} onChange={(e) => setActiveSceneId(e.target.value)}>{Object.values(previewScenes).map((scene) => <option key={scene.id} value={scene.id}>{scene.name}</option>)}</select></label><label>Décor <input aria-label="Couleur du décor" type="color" value={previewScenes[activeSceneId]?.background || "#ffffff"} onChange={(e) => setPreviewScenes((old) => ({ ...old, [activeSceneId]: { ...old[activeSceneId], background: e.target.value } }))}/></label><button onClick={() => { const name = window.prompt("Nom de la nouvelle scène :"); if (!name?.trim()) return; if (Object.values(previewScenes).some((scene) => scene.name.toLowerCase() === name.trim().toLowerCase())) { notify("Une scène porte déjà ce nom."); return; } const id = name.trim(); setPreviewScenes((old) => ({ ...old, [id]: { id, name: name.trim(), background: "#dceeff" } })); setActiveSceneId(id); }}>+ Nouvelle scène</button></div>
+          <div className={`preview-browser ${device === "mobile" ? "mobile-preview" : ""}`}><div className="browser-bar"><div className="browser-dots"><i/><i/><i/></div><div className="browser-address"><span><Globe2 size={11}/></span> aperçu.motamii.local</div><span className="browser-more">•••</span></div><div className="game-camera-viewport" ref={cameraViewportRef} style={{ background: previewScenes[activeSceneId]?.background || "#ffffff" }}>{parallaxLayers.map((layer) => { const offset = getParallaxOffset(cameraOffset, layer.speed); return <div key={layer.id} className={"game-parallax-layer parallax-" + layer.shape} aria-hidden="true" style={{ opacity: layer.opacity, backgroundImage: layer.shape === "mountains" ? "radial-gradient(ellipse 36% 75% at 18% 100%, " + layer.color + " 98%, transparent 100%), radial-gradient(ellipse 42% 85% at 68% 100%, " + layer.color + " 98%, transparent 100%)" : "radial-gradient(ellipse 32% 55% at 18% 100%, " + layer.color + " 98%, transparent 100%), radial-gradient(ellipse 40% 72% at 62% 100%, " + layer.color + " 98%, transparent 100%), radial-gradient(ellipse 28% 48% at 92% 100%, " + layer.color + " 98%, transparent 100%)", backgroundPosition: (-offset.x) + "px " + (-offset.y) + "px" }} />; })}<div className={"site-preview game-world-layer" + (levelEditMode ? " level-edit-active" : "")} style={{ background: "transparent", width: worldSize.width, height: worldSize.height, maxWidth: "none", margin: 0, transform: "translate(" + (-cameraOffset.x) + "px, " + (-cameraOffset.y) + "px)" }} tabIndex={0} onClick={(event) => { event.currentTarget.focus(); if (!levelEditMode) firePreviewEvent("event-click"); }} onDoubleClick={() => { if (!levelEditMode) firePreviewEvent("event-double-click"); }} onPointerDown={handleLevelPointerDown} onPointerMove={moveLevelItem} onPointerUp={finishLevelItemDrag} onPointerCancel={finishLevelItemDrag}>{blocks.map((b) => {
           if (b.type === "heading") return <h1 key={b.id}>{b.value}</h1>;
           if (b.type === "text") return <p key={b.id}>{b.value}</p>;
           if (b.type === "button") return <button key={b.id} className="site-button" onClick={() => setRunMessage(b.action || "Bonjour !")}>{b.value}</button>;
@@ -621,7 +694,7 @@ function App() {
           if (b.type === "section") return <section className="site-section" key={b.id}><h2>{b.value}</h2></section>;
           if (["cloud-variable","cloud-save","multiplayer","api"].includes(b.type)) return <div className="preview-placeholder" key={b.id}><Cloud size={14}/>{b.label} : extension à connecter</div>;
           return null;
-        })}{Object.values(previewPlatforms).filter((platform) => (platform.sceneId || "scene-1") === activeSceneId).map((platform) => <div key={platform.name} className="motamii-preview-platform" title={platform.name} style={{ left: platform.x, top: platform.y, width: platform.width, height: platform.height }}/>) }{Object.values(previewSprites).filter((sprite) => (sprite.sceneId || "scene-1") === activeSceneId).map((sprite) => <div key={sprite.name} className="motamii-preview-sprite" title={sprite.name} style={{ left: sprite.x, top: sprite.y, transform: "translate(-50%, -50%) rotate(" + sprite.direction + "deg)" }}>{String(sprite.appearance || "").startsWith("data:image/svg+xml") ? <img src={sprite.appearance} alt={sprite.name} className="preview-costume-image"/> : sprite.appearance}</div>)}{blocks.every(b => !["heading","text","button","image","section","sprite-create"].includes(b.type)) && <div className="preview-empty">Ajoute des blocs de contenu pour construire ta page.</div>}</div></div></div></div>
+        })}{Object.values(previewPlatforms).filter((platform) => (platform.sceneId || "scene-1") === activeSceneId).map((platform) => <div key={platform.name} className={"motamii-preview-platform" + (selectedLevelItem?.type === "platform" && selectedLevelItem.name === platform.name ? " level-item-selected" : "")} title={platform.name} onPointerDown={(event) => startLevelItemDrag(event, "platform", platform.name)} style={{ left: platform.x, top: platform.y, width: platform.width, height: platform.height, pointerEvents: levelEditMode ? "auto" : "none", cursor: levelEditMode ? "move" : "default" }}/>) }{Object.values(previewSprites).filter((sprite) => (sprite.sceneId || "scene-1") === activeSceneId).map((sprite) => <div key={sprite.name} className={"motamii-preview-sprite" + (selectedLevelItem?.type === "sprite" && selectedLevelItem.name === sprite.name ? " level-item-selected" : "")} title={sprite.name} onPointerDown={(event) => startLevelItemDrag(event, "sprite", sprite.name)} style={{ left: sprite.x, top: sprite.y, pointerEvents: levelEditMode ? "auto" : "none", cursor: levelEditMode ? "move" : "default", transform: "translate(-50%, -50%) rotate(" + sprite.direction + "deg)" }}>{String(sprite.appearance || "").startsWith("data:image/svg+xml") ? <img src={sprite.appearance} alt={sprite.name} className="preview-costume-image"/> : sprite.appearance}</div>)}{blocks.every(b => !["heading","text","button","image","section","sprite-create"].includes(b.type)) && <div className="preview-empty">Ajoute des blocs de contenu pour construire ta page.</div>}</div></div></div></div>
         {runMessage && <div className="run-message"><span>{runMessage}</span><button onClick={() => setRunMessage("")}><X size={13}/></button></div>}
       </section>
       {toast && <div className="toast"><span className="toast-check">✓</span>{toast}</div>}
