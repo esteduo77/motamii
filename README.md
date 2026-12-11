@@ -341,8 +341,7 @@ Le générateur HTML/CSS/JavaScript prend en charge les blocs **Image** et **Vid
 Les prochaines évolutions prévues sont :
 - **Connecteurs API** : première version disponible dans l’éditeur et l’export web avec les blocs **Requête API HTTP** et **Lire une valeur JSON**. La requête accepte GET, POST, PUT, PATCH et DELETE, une URL HTTP(S), des en-têtes publics, un corps de requête et trois variables (réponse, statut, erreur). Le bloc JSON extrait un champ imbriqué avec un chemin comme `data.user.name`. Les réponses JSON sont converties en objets ; les réponses non JSON restent du texte. Les erreurs réseau sont enregistrées dans la variable d’erreur et les erreurs HTTP dans le statut et la variable d’erreur.
 - **Sécurité et limites API** : ces requêtes s’exécutent depuis le navigateur et ne conviennent qu’aux API publiques autorisant les appels cross-origin (CORS). Les en-têtes d’authentification, cookies, clés API, jetons et secrets sont refusés. Ne place jamais de clé privée dans un projet web. La connexion à une API privée nécessitera un proxy serveur sécurisé, qui n’est pas encore inclus. Les requêtes expirent après 15 secondes dans l’export web ; les limites et quotas du fournisseur s’appliquent.
-- **Défilement** : blocs pour faire défiler la page vers le haut, le bas, un élément ou une position, avec défilement fluide.
-- **URLs et navigation** : blocs pour ouvrir une URL, rediriger la page, récupérer l’adresse courante et construire des liens cliquables.
+- **Défilement et navigation** : blocs disponibles dans l’export web pour faire défiler la page, ouvrir des URL HTTP(S), rediriger, lire l’adresse et ses paramètres, et créer des liens HTML.
 
 
 ### Utiliser les blocs API
@@ -354,3 +353,20 @@ Les prochaines évolutions prévues sont :
 5. Utilise ensuite ces variables dans les conditions et les autres blocs.
 
 Les appels peuvent être refusés par le serveur distant si sa politique CORS ne permet pas l’origine du site exporté. Les en-têtes publics ne doivent contenir aucun secret.
+
+
+## Navigation et défilement dans les sites web exportés
+
+La bibliothèque **Web & jeux** comprend maintenant des blocs de navigation et de défilement pour l’export HTML/CSS/JavaScript :
+
+- **Faire défiler la page** : aller en haut, en bas ou à une position verticale, avec animation fluide ou déplacement instantané.
+- **Défiler vers un élément** : faire apparaître un élément identifié par son ID HTML, avec un alignement réglable.
+- **Ouvrir une URL** : ouvrir une adresse HTTP(S) dans un nouvel onglet ou dans l’onglet actuel.
+- **Rediriger la page** : naviguer dans l’onglet actuel.
+- **Lire l’URL actuelle** : stocker l’adresse complète dans une variable.
+- **Lire un paramètre URL** : récupérer un paramètre de la query string (la partie après `?`) dans une variable.
+- **Créer un lien** : ajouter un lien HTML cliquable avec texte personnalisé. Les liens en nouvel onglet utilisent `noopener noreferrer`.
+
+Les URL de navigation doivent utiliser HTTP ou HTTPS ; les protocoles tels que `javascript:` sont refusés. Les textes et attributs des liens sont échappés lors de la génération HTML. Pour **Défiler vers un élément**, l’ID indiqué doit correspondre à un élément présent dans la page exportée.
+
+Dans l’interpréteur de l’aperçu, les opérations de navigation et de défilement passent par des callbacks fournis par l’environnement : elles ne déplacent pas la page de l’éditeur par défaut. L’ouverture d’un nouvel onglet peut être bloquée par les navigateurs si elle n’est pas déclenchée directement par une action utilisateur. Les blocs de navigation sont disponibles dans l’export web ; ils ne constituent pas encore une fonctionnalité du jeu 2D autonome.
