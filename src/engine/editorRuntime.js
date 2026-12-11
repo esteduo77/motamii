@@ -353,7 +353,7 @@ export function convertEditorBlocks(blocks = []) {
         const displayName = String(block.displayName || "");
         const avatarUrl = String(block.avatarUrl || "");
         const statusVariable = String(block.statusVariable || "authStatus").trim();
-        if (displayName.length > 80 || avatarUrl.length > 2048 || (avatarUrl && !/^https:\/\//i.test(avatarUrl)) || !/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(statusVariable)) throw new Error(where + " : nom, URL d’avatar ou variable de statut invalide.");
+        if (displayName.length > 80 || avatarUrl.length > 2048 || (avatarUrl && !avatarUrl.startsWith("$") && !/^https:\/\//i.test(avatarUrl)) || !/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(statusVariable)) throw new Error(where + " : nom, URL d’avatar ou variable de statut invalide.");
         return [{ type: block.type, displayName: parseTextValue(displayName), avatarUrl: parseTextValue(avatarUrl), statusVariable }];
       }
       case "auth-reset-password":
