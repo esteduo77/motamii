@@ -9,6 +9,20 @@ const DEFAULT_LIMITS = {
   maxWaitMs: 30000,
 };
 
+
+function validateApiHeaders(headers) {
+  if (!headers || typeof headers !== "object" || Array.isArray(headers) || Object.keys(headers).length > 30) return false;
+  return Object.entries(headers).every(([name, value]) =>
+    /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(name)
+    && typeof value === "string" && value.length <= 2000
+    && !/(authorization|cookie|api[-_]?key|token|secret)/i.test(name)
+  );
+}
+function isSafeApiUrl(source) {
+  try { return ["http:", "https:"].includes(new URL(String(source || "")).protocol); }
+  catch { return false; }
+}
+
 const cloneValue = (value) => {
   if (Array.isArray(value)) return value.map(cloneValue);
   if (value && typeof value === "object") {
@@ -199,6 +213,61 @@ export async function runBlocks(blocks, options = {}) {
         case "set-variable":
           context.variables[block.name] = cloneValue(getValue(block.value, context));
           break;
+        case "api-request": {
+          const method = String(block.method || "GET").toUpperCase();
+          const url = String(block.url || "").trim();
+          const headers = block.headers || {};
+          const responseVariable = String(block.responseVariable || "").trim();
+          const statusVariable = String(block.statusVariable || "apiStatus").trim();
+          const errorVariable = String(block.errorVariable || "apiError").trim();
+          const body = String(block.body || "");
+          if (!isSafeApiUrl(url) || !["GET", "POST", "PUT", "PATCH", "DELETE"].includes(method)
+            || !responseVariable || !statusVariable || !errorVariable || !validateApiHeaders(headers)
+            || body.length > 50000 || (["GET", "DELETE"].includes(method) && body)) {
+            throw new Error("Configuration de requête API invalide.");
+          }
+          const fetcher = options.fetch || globalThis.fetch;
+          if (typeof fetcher !== "function") throw new Error("La fonction fetch n’est pas disponible dans cet environnement.");
+          try {
+            const response = await fetcher(url, {
+              method,
+              headers,
+              ...(body && !["GET", "DELETE"].includes(method) ? { body } : {}),
+              ...(options.signal ? { signal: options.signal } : {}),
+            });
+            const raw = await response.text();
+            let data = raw;
+            try { data = raw ? JSON.parse(raw) : null; } catch {}
+            context.variables[responseVariable] = cloneValue(data);
+            context.variables[statusVariable] = Number(response.status) || 0;
+            context.variables[errorVariable] = response.ok ? "" : "HTTP " + response.status;
+          } catch (error) {
+            if (options.signal?.aborted) throw error;
+            context.variables[responseVariable] = null;
+            context.variables[statusVariable] = 0;
+            context.variables[errorVariable] = String(error?.message || error);
+          }
+          break;
+        }
+        case "api-json-value": {
+          const sourceVariable = String(block.sourceVariable || "").trim();
+          const targetVariable = String(block.targetVariable || "").trim();
+          const keys = String(block.path || "").split(".");
+          if (!sourceVariable || !targetVariable || !keys.length || keys.some((key) => !key || ["__proto__", "prototype", "constructor"].includes(key))) {
+            throw new Error("Chemin de donnée JSON invalide.");
+          }
+          let value = context.variables[sourceVariable];
+          for (const key of keys) {
+            if (value === null || value === undefined || !Object.prototype.hasOwnProperty.call(Object(value), key)) {
+              value = undefined;
+              break;
+            }
+            value = value[key];
+          }
+          context.variables[targetVariable] = cloneValue(value);
+          break;
+        }
+
         case "change-variable":
           context.variables[block.name] = (Number(context.variables[block.name]) || 0)
             + (Number(getValue(block.value, context)) || 0);
