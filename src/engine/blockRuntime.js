@@ -322,6 +322,12 @@ export async function runBlocks(blocks, options = {}) {
           context.variables[block.statusVariable || "authStatus"] = profile ? "profile-updated" : "error";
           break;
         }
+        case "auth-update-email": {
+          if (!options.auth?.updateEmail) throw new Error("Le changement d’adresse e-mail nécessite le runtime Supabase Auth.");
+          const result = await options.auth.updateEmail(getValue(block.email, context));
+          context.variables[block.statusVariable || "authStatus"] = result?.status || "email-change-pending";
+          break;
+        }
         case "auth-reset-password": {
           if (!options.auth?.requestPasswordReset) throw new Error("La récupération de mot de passe nécessite le runtime Supabase Auth.");
           await options.auth.requestPasswordReset(getValue(block.email, context));
