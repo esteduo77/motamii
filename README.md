@@ -426,3 +426,10 @@ Les blocs **Tableau de données** et **Cartes de données** affichent une liste 
 Les chemins de champs acceptent les propriétés imbriquées et les index, par exemple `profile.name` ou `items[0].title`. Les chemins dangereux (`__proto__`, `prototype`, `constructor`) sont bloqués. Les valeurs sont insérées comme texte, pas comme HTML ; les URL d’images sont filtrées. Le rendu est limité à 1 000 lignes ou cartes par vue.
 
 Dans l’aperçu de l’éditeur, clique sur **Exécuter** pour remplir les listes et actualiser les tableaux et cartes. Dans un site exporté, les vues sont générées avec le JavaScript embarqué et s’actualisent après les blocs qui remplissent la liste. Les vues de données sont destinées aux sites web exportés ; elles ne sont pas encore prises en charge dans l’export autonome des jeux 2D.
+
+
+## Formulaires visuels
+
+Le bloc **Formulaire** crée un formulaire accessible dans l’aperçu et dans les sites web exportés. Configure le titre, le texte du bouton et le message de confirmation, puis ajoute un champ par ligne au format `nom|Libellé|type|obligatoire|placeholder`. Types disponibles : `text`, `email`, `number`, `tel`, `url`, `textarea`, `select` et `checkbox`. Pour un menu déroulant, ajoute une sixième colonne contenant les options séparées par des points-virgules. Un formulaire accepte jusqu’à 30 champs. Les noms et valeurs sont échappés à la génération HTML ; les champs obligatoires utilisent la validation native du navigateur.
+
+À l’envoi, l’aperçu affiche le message de confirmation et les valeurs saisies dans le panneau d’exécution. Dans le site exporté, les valeurs sont disponibles dans l’événement DOM personnalisé `motamii:submit` (propriété `detail`). Aucune donnée n’est envoyée automatiquement à un serveur : il faut connecter explicitement une API ou un backend pour traiter les réponses à distance. Les formulaires ne sont pas encore pris en charge dans l’export autonome des jeux 2D.
