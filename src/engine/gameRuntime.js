@@ -175,6 +175,75 @@ const EVENTS = ${safeJson(eventHandlers)};
             }
             break;
           }
+          case "if-sprite-touching": {
+            const first = sprites.get(String(block.name || ""));
+            const second = sprites.get(String(block.other || ""));
+            const touching = Boolean(first && second &&
+              (first.sprite.sceneId || "scene-1") === (second.sprite.sceneId || "scene-1") &&
+              Math.hypot(second.sprite.x - first.sprite.x, second.sprite.y - first.sprite.y) <=
+                (Number(first.sprite.radius) || 20) + (Number(second.sprite.radius) || 20));
+            await execute(touching ? block.then : block.else || []);
+            break;
+          }
+          case "if-sprite-grounded": {
+            const entry = sprites.get(String(block.name || ""));
+            if (!entry) throw new Error("Objet introuvable : " + String(block.name || ""));
+            await execute(entry.sprite.physics && entry.sprite.physics.grounded ? block.then : block.else || []);
+            break;
+          }
+          case "keep-sprite-in-bounds": {
+            const entry = sprites.get(String(block.name || ""));
+            if (!entry) throw new Error("Objet introuvable : " + String(block.name || ""));
+            const radius = Number(entry.sprite.radius) || 20;
+            const minX = Number(block.minX), maxX = Number(block.maxX);
+            const minY = Number(block.minY), maxY = Number(block.maxY);
+            if (![minX, maxX, minY, maxY].every(Number.isFinite) || minX > maxX || minY > maxY) throw new Error("Limites du terrain invalides.");
+            entry.sprite.x = Math.max(minX + radius, Math.min(maxX - radius, entry.sprite.x));
+            entry.sprite.y = Math.max(minY + radius, Math.min(maxY - radius, entry.sprite.y));
+            renderSprite(entry);
+            break;
+          }
+          case "enable-sprite-physics": {
+            const entry = sprites.get(String(block.name || ""));
+            if (!entry) throw new Error("Objet introuvable : " + String(block.name || ""));
+            const values = [Number(block.vx), Number(block.vy), Number(block.gravity), Number(block.bounce)];
+            if (!values.every(Number.isFinite) || values[2] < 0 || values[3] < 0 || values[3] > 1) throw new Error("Paramètres physiques invalides.");
+            entry.sprite.physics = { vx: values[0], vy: values[1], gravity: values[2], bounce: values[3], grounded: false };
+            break;
+          }
+          case "jump-sprite": {
+            const entry = sprites.get(String(block.name || ""));
+            if (!entry || !entry.sprite.physics) throw new Error("Objet physique introuvable : " + String(block.name || ""));
+            const force = Number(block.force);
+            if (!Number.isFinite(force) || force <= 0 || force > 3000) throw new Error("Force de saut invalide.");
+            if (entry.sprite.physics.grounded) {
+              entry.sprite.physics.vy = -force;
+              entry.sprite.physics.grounded = false;
+            }
+            break;
+          }
+          case "set-sprite-horizontal-speed": {
+            const entry = sprites.get(String(block.name || ""));
+            const speed = Number(block.speed);
+            if (!entry || !entry.sprite.physics) throw new Error("Objet physique introuvable : " + String(block.name || ""));
+            if (!Number.isFinite(speed) || Math.abs(speed) > 10000) throw new Error("Vitesse horizontale invalide.");
+            entry.sprite.physics.vx = speed;
+            break;
+          }
+          case "platform-create": {
+            const name = String(block.name || "").trim();
+            const values = [Number(block.x), Number(block.y), Number(block.width), Number(block.height)];
+            if (!name || !values.every(Number.isFinite) || values[2] <= 0 || values[3] <= 0 || values[2] > 10000 || values[3] > 10000) throw new Error("Paramètres de plateforme invalides.");
+            const node = document.createElement("div");
+            node.className = "game-platform";
+            node.style.left = values[0] + "px";
+            node.style.top = values[1] + "px";
+            node.style.width = values[2] + "px";
+            node.style.height = values[3] + "px";
+            world.append(node);
+            platforms.set(name, { node, platform: { name, sceneId: activeSceneId, x: values[0], y: values[1], width: values[2], height: values[3] } });
+            break;
+          }
           case "log": console.log(String(valueOf(block.value) ?? "")); break;
           case "if": await execute(testCondition(block.condition) ? block.then : block.else || []); break;
           case "repeat": {
