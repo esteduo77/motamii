@@ -400,3 +400,29 @@ test("validates audio runtime volume and source values", async () => {
   await assert.rejects(runBlocks([{ type: "music-play", src: "music.mp3", volume: 2 }]), /Paramètres audio invalides/);
   await assert.rejects(runBlocks([{ type: "audio-volume", volume: -0.1 }]), /volume doit être compris/);
 });
+
+
+test("sets sprite image, resizes and toggles visibility in the block runtime", async () => {
+  const changes = [];
+  const result = await runBlocks([
+    { type: "sprite-create", name: "hero", x: 10, y: 20 },
+    { type: "set-sprite-image", name: "hero", src: "data:image/png;base64,aGVsbG8=" },
+    { type: "set-sprite-size", name: "hero", width: 120, height: 80 },
+    { type: "hide-sprite", name: "hero" },
+    { type: "show-sprite", name: "hero" },
+  ], { onSpritesChange: (sprites) => changes.push(sprites) });
+  assert.equal(result.sprites.hero.appearance, "data:image/png;base64,aGVsbG8=");
+  assert.deepEqual(result.sprites.hero.costumes, []);
+  assert.equal(result.sprites.hero.width, 120);
+  assert.equal(result.sprites.hero.height, 80);
+  assert.equal(result.sprites.hero.visible, true);
+  assert.equal(changes.length, 5);
+});
+
+test("rejects unsafe image sources and missing sprite targets", async () => {
+  await assert.rejects(runBlocks([
+    { type: "sprite-create", name: "hero" },
+    { type: "set-sprite-image", name: "hero", src: "javascript:alert(1)" },
+  ]), /Source d’image invalide/);
+  await assert.rejects(runBlocks([{ type: "set-sprite-size", name: "missing", width: 20, height: 20 }]), /Objet introuvable/);
+});
