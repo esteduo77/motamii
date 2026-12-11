@@ -294,3 +294,23 @@ test("rejects unsafe data view fields and invalid list sources", () => {
   assert.equal(validateBlocks([{ type: "data-cards", sourceList: "items", fields: "__proto__.x=Champ" }]).valid, false);
   assert.equal(validateBlocks([{ type: "api-json-to-list", sourceVariable: "payload", targetList: "items", path: "constructor.prototype" }]).valid, false);
 });
+
+test("exports accessible forms with safe field markup and submit handling", () => {
+  const result = generateWebProject({ blocks: [
+    { type: "form-view", title: "Contact", fields: "name|Nom|text|true|Votre nom\\nemail|E-mail|email|true\\nmessage|Message|textarea|false", submitLabel: "Envoyer", successMessage: "Merci !" },
+  ] });
+  const html = result.files["index.html"];
+  const js = result.files["main.js"];
+  assert.match(html, /motamii-form-view/);
+  assert.match(html, /type="email"/);
+  assert.match(html, /name="message"/);
+  assert.match(js, /motamii:submit/);
+  assert.match(js, /Merci !/);
+  assert.doesNotThrow(() => new vm.Script(js));
+  assert.equal(result.validation.warnings.length, 0);
+});
+
+test("rejects invalid form definitions during web export", () => {
+  assert.equal(validateBlocks([{ type: "form-view", title: "", fields: "name|Nom|text" }]).valid, false);
+  assert.equal(validateBlocks([{ type: "form-view", title: "Contact", fields: "role|Rôle|select" }]).valid, false);
+});
