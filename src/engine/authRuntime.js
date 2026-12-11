@@ -1,0 +1,66 @@
+const safeEmail = (value) => {
+  const email = String(value ?? "").trim();
+  if (email.length > 320 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Adresse e-mail invalide.");
+  return email;
+};
+const safePassword = (value) => {
+  const password = String(value ?? "");
+  if (password.length < 6 || password.length > 256) throw new Error("Le mot de passe doit contenir entre 6 et 256 caractères.");
+  return password;
+};
+
+export function createSupabaseAuthClient(config, options = {}) {
+  if (!config || config.provider !== "supabase") throw new Error("Le runtime de comptes Motamii prend actuellement en charge Supabase Auth uniquement.");
+  const endpoint = String(config.endpoint || "").replace(/\/$/, "");
+  const publicKey = String(config.publicKey || "");
+  if (!/^https:\/\//i.test(endpoint) || !publicKey || /(service[_ -]?role|secret|private|admin)/i.test(publicKey)) {
+    throw new Error("Configuration Supabase publique invalide.");
+  }
+  const fetcher = options.fetch || globalThis.fetch;
+  if (typeof fetcher !== "function") throw new Error("Fetch n’est pas disponible.");
+  let session = null;
+
+  const request = async (path, { method = "GET", body, authenticated = false } = {}) => {
+    const headers = { apikey: publicKey, Accept: "application/json" };
+    if (body !== undefined) headers["Content-Type"] = "application/json";
+    if (authenticated && session?.access_token) headers.Authorization = "Bearer " + session.access_token;
+    const response = await fetcher(endpoint + path, { method, headers, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) });
+    const raw = await response.text();
+    let data = null;
+    try { data = raw ? JSON.parse(raw) : null; } catch { data = { message: raw || "Réponse illisible du fournisseur." }; }
+    if (!response.ok) {
+      const message = data?.msg || data?.message || data?.error_description || data?.error || "Erreur d’authentification (HTTP " + response.status + ").";
+      throw new Error(String(message).slice(0, 500));
+    }
+    return data;
+  };
+
+  return {
+    async signUp(email, password) {
+      const data = await request("/auth/v1/signup", { method: "POST", body: { email: safeEmail(email), password: safePassword(password) } });
+      if (data?.access_token) session = data;
+      return data?.user || data;
+    },
+    async signIn(email, password) {
+      const data = await request("/auth/v1/token?grant_type=password", { method: "POST", body: { email: safeEmail(email), password: safePassword(password) } });
+      if (!data?.access_token || !data?.user) throw new Error("Le fournisseur n’a pas retourné de session valide.");
+      session = data;
+      return data.user;
+    },
+    async signOut() {
+      if (!session?.access_token) { session = null; return true; }
+      await request("/auth/v1/logout", { method: "POST", authenticated: true });
+      session = null;
+      return true;
+    },
+    async getProfile() {
+      if (!session?.access_token) return null;
+      const data = await request("/auth/v1/user", { authenticated: true });
+      return data?.user || data;
+    },
+    getSession() {
+      if (!session) return null;
+      return { user: session.user || null, expires_at: session.expires_at || null };
+    },
+  };
+}
