@@ -290,3 +290,59 @@ test("continuous physics ignores sprites from other scenes and validates time", 
   assert.equal(next.b.x, 105);
   assert.throws(() => stepPhysicsWorld(sprites, 0), /pas physique/);
 });
+
+
+test("lands on a one-way platform while falling and marks the sprite grounded", () => {
+  const sprites = {
+    hero: { name: "hero", x: 100, y: 70, radius: 10, sceneId: "level", physics: { vx: 0, vy: 100, gravity: 900, bounce: 0, grounded: false } },
+  };
+  const platforms = [{ name: "ledge", x: 40, y: 85, width: 120, height: 12, sceneId: "level" }];
+  const next = stepPhysicsWorld(sprites, 100, { minX: 0, maxX: 300, minY: 0, maxY: 200 }, "level", platforms);
+  assert.equal(next.hero.y, 75);
+  assert.equal(next.hero.physics.vy, 0);
+  assert.equal(next.hero.physics.grounded, true);
+  assert.equal(sprites.hero.y, 70, "the input world is not mutated");
+});
+
+test("allows a sprite to pass upward through a one-way platform", () => {
+  const sprites = {
+    hero: { name: "hero", x: 100, y: 100, radius: 10, sceneId: "level", physics: { vx: 0, vy: -200, gravity: 0, bounce: 0, grounded: false } },
+  };
+  const platforms = [{ name: "ledge", x: 40, y: 85, width: 120, height: 12, sceneId: "level" }];
+  const next = stepPhysicsWorld(sprites, 100, {}, "level", platforms);
+  assert.equal(next.hero.y, 80);
+  assert.equal(next.hero.physics.vy, -200);
+  assert.equal(next.hero.physics.grounded, false);
+});
+
+test("does not land on platforms without horizontal overlap or in another scene", () => {
+  const sprites = {
+    hero: { name: "hero", x: 10, y: 70, radius: 10, sceneId: "level", physics: { vx: 0, vy: 100, gravity: 900, bounce: 0, grounded: false } },
+  };
+  const platforms = [
+    { name: "far", x: 40, y: 85, width: 100, height: 10, sceneId: "level" },
+    { name: "other-level", x: 0, y: 85, width: 100, height: 10, sceneId: "other" },
+  ];
+  const next = stepPhysicsWorld(sprites, 100, {}, "level", platforms);
+  assert.equal(next.hero.y, 89);
+  assert.equal(next.hero.physics.grounded, false);
+});
+
+test("creates platforms, tests grounded state and changes horizontal speed", async () => {
+  const result = await runBlocks([
+    { type: "platform-create", name: "sol", x: 20, y: 300, width: 240, height: 16 },
+    { type: "set-sprite-horizontal-speed", name: "hero", speed: -160 },
+    { type: "if-sprite-grounded", name: "hero", then: [{ type: "set-variable", name: "state", value: "sol" }], else: [{ type: "set-variable", name: "state", value: "air" }] },
+  ], {
+    sprites: { hero: { name: "hero", x: 80, y: 280, radius: 10, sceneId: "scene-1", physics: { vx: 0, vy: 0, gravity: 900, bounce: 0, grounded: true } } },
+  });
+  assert.equal(result.platforms.sol.y, 300);
+  assert.equal(result.platforms.sol.sceneId, "scene-1");
+  assert.equal(result.sprites.hero.physics.vx, -160);
+  assert.equal(result.variables.state, "sol");
+});
+
+test("rejects invalid platform geometry and horizontal speed settings", async () => {
+  await assert.rejects(runBlocks([{ type: "platform-create", name: "bad", width: 0 }]), /Paramètres de plateforme invalides/);
+  await assert.rejects(runBlocks([{ type: "sprite-create", name: "hero" }, { type: "set-sprite-horizontal-speed", name: "hero", speed: 20 }]), /Active d’abord la physique/);
+});
