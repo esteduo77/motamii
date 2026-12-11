@@ -71,3 +71,11 @@ test("ne calcule pas un total si la consommation mensuelle manque", () => {
   assert.equal(result.services[0].rateConfigured, true);
   assert.equal(result.services[0].usageConfigured, false);
 });
+
+
+test("compte les nouvelles requêtes API dans l'estimation des coûts externes", () => {
+  const result = estimateProjectCosts([{ type: "api-request" }, { type: "api-request" }]);
+  assert.equal(result.services[0].id, "external-api");
+  assert.equal(result.services[0].blockCount, 2);
+  assert.equal(result.services[0].pricingConfigured, false);
+});
