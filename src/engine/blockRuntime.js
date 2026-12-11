@@ -314,6 +314,26 @@ export async function runBlocks(blocks, options = {}) {
           context.variables[block.statusVariable] = user ? "signed-in" : "signed-out";
           break;
         }
+        case "auth-update-profile": {
+          if (!options.auth?.updateProfile) throw new Error("La modification de profil nécessite le runtime Supabase Auth.");
+          const displayName = getValue(block.displayName, context);
+          const avatarUrl = getValue(block.avatarUrl, context);
+          const profile = await options.auth.updateProfile({ displayName, avatarUrl });
+          context.variables[block.statusVariable || "authStatus"] = profile ? "profile-updated" : "error";
+          break;
+        }
+        case "auth-reset-password": {
+          if (!options.auth?.requestPasswordReset) throw new Error("La récupération de mot de passe nécessite le runtime Supabase Auth.");
+          await options.auth.requestPasswordReset(getValue(block.email, context));
+          context.variables[block.statusVariable || "authStatus"] = "reset-email-sent";
+          break;
+        }
+        case "auth-resend-verification": {
+          if (!options.auth?.resendEmailVerification) throw new Error("La vérification d’e-mail nécessite le runtime Supabase Auth.");
+          await options.auth.resendEmailVerification(getValue(block.email, context));
+          context.variables[block.statusVariable || "authStatus"] = "verification-email-sent";
+          break;
+        }
         case "api-json-value": {
           const sourceVariable = String(block.sourceVariable || "").trim();
           const targetVariable = String(block.targetVariable || "").trim();
