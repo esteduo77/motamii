@@ -174,9 +174,10 @@ export function convertEditorBlocks(blocks = []) {
       case "set-sprite-image": {
         const name = String(block.name || "sprite").trim();
         const src = String(block.src || block.value || "").trim();
-        const remote = /^https?:\/\//i.test(src);
-        const dataImage = /^data:image\/(?:png|jpeg|gif|webp);base64,[a-z0-9+/=]+$/i.test(src);
-        const relative = /^(?!.*\.\.)(?:\.\/)?[\w.-]+(?:\/[\w.-]+)*\.(?:png|jpe?g|gif|webp)(?:[?#][^\s]*)?$/i.test(src);
+        const remote = src.startsWith("http://") || src.startsWith("https://");
+        const dataVideo = ["data:video/mp4;base64,", "data:video/webm;base64,", "data:video/ogg;base64,", "data:video/x-m4v;base64,"].some((prefix) => src.startsWith(prefix));
+        const videoPath = src.split("?")[0].split("#")[0].toLowerCase();
+        const relative = !src.includes("..") && !src.startsWith("/") && !src.includes(":") && [".mp4", ".webm", ".ogv", ".m4v"].some((extension) => videoPath.endsWith(extension));
         if (!name || !src || (!remote && !dataImage && !relative)) throw new Error(where + " : image invalide. Utilise une URL HTTP(S), un fichier image importé ou un chemin PNG/JPG/GIF/WebP relatif.");
         return [{ type: "set-sprite-image", name, src }];
       }
