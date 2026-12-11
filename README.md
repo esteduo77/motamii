@@ -380,3 +380,8 @@ Lorsque le mode d’aperçu **Mobile** est sélectionné, Motamii affiche des co
 ### Clonage direct depuis l’éditeur de niveau
 
 En mode **Éditer le niveau**, sélectionne un sprite dans l’aperçu : le bouton **Cloner le sprite** crée immédiatement une copie légèrement décalée. Le clone conserve son apparence, ses costumes, sa taille, sa scène et ses paramètres physiques. Son nom est rendu unique automatiquement et la copie devient l’élément sélectionné pour pouvoir la déplacer. Le bloc **Cloner un objet** reste également disponible pour créer des copies pendant l’exécution du jeu.
+
+
+### Champs de saisie intégrés
+
+Le bloc Saisir du texte ouvre désormais un panneau de saisie intégré à l’aperçu au lieu d’une fenêtre système. Le mode Texte affiche un champ texte et le mode Nombre un champ numérique avec inputmode decimal et validation avant enregistrement dans la variable choisie. Sur téléphone, le navigateur peut ainsi proposer un clavier numérique adapté ; le clavier exact dépend toujours de l’appareil et du navigateur. La saisie peut être validée ou annulée.
