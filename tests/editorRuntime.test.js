@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { convertEditorBlocks, parseEditorCondition, runEditorProject } from "../src/engine/editorRuntime.js";
+import { convertEditorBlocks, getEditorEventHandlers, parseEditorCondition, runEditorProject } from "../src/engine/editorRuntime.js";
 
 test("converts nested editor conditions and loops into runtime instructions", async () => {
   const result = await runEditorProject([
@@ -130,4 +130,24 @@ test("requires an input handler and rejects invalid numeric keyboard input", asy
   await assert.rejects(runEditorProject([{ type: "text-input", value: "age", inputKind: "number" }], {
     input: async () => "pas un nombre",
   }), /nombre valide/);
+});
+
+
+test("extracts keyboard and preview event scripts without treating them as sequential code", () => {
+  const blocks = [
+    { type: "event-key-down", key: "Enter", body: [{ type: "text", value: "validé" }] },
+    { type: "event-click", body: [{ type: "variable", value: "clicked", initial: "true" }] },
+  ];
+  const handlers = getEditorEventHandlers(blocks);
+  assert.equal(handlers.length, 2);
+  assert.equal(handlers[0].type, "event-key-down");
+  assert.deepEqual(handlers[0].blocks, [{ type: "log", value: "validé" }]);
+  assert.deepEqual(convertEditorBlocks(blocks).warnings, []);
+});
+
+test("reports unsupported blocks inside an event script", () => {
+  const handlers = getEditorEventHandlers([
+    { type: "event-click", body: [{ type: "multiplayer", label: "Multijoueur" }] },
+  ]);
+  assert.equal(handlers[0].warnings.length, 1);
 });
