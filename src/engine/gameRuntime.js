@@ -210,6 +210,41 @@ const EVENTS = ${safeJson(eventHandlers)};
             if (costumeControlled.has(sourceName)) costumeControlled.add(cloneName);
             break;
           }
+          case "set-sprite-image": {
+            const name = String(block.name || "sprite").trim();
+            const entry = sprites.get(name);
+            const src = String(block.src || "").trim();
+            const remote = /^https?:\/\//i.test(src);
+            const dataImage = /^data:image\/(?:png|jpeg|gif|webp);base64,[a-z0-9+/=]+$/i.test(src);
+            const relative = /^(?!.*\.\.)(?:\.\/)?[\w.-]+(?:\/[\w.-]+)*\.(?:png|jpe?g|gif|webp)(?:[?#][^\s]*)?$/i.test(src);
+            if (!entry) throw new Error("Objet introuvable : " + name);
+            if (!src || (!remote && !dataImage && !relative)) throw new Error("Source d’image invalide.");
+            entry.sprite.appearance = src;
+            entry.sprite.costumes = [];
+            entry.sprite.costumeIndex = 0;
+            renderSprite(entry);
+            break;
+          }
+          case "set-sprite-size": {
+            const name = String(block.name || "sprite").trim();
+            const entry = sprites.get(name);
+            const width = Number(block.width), height = Number(block.height);
+            if (!entry) throw new Error("Objet introuvable : " + name);
+            if (![width, height].every(Number.isFinite) || width < 1 || height < 1 || width > 2000 || height > 2000) throw new Error("Dimensions d’image invalides (1 à 2000 pixels).");
+            entry.sprite.width = width;
+            entry.sprite.height = height;
+            renderSprite(entry);
+            break;
+          }
+          case "show-sprite":
+          case "hide-sprite": {
+            const name = String(block.name || "sprite").trim();
+            const entry = sprites.get(name);
+            if (!entry) throw new Error("Objet introuvable : " + name);
+            entry.sprite.visible = block.type === "show-sprite";
+            renderSprite(entry);
+            break;
+          }
           case "move-sprite": {
             const entry = sprites.get(String(block.name || "sprite"));
             if (!entry) throw new Error("Objet introuvable : " + String(block.name || "sprite"));
@@ -423,7 +458,7 @@ const EVENTS = ${safeJson(eventHandlers)};
   function addAppearance(node, value) {
     node.replaceChildren();
     const appearance = String(value || "⭐");
-    if (/^(data:image\\/(?:png|jpeg|gif|webp|svg\\+xml);|https?:\\/\\/)/i.test(appearance)) {
+    if (/^(data:image\\/(?:png|jpeg|gif|webp|svg\\+xml);|https?:\\/\\/|(?:\.\/)?[\w.-]+(?:\/[\w.-]+)*\.(?:png|jpe?g|gif|webp)(?:[?#][^\s]*)?$)/i.test(appearance)) {
       const image = document.createElement("img");
       image.alt = "";
       image.src = appearance;
@@ -436,14 +471,14 @@ const EVENTS = ${safeJson(eventHandlers)};
   function createSpriteNode(key, sprite) {
     const node = document.createElement("div");
     node.className = "game-sprite";
-    node.style.width = Math.max(24, (Number(sprite.radius) || 20) * 2) + "px";
-    node.style.height = Math.max(24, (Number(sprite.radius) || 20) * 2) + "px";
+    node.style.width = Math.max(1, Number(sprite.width) || (Number(sprite.radius) || 20) * 2) + "px";
+    node.style.height = Math.max(1, Number(sprite.height) || (Number(sprite.radius) || 20) * 2) + "px";
     node.setAttribute("aria-label", sprite.name || key);
     world.append(node);
     const entry = { node, sprite };
     sprites.set(key, entry);
     renderSprite(entry);
-    node.hidden = (sprite.sceneId || "scene-1") !== activeSceneId;
+    node.hidden = sprite.visible === false || (sprite.sceneId || "scene-1") !== activeSceneId;
     node.addEventListener("click", () => runEvent("event-click", key));
     node.addEventListener("dblclick", () => runEvent("event-double-click", key));
     node.addEventListener("pointerdown", () => runEvent("event-pointer-down", key));
@@ -473,6 +508,9 @@ const EVENTS = ${safeJson(eventHandlers)};
     const costume = Array.isArray(sprite.costumes) && sprite.costumes.length
       ? sprite.costumes[sprite.costumeIndex || 0]
       : sprite.appearance;
+    node.style.width = Math.max(1, Number(sprite.width) || (Number(sprite.radius) || 20) * 2) + "px";
+    node.style.height = Math.max(1, Number(sprite.height) || (Number(sprite.radius) || 20) * 2) + "px";
+    node.hidden = sprite.visible === false || (sprite.sceneId || "scene-1") !== activeSceneId;
     addAppearance(node, costume || sprite.appearance);
   }
 
@@ -509,7 +547,7 @@ const EVENTS = ${safeJson(eventHandlers)};
     keys.clear();
     viewport.style.background = LEVEL.scenes[sceneId].background || "#fff";
     for (const entry of sprites.values()) {
-      entry.node.hidden = (entry.sprite.sceneId || "scene-1") !== sceneId;
+      entry.node.hidden = entry.sprite.visible === false || (entry.sprite.sceneId || "scene-1") !== sceneId;
     }
     for (const entry of platforms.values()) {
       entry.node.hidden = (entry.platform.sceneId || "scene-1") !== sceneId;
