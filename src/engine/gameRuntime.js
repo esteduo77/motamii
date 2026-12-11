@@ -230,6 +230,30 @@ const EVENTS = ${safeJson(eventHandlers)};
             entry.sprite.physics.vx = speed;
             break;
           }
+          case "scene-create": {
+            const name = String(block.name || "").trim();
+            if (!name) throw new Error("Nom de scène manquant.");
+            const id = "runtime-scene-" + name.toLowerCase().replace(/[^a-z0-9_-]+/g, "-");
+            if (LEVEL.scenes[id] || Object.values(LEVEL.scenes).some((scene) => scene.name === name)) throw new Error("Cette scène existe déjà : " + name);
+            LEVEL.scenes[id] = { id, name, background: String(block.background || "#ffffff") };
+            renderNavigation();
+            break;
+          }
+          case "scene-switch": {
+            const name = String(block.name || "").trim();
+            const scene = Object.values(LEVEL.scenes).find((item) => item.id === name || item.name === name);
+            if (!scene) throw new Error("Scène introuvable : " + name);
+            switchScene(scene.id);
+            break;
+          }
+          case "scene-set-background": {
+            const background = String(block.background || "").trim();
+            if (!background || background.length > 100) throw new Error("Arrière-plan invalide.");
+            LEVEL.scenes[activeSceneId].background = background;
+            viewport.style.background = background;
+            renderNavigation();
+            break;
+          }
           case "platform-create": {
             const name = String(block.name || "").trim();
             const values = [Number(block.x), Number(block.y), Number(block.width), Number(block.height)];
