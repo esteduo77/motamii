@@ -498,3 +498,9 @@ test("supports masked password keyboard input without numeric conversion", async
   assert.equal(receivedKind, "password");
   assert.equal(result.variables.password, "private-value");
 });
+
+test("converts the authenticated email change block", () => {
+  const converted = convertEditorBlocks([{ type: "auth-update-email", email: "$newEmail", statusVariable: "emailStatus" }]);
+  assert.deepEqual(converted.blocks, [{ type: "auth-update-email", email: { kind: "variable", name: "newEmail" }, statusVariable: "emailStatus" }]);
+  assert.throws(() => convertEditorBlocks([{ type: "auth-update-email", email: "", statusVariable: "emailStatus" }]), /adresse e-mail/);
+});
