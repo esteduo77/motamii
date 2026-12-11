@@ -241,3 +241,33 @@ test("rejects invalid collision targets and boundary values", () => {
   assert.throws(() => convertEditorBlocks([{ type: "if-sprite-touching", name: "joueur", other: "joueur" }]), /deux objets différents/);
   assert.throws(() => convertEditorBlocks([{ type: "keep-sprite-in-bounds", name: "joueur", minX: "30", maxX: "10" }]), /limites du terrain invalides/);
 });
+
+
+test("converts and runs physics, jump and bounded time-step blocks", async () => {
+  const converted = convertEditorBlocks([
+    { type: "enable-sprite-physics", name: "hero", vx: "10", vy: "0", gravity: "900", bounce: "0.25" },
+    { type: "physics-step", name: "hero", deltaMs: "16.67", minX: "0", maxX: "300", minY: "0", maxY: "200" },
+    { type: "jump-sprite", name: "hero", force: "420" },
+  ]);
+  assert.deepEqual(converted.blocks, [
+    { type: "enable-sprite-physics", name: "hero", vx: 10, vy: 0, gravity: 900, bounce: 0.25 },
+    { type: "physics-step", name: "hero", deltaMs: 16.67, minX: 0, maxX: 300, minY: 0, maxY: 200 },
+    { type: "jump-sprite", name: "hero", force: 420 },
+  ]);
+  const result = await runEditorProject([
+    { type: "sprite-create", name: "hero", x: "100", y: "389" },
+    { type: "enable-sprite-physics", name: "hero", gravity: "1000", bounce: "0" },
+    { type: "physics-step", name: "hero", deltaMs: "100", minX: "0", maxX: "300", minY: "0", maxY: "400" },
+    { type: "jump-sprite", name: "hero", force: "300" },
+    { type: "physics-step", name: "hero", deltaMs: "100", minX: "0", maxX: "300", minY: "0", maxY: "400" },
+  ]);
+  assert.equal(result.sprites.hero.physics.vy, -200);
+  assert.equal(result.sprites.hero.physics.grounded, false);
+  assert.equal(result.warnings.length, 0);
+});
+
+test("rejects invalid editor physics settings", () => {
+  assert.throws(() => convertEditorBlocks([{ type: "enable-sprite-physics", name: "hero", gravity: "-10" }]), /paramètres physiques invalides/);
+  assert.throws(() => convertEditorBlocks([{ type: "physics-step", name: "hero", deltaMs: "0" }]), /pas de temps ou limites physiques invalides/);
+  assert.throws(() => convertEditorBlocks([{ type: "jump-sprite", name: "hero", force: "0" }]), /force de saut invalide/);
+});
