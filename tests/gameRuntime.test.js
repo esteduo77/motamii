@@ -31,6 +31,14 @@ test("generates standalone game files with scenes, sprites, platforms and camera
   assert.deepEqual(Object.keys(result.files).sort(), ["index.html", "main.js", "styles.css"]);
   assert.match(result.files["index.html"], /scene-navigation/);
   assert.match(result.files["index.html"], /Espace pour sauter/);
+  assert.match(result.files["index.html"], /game-touch-controls/);
+  assert.match(result.files["index.html"], /data-game-key="arrowleft"/);
+  assert.match(result.files["index.html"], /data-game-key="arrowright"/);
+  assert.match(result.files["index.html"], /data-game-key=" "/);
+  assert.match(result.files["styles.css"], /game-touch-controls/);
+  assert.match(result.files["main.js"], /querySelectorAll\("\[data-game-key\]"\)/);
+  assert.match(result.files["main.js"], /pointerdown/);
+  assert.match(result.files["main.js"], /pointercancel/);
   assert.match(result.files["main.js"], /switchScene/);
   assert.match(result.files["main.js"], /game-platform/);
   assert.match(result.files["main.js"], /game-sprite/);
