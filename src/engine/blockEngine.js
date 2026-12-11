@@ -8,7 +8,7 @@ const escapeHtml = (value = "") => String(value).replace(/[&<>"']/g, (char) => (
 const quoteJs = (value) => JSON.stringify(value ?? "");
 const supportedTypes = new Set([
   "heading", "text", "button", "image", "section",
-  "variable", "local-save", "local-read", "game-score", "text-input",
+  "variable", "local-save", "local-read", "game-score", "text-input", "media-input",
   "condition", "repeat", "wait",
   "video-play", "video-pause", "video-resume", "video-stop", "video-volume",
   "api-request", "api-json-value", "scroll-page", "scroll-to-element", "open-url", "navigate-url", "get-current-url", "get-url-parameter", "create-link",
@@ -89,6 +89,10 @@ export function validateBlocks(blocks = []) {
       return;
     }
     if (!block.type) errors.push(position + " : type manquant.");
+    if (block.type === "media-input") {
+      if (!/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(String(block.value || ""))) errors.push(position + " : nom de variable média invalide.");
+      if (!["image", "audio", "video", "all"].includes(block.mediaKind || "all")) errors.push(position + " : type de média invalide.");
+    }
     if (block.type === "text-input") {
       if (!/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(String(block.value || ""))) errors.push(position + " : nom de variable de saisie invalide.");
       if (!["text", "number"].includes(block.inputKind || "text")) errors.push(position + " : type de saisie invalide.");
@@ -178,6 +182,12 @@ function compileStatements(blocks, path = "root") {
       case "variable":
         statements.push("motamiiVars[" + quoteJs(String(block.value || "")) + "] = " + initialValue(block) + ";");
         break;
+      case "media-input": {
+        const variableName = String(block.value || "").trim();
+        const kind = block.mediaKind || "all";
+        statements.push("{ const media = await motamiiSelectMedia(" + quoteJs(kind) + "); if (media) { motamiiVars[" + quoteJs(variableName) + "] = media.dataUrl; motamiiVars[" + quoteJs(variableName + "Name") + "] = media.name; motamiiVars[" + quoteJs(variableName + "Type") + "] = media.type; motamiiRenderMedia(media); } }");
+        break;
+      }
       case "text-input": {
         const variableName = String(block.value || "").trim();
         statements.push("{ const answer = await motamiiInput(" + quoteJs(block.prompt || (block.inputKind === "number" ? "Saisis un nombre :" : "Saisis un texte :")) + ", " + quoteJs(block.inputKind || "text") + "); if (answer !== null) motamiiVars[" + quoteJs(variableName) + "] = answer; }");
@@ -306,6 +316,8 @@ export function generateWebProject({ name = "Mon projet Motamii", blocks = [] } 
     ".motamii-input-actions button{border:0;border-radius:8px;padding:10px 16px;font:inherit;cursor:pointer}",
     ".motamii-input-cancel{background:#edf0f5;color:#273247}",
     ".motamii-input-submit{background:#7658ee;color:#fff}",
+    ".motamii-media-item{display:block;max-width:100%;max-height:70vh;margin:16px 0;border-radius:12px}",
+    ".motamii-media-caption{margin:8px 0;color:#596273;font-size:12px}",
   ];
 
   blocks.forEach((block, index) => {
@@ -346,6 +358,7 @@ export function generateWebProject({ name = "Mon projet Motamii", blocks = [] } 
   const javascript = '// Généré par Motamii Studio. Les structures logiques imbriquées sont exécutées dans ce fichier.\n' +
     'const motamiiVars = Object.create(null);\n' +
     'function motamiiInput(prompt, kind = "text") { return new Promise((resolve) => { const backdrop = document.createElement("div"); backdrop.className = "motamii-input-backdrop"; const form = document.createElement("form"); form.className = "motamii-input-dialog"; form.setAttribute("role", "dialog"); form.setAttribute("aria-modal", "true"); const title = document.createElement("label"); title.className = "motamii-input-title"; title.textContent = String(prompt || (kind === "number" ? "Saisis un nombre :" : "Saisis un texte :")); const field = document.createElement("input"); field.type = kind === "number" ? "number" : "text"; field.inputMode = kind === "number" ? "decimal" : "text"; if (kind === "number") field.step = "any"; field.required = true; field.className = "motamii-input-field"; title.append(field); const actions = document.createElement("div"); actions.className = "motamii-input-actions"; const cancel = document.createElement("button"); cancel.type = "button"; cancel.textContent = "Annuler"; cancel.className = "motamii-input-cancel"; const submit = document.createElement("button"); submit.type = "submit"; submit.textContent = "Valider"; submit.className = "motamii-input-submit"; actions.append(cancel, submit); form.append(title, actions); backdrop.append(form); document.body.append(backdrop); const finish = (value) => { backdrop.remove(); resolve(value); }; cancel.addEventListener("click", () => finish(null)); backdrop.addEventListener("click", (event) => { if (event.target === backdrop) finish(null); }); form.addEventListener("submit", (event) => { event.preventDefault(); if (!field.reportValidity()) return; const value = field.value; if (kind === "number" && (value.trim() === "" || !Number.isFinite(Number(value)))) { field.setCustomValidity("Saisis un nombre valide."); field.reportValidity(); return; } finish(kind === "number" ? Number(value) : value); }); field.addEventListener("input", () => field.setCustomValidity("")); field.focus(); }); }\n' +
+    "function motamiiSelectMedia(kind = \"all\") { return new Promise((resolve) => { const picker = document.createElement(\"input\"); picker.type = \"file\"; picker.accept = kind === \"all\" ? \"image/*,audio/*,video/*\" : kind + \"/*\"; picker.hidden = true; document.body.append(picker); const finish = (value) => { picker.remove(); resolve(value); }; picker.addEventListener(\"change\", () => { const file = picker.files && picker.files[0]; if (!file) return finish(null); if (!/^(image|audio|video)\\//.test(file.type) || (kind !== \"all\" && !file.type.startsWith(kind + \"/\")) || file.size > 10 * 1024 * 1024) return finish(null); const reader = new FileReader(); reader.onload = () => finish({ dataUrl: String(reader.result), name: file.name, type: file.type, size: file.size }); reader.onerror = () => finish(null); reader.readAsDataURL(file); }); picker.addEventListener(\"cancel\", () => finish(null)); picker.click(); }); }\nfunction motamiiRenderMedia(media) { const host = document.getElementById(\"motamii-media-output\"); if (!host) return; const element = document.createElement(media.type.startsWith(\"image/\") ? \"img\" : media.type.startsWith(\"video/\") ? \"video\" : \"audio\"); element.className = \"motamii-media-item\"; element.src = media.dataUrl; if (element.tagName !== \"IMG\") element.controls = true; if (element.tagName === \"VIDEO\") element.playsInline = true; const caption = document.createElement(\"p\"); caption.className = \"motamii-media-caption\"; caption.textContent = media.name; host.replaceChildren(caption, element); }\n" +
     'document.addEventListener("DOMContentLoaded", async () => {\n' +
     '  document.querySelectorAll("[data-motamii-volume]").forEach((player) => { player.volume = Number(player.dataset.motamiiVolume); const playback = player.play(); if (playback?.catch) playback.catch(() => {}); });\n' +
     (scripts.length ? scripts.map((line) => "  " + line).join("\n") + "\n" : "") +
