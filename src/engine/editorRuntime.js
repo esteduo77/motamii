@@ -349,6 +349,20 @@ export function convertEditorBlocks(blocks = []) {
         if (!/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(userVariable) || !/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(statusVariable)) throw new Error(where + " : noms de variables de profil invalides.");
         return [{ type: block.type, userVariable, statusVariable }];
       }
+      case "auth-update-profile": {
+        const displayName = String(block.displayName || "");
+        const avatarUrl = String(block.avatarUrl || "");
+        const statusVariable = String(block.statusVariable || "authStatus").trim();
+        if (displayName.length > 80 || avatarUrl.length > 2048 || (avatarUrl && !/^https:\/\//i.test(avatarUrl)) || !/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(statusVariable)) throw new Error(where + " : nom, URL d’avatar ou variable de statut invalide.");
+        return [{ type: block.type, displayName: parseTextValue(displayName), avatarUrl: parseTextValue(avatarUrl), statusVariable }];
+      }
+      case "auth-reset-password":
+      case "auth-resend-verification": {
+        const email = String(block.email || "").trim();
+        const statusVariable = String(block.statusVariable || "authStatus").trim();
+        if (!email || !/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(statusVariable)) throw new Error(where + " : renseigne l’e-mail et une variable de statut valide.");
+        return [{ type: block.type, email: parseTextValue(email), statusVariable }];
+      }
       case "api-request": {
         const url = String(block.url || "").trim();
         let parsedUrl;
