@@ -13,7 +13,7 @@ const quoteJs = (value) => JSON.stringify(value ?? "");
 const supportedTypes = new Set([
   "heading", "text", "button", "image", "section",
   "variable", "local-save", "local-read", "game-score", "text-input", "media-input", "list-create", "list-add", "list-remove", "api-json-to-list", "data-table", "data-cards", "form-view",
-  "condition", "repeat", "wait",
+  "condition", "repeat", "wait", "auth-sign-up", "auth-sign-in", "auth-sign-out", "auth-get-profile", "auth-require-user",
   "video-play", "video-pause", "video-resume", "video-stop", "video-volume",
   "api-request", "api-json-value", "scroll-page", "scroll-to-element", "open-url", "navigate-url", "get-current-url", "get-url-parameter", "create-link",
 ]);
@@ -76,6 +76,9 @@ function walkBlocks(blocks, visit, path = "Bloc") {
       walkBlocks(Array.isArray(block.else) ? block.else : [], visit, position + " / SINON");
     } else if (block && block.type === "repeat") {
       walkBlocks(Array.isArray(block.body) ? block.body : [], visit, position + " / FAIRE");
+    } else if (block && block.type === "auth-require-user") {
+      walkBlocks(Array.isArray(block.then) ? block.then : [], visit, position + " / CONNECTÉ");
+      walkBlocks(Array.isArray(block.else) ? block.else : [], visit, position + " / NON CONNECTÉ");
     }
   });
 }
@@ -112,6 +115,12 @@ export function validateBlocks(blocks = []) {
       if (!["text", "number"].includes(block.inputKind || "text")) errors.push(position + " : type de saisie invalide.");
       if (String(block.prompt || "").length > 500) errors.push(position + " : question trop longue (500 caractères maximum).");
     }
+    if (block.type === "auth-require-user" && !/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(String(block.userVariable || "authUser"))) errors.push(position + " : nom de variable utilisateur invalide.");
+    if (["auth-sign-up", "auth-sign-in"].includes(block.type)) {
+      if (!String(block.email || "").trim() || !String(block.password || "").startsWith("$")) errors.push(position + " : indique un e-mail et un mot de passe provenant d’une variable ($password).");
+      if (!/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(String(block.userVariable || "authUser")) || !/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(String(block.statusVariable || "authStatus"))) errors.push(position + " : variables de résultat invalides.");
+    }
+    if (block.type === "auth-get-profile" && (!/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(String(block.userVariable || "authUser")) || !/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(String(block.statusVariable || "authStatus")))) errors.push(position + " : variables de profil invalides.");
     if (block.type === "variable") {
       const variableName = String(block.value || "").trim();
       if (!variableName) errors.push(position + " : nom de variable manquant.");
@@ -237,6 +246,30 @@ function compileStatements(blocks, path = "root") {
         statements.push("{ const answer = await motamiiInput(" + quoteJs(block.prompt || (block.inputKind === "number" ? "Saisis un nombre :" : "Saisis un texte :")) + ", " + quoteJs(block.inputKind || "text") + "); if (answer !== null) motamiiVars[" + quoteJs(variableName) + "] = answer; }");
         break;
       }
+      case "auth-sign-up":
+      case "auth-sign-in": {
+        const email = String(block.email || "").trim();
+        const emailCode = email.startsWith("$") ? "String(motamiiVars[" + quoteJs(email.slice(1)) + "] ?? \"\" )" : quoteJs(email);
+        const passwordVariable = String(block.password || "").slice(1);
+        const userVariable = String(block.userVariable || "authUser");
+        const statusVariable = String(block.statusVariable || "authStatus");
+        statements.push("{ const authResult = await motamiiAuth." + (block.type === "auth-sign-up" ? "signUp" : "signIn") + "(" + emailCode + ", String(motamiiVars[" + quoteJs(passwordVariable) + "] ?? \"\")); motamiiVars[" + quoteJs(userVariable) + "] = authResult.user; motamiiVars[" + quoteJs(statusVariable) + "] = authResult.status; }");
+        break;
+      }
+      case "auth-sign-out":
+        statements.push("await motamiiAuth.signOut(); motamiiVars[" + quoteJs(String(block.statusVariable || "authStatus")) + "] = \"signed-out\";");
+        break;
+      case "auth-get-profile":
+        statements.push("{ const profile = await motamiiAuth.getProfile(); motamiiVars[" + quoteJs(String(block.userVariable || "authUser")) + "] = profile; motamiiVars[" + quoteJs(String(block.statusVariable || "authStatus")) + "] = profile ? \"signed-in\" : \"signed-out\"; }");
+        break;
+      case "auth-require-user": {
+        const userVariable = String(block.userVariable || "authUser");
+        statements.push("{ const currentUser = await motamiiAuth.getProfile(); motamiiVars[" + quoteJs(userVariable) + "] = currentUser; if (currentUser) {");
+        statements.push(compileStatements(block.then || [], id + "_authenticated"));
+        if ((block.else || []).length) { statements.push("} else {"); statements.push(compileStatements(block.else || [], id + "_anonymous")); }
+        statements.push("} }");
+        break;
+      }
       case "condition":
         statements.push("if (" + parseCondition(block.value) + ") {");
         statements.push(compileStatements(block.then || [], id + "_then"));
@@ -332,8 +365,15 @@ function compileStatements(blocks, path = "root") {
 }
 
 /** Generate HTML, CSS and JavaScript files for a supported web project. */
-export function generateWebProject({ name = "Mon projet Motamii", blocks = [] } = {}) {
+export function generateWebProject({ name = "Mon projet Motamii", blocks = [], authConfig = null } = {}) {
   const validation = validateBlocks(blocks);
+  let usesAuth = false;
+  walkBlocks(blocks, (block) => { if (block && ["auth-sign-up", "auth-sign-in", "auth-sign-out", "auth-get-profile", "auth-require-user"].includes(block.type)) usesAuth = true; });
+  if (usesAuth && (!authConfig || authConfig.provider !== "supabase" || !/^https:\/\//i.test(String(authConfig.endpoint || "")) || !String(authConfig.publicKey || "").trim() || /(service[_ -]?role|secret|private|admin)/i.test(String(authConfig.publicKey)))) {
+    const error = new Error("Configure Supabase Auth avec une URL HTTPS et une clé anon/publishable publique avant l’export.");
+    error.validation = { valid: false, errors: [error.message], warnings: validation.warnings };
+    throw error;
+  }
   if (!validation.valid) {
     const error = new Error("Le projet contient des erreurs.");
     error.validation = validation;
@@ -432,7 +472,8 @@ export function generateWebProject({ name = "Mon projet Motamii", blocks = [] } 
     '\n  <div id="motamii-media-output"></div>\n  <div id="motamii-runtime-output" aria-live="polite"></div>\n  <script type="module" src="./main.js"></script>\n</body>\n</html>\n';
   const javascript = '// Généré par Motamii Studio. Les structures logiques imbriquées sont exécutées dans ce fichier.\n' +
     'const motamiiVars = Object.create(null);\n' +
-    getDataViewRuntimeSource() +
+  const authRuntimeCode = usesAuth ? "function createMotamiiAuth(config) {\n  let session = null; let refreshTimer = null;\n  const profile = (user) => user ? { id: user.id || \"\", email: user.email || \"\", created_at: user.created_at || null } : null;\n  const request = async (path, method = \"GET\", body, authenticated = false) => {\n    const headers = { apikey: config.publicKey, Accept: \"application/json\" }; if (body !== undefined) headers[\"Content-Type\"] = \"application/json\";\n    if (authenticated && session && session.access_token) headers.Authorization = \"Bearer \" + session.access_token;\n    const response = await fetch(config.endpoint + path, { method, headers, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) });\n    const raw = await response.text(); let data = null; try { data = raw ? JSON.parse(raw) : null; } catch { data = { message: raw }; }\n    if (!response.ok) throw new Error(String(data && (data.msg || data.message || data.error_description || data.error) || \"Erreur Supabase (\" + response.status + \").\").slice(0, 500)); return data;\n  };\n  const setSession = (value) => { session = value || null; if (refreshTimer) clearTimeout(refreshTimer); refreshTimer = null;\n    if (session && session.refresh_token && session.expires_in) { const delay = Math.max(10000, (Number(session.expires_in) - 60) * 1000); refreshTimer = setTimeout(async () => { try { setSession(await request(\"/auth/v1/token?grant_type=refresh_token\", \"POST\", { refresh_token: session.refresh_token })); } catch { setSession(null); } }, delay); }\n  };\n  return {\n    async signUp(email, password) { const data = await request(\"/auth/v1/signup\", \"POST\", { email: String(email).trim(), password: String(password) }); if (data && data.access_token) setSession(data); return { user: profile(data && (data.user || data)), status: data && data.access_token ? \"success\" : \"pending-confirmation\" }; },\n    async signIn(email, password) { const data = await request(\"/auth/v1/token?grant_type=password\", \"POST\", { email: String(email).trim(), password: String(password) }); if (!data || !data.access_token || !data.user) throw new Error(\"Supabase n’a pas retourné de session valide.\"); setSession(data); return { user: profile(data.user), status: \"success\" }; },\n    async signOut() { try { if (session && session.access_token) await request(\"/auth/v1/logout\", \"POST\", undefined, true); } finally { setSession(null); } },\n    async getProfile() { if (!session || !session.access_token) return null; const data = await request(\"/auth/v1/user\", \"GET\", undefined, true); return profile(data && (data.user || data)); }\n  };\n}\nconst motamiiAuth = createMotamiiAuth(\" + JSON.stringify({ endpoint: String(authConfig.endpoint).replace(/\\/$/, \"\"), publicKey: String(authConfig.publicKey) }) + \");" : "const motamiiAuth = null;";
+    authRuntimeCode + '\n' + getDataViewRuntimeSource() +
     'function motamiiInput(prompt, kind = "text") { return new Promise((resolve) => { const backdrop = document.createElement("div"); backdrop.className = "motamii-input-backdrop"; const form = document.createElement("form"); form.className = "motamii-input-dialog"; form.setAttribute("role", "dialog"); form.setAttribute("aria-modal", "true"); const title = document.createElement("label"); title.className = "motamii-input-title"; title.textContent = String(prompt || (kind === "number" ? "Saisis un nombre :" : "Saisis un texte :")); const field = document.createElement("input"); field.type = kind === "number" ? "number" : "text"; field.inputMode = kind === "number" ? "decimal" : "text"; if (kind === "number") field.step = "any"; field.required = true; field.className = "motamii-input-field"; title.append(field); const actions = document.createElement("div"); actions.className = "motamii-input-actions"; const cancel = document.createElement("button"); cancel.type = "button"; cancel.textContent = "Annuler"; cancel.className = "motamii-input-cancel"; const submit = document.createElement("button"); submit.type = "submit"; submit.textContent = "Valider"; submit.className = "motamii-input-submit"; actions.append(cancel, submit); form.append(title, actions); backdrop.append(form); document.body.append(backdrop); const finish = (value) => { backdrop.remove(); resolve(value); }; cancel.addEventListener("click", () => finish(null)); backdrop.addEventListener("click", (event) => { if (event.target === backdrop) finish(null); }); form.addEventListener("submit", (event) => { event.preventDefault(); if (!field.reportValidity()) return; const value = field.value; if (kind === "number" && (value.trim() === "" || !Number.isFinite(Number(value)))) { field.setCustomValidity("Saisis un nombre valide."); field.reportValidity(); return; } finish(kind === "number" ? Number(value) : value); }); field.addEventListener("input", () => field.setCustomValidity("")); field.focus(); }); }\n' +
     "function motamiiSelectMedia(kind = \"all\") { return new Promise((resolve) => { const picker = document.createElement(\"input\"); picker.type = \"file\"; picker.accept = kind === \"all\" ? \"image/*,audio/*,video/*\" : kind + \"/*\"; picker.hidden = true; document.body.append(picker); const finish = (value) => { picker.remove(); resolve(value); }; picker.addEventListener(\"change\", () => { const file = picker.files && picker.files[0]; if (!file) return finish(null); if (!/^(image|audio|video)\\//.test(file.type) || (kind !== \"all\" && !file.type.startsWith(kind + \"/\")) || file.size > 10 * 1024 * 1024) return finish(null); const reader = new FileReader(); reader.onload = () => finish({ dataUrl: String(reader.result), name: file.name, type: file.type, size: file.size }); reader.onerror = () => finish(null); reader.readAsDataURL(file); }); picker.addEventListener(\"cancel\", () => finish(null)); picker.click(); }); }\nfunction motamiiRenderMedia(media) { const host = document.getElementById(\"motamii-media-output\"); if (!host) return; const element = document.createElement(media.type.startsWith(\"image/\") ? \"img\" : media.type.startsWith(\"video/\") ? \"video\" : \"audio\"); element.className = \"motamii-media-item\"; element.src = media.dataUrl; if (element.tagName !== \"IMG\") element.controls = true; if (element.tagName === \"VIDEO\") element.playsInline = true; const caption = document.createElement(\"p\"); caption.className = \"motamii-media-caption\"; caption.textContent = media.name; host.replaceChildren(caption, element); }\n" +
     'document.addEventListener("DOMContentLoaded", async () => {\n' +
