@@ -63,7 +63,15 @@ export function createSupabaseAuthClient(config, options = {}) {
       return data;
     },
     async requestPasswordReset(email) {
-      await request("/auth/v1/recover", { method: "POST", body: { email: safeEmail(email) } });
+      const redirectTo = typeof globalThis.location?.href === "string" ? globalThis.location.href.split(/[?#]/)[0] : undefined;
+      const suffix = redirectTo ? "?redirect_to=" + encodeURIComponent(redirectTo) : "";
+      await request("/auth/v1/recover" + suffix, { method: "POST", body: { email: safeEmail(email) } });
+      return true;
+    },
+    async updatePassword(password) {
+      if (!session?.access_token) throw new Error("Ouvre le lien de récupération reçu par e-mail avant de choisir un nouveau mot de passe.");
+      const data = await request("/auth/v1/user", { method: "PUT", authenticated: true, body: { password: safePassword(password) } });
+      if (session?.user) session.user = data;
       return true;
     },
     async resendEmailVerification(email) {
