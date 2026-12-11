@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { runBlocks } from "../src/engine/blockRuntime.js";
+import { runBlocks, stepPhysicsWorld } from "../src/engine/blockRuntime.js";
 
 test("runs variables, arithmetic updates and conditions", async () => {
   const result = await runBlocks([
@@ -265,4 +265,28 @@ test("validates physics activation, time step and jump requirements", async () =
     { type: "sprite-create", name: "hero" },
     { type: "jump-sprite", name: "hero" },
   ]), /Active d’abord la physique/);
+});
+
+
+test("continuous physics resolves circle collisions between sprites in the same scene", () => {
+  const sprites = {
+    left: { name: "left", x: 95, y: 100, radius: 10, sceneId: "arena", physics: { vx: 10, vy: 0, gravity: 0, bounce: 1, grounded: false } },
+    right: { name: "right", x: 105, y: 100, radius: 10, sceneId: "arena", physics: { vx: -10, vy: 0, gravity: 0, bounce: 1, grounded: false } },
+  };
+  const next = stepPhysicsWorld(sprites, 1, { minX: 0, maxX: 300, minY: 0, maxY: 200 }, "arena");
+  assert.ok(Math.hypot(next.right.x - next.left.x, next.right.y - next.left.y) >= 20 - 1e-8);
+  assert.ok(next.left.physics.vx < 0);
+  assert.ok(next.right.physics.vx > 0);
+  assert.equal(sprites.left.physics.vx, 10, "the input world is not mutated");
+});
+
+test("continuous physics ignores sprites from other scenes and validates time", () => {
+  const sprites = {
+    a: { name: "a", x: 100, y: 100, radius: 10, sceneId: "one", physics: { vx: 0, vy: 0, gravity: 0, bounce: 0, grounded: false } },
+    b: { name: "b", x: 105, y: 100, radius: 10, sceneId: "two", physics: { vx: 0, vy: 0, gravity: 0, bounce: 0, grounded: false } },
+  };
+  const next = stepPhysicsWorld(sprites, 16, {}, "one");
+  assert.equal(next.a.x, 100);
+  assert.equal(next.b.x, 105);
+  assert.throws(() => stepPhysicsWorld(sprites, 0), /pas physique/);
 });
