@@ -1,12 +1,15 @@
 import { parseLevelProject } from "./levelSerializer.js";
+import { convertEditorBlocks, getEditorEventHandlers } from "./editorRuntime.js";
 
 const safeJson = (value) => JSON.stringify(value)
   .replace(/</g, "\\u003c")
   .replace(/\\u2028/g, "\\u2028")
   .replace(/\\u2029/g, "\\u2029");
 
-export function generateGameProject({ name = "Jeu Motamii", level } = {}) {
+export function generateGameProject({ name = "Jeu Motamii", level, blocks = [] } = {}) {
   const project = parseLevelProject(level);
+  const compiled = convertEditorBlocks(blocks);
+  const eventHandlers = getEditorEventHandlers(blocks).map(({ type, key, blocks: body }) => ({ type, key, blocks: body }));
   const escape = (value) => String(value).replace(/[&<>"']/g, (character) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
   })[character]);
@@ -48,6 +51,8 @@ body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px}
 
   const js = `// Moteur autonome Motamii : scènes, sprites, plateformes, physique et contrôles.
 const LEVEL = ${safeJson(project)};
+const PROGRAM = ${safeJson(compiled.blocks)};
+const EVENTS = ${safeJson(eventHandlers)};
 (() => {
   const viewport = document.getElementById("game-viewport");
   const world = document.getElementById("game-world");
@@ -56,6 +61,86 @@ const LEVEL = ${safeJson(project)};
   const sprites = new Map();
   const platforms = new Map();
   const keys = new Set();
+  const variables = Object.create(null);
+  const lists = Object.create(null);
+  let instructionCount = 0;
+  let stopped = false;
+
+  function valueOf(input) {
+    if (input && typeof input === "object" && input.kind === "variable") return variables[input.name];
+    if (input && typeof input === "object" && input.kind === "list") return lists[input.name];
+    return input;
+  }
+
+  function testCondition(condition) {
+    if (!condition || typeof condition !== "object" || !condition.operator) return Boolean(valueOf(condition));
+    const left = valueOf(condition.left), right = valueOf(condition.right);
+    switch (condition.operator) {
+      case "==": return left === right;
+      case "!=": return left !== right;
+      case ">": return Number(left) > Number(right);
+      case ">=": return Number(left) >= Number(right);
+      case "<": return Number(left) < Number(right);
+      case "<=": return Number(left) <= Number(right);
+      case "contains": return Array.isArray(left) || typeof left === "string" ? left.includes(right) : false;
+      default: return false;
+    }
+  }
+
+  async function runScript(script) {
+    let steps = 0;
+    let stoppedHere = false;
+    async function execute(stack) {
+      for (const block of stack || []) {
+        steps += 1;
+        instructionCount += 1;
+        if (steps > 10000 || instructionCount > 100000) throw new Error("Limite d’instructions atteinte.");
+        if (stoppedHere) return;
+        switch (block.type) {
+          case "set-variable": variables[block.name] = valueOf(block.value); break;
+          case "change-variable": variables[block.name] = (Number(variables[block.name]) || 0) + (Number(valueOf(block.value)) || 0); break;
+          case "list-create": lists[block.name] = []; break;
+          case "list-add": if (!Array.isArray(lists[block.name])) lists[block.name] = []; lists[block.name].push(valueOf(block.value)); break;
+          case "list-remove": if (Array.isArray(lists[block.name])) lists[block.name].splice(block.index, 1); break;
+          case "text-concat": variables[block.name] = String(valueOf(block.first) ?? "") + String(valueOf(block.second) ?? ""); break;
+          case "text-length": variables[block.name] = Array.from(String(valueOf(block.source) ?? "")).length; break;
+          case "text-replace": variables[block.name] = String(valueOf(block.source) ?? "").split(String(block.search ?? "")).join(String(block.replacement ?? "")); break;
+          case "text-split": variables[block.name] = String(valueOf(block.source) ?? "").split(String(block.separator ?? ",")); break;
+          case "log": console.log(String(valueOf(block.value) ?? "")); break;
+          case "if": await execute(testCondition(block.condition) ? block.then : block.else || []); break;
+          case "repeat": {
+            const count = Math.max(0, Math.floor(Number(valueOf(block.count)) || 0));
+            if (count > 1000) throw new Error("Limite de répétitions atteinte.");
+            for (let i = 0; i < count && !stoppedHere; i += 1) await execute(block.body || []);
+            break;
+          }
+          case "wait": {
+            const ms = Math.max(0, Number(valueOf(block.milliseconds)) || 0);
+            if (ms > 30000) throw new Error("Durée d’attente trop longue.");
+            await new Promise((resolve) => window.setTimeout(resolve, ms));
+            break;
+          }
+          case "stop": stoppedHere = true; break;
+          default: break;
+        }
+      }
+    }
+    await execute(script);
+    return { stopped: stoppedHere };
+  }
+
+  async function runEvent(type, key) {
+    for (const handler of EVENTS) {
+      if (handler.type !== type) continue;
+      if ((type === "event-key-down" || type === "event-key-up") &&
+          handler.key && handler.key.toLowerCase() !== String(key || "").toLowerCase()) continue;
+      try { await runScript(handler.blocks); }
+      catch (error) { console.error("Erreur dans un bloc Motamii :", error); }
+    }
+  }
+
+  function renderSprite(entry) {
+
   const controlledName = LEVEL.controlledSpriteName;
   const controlledEntry = controlledName ? LEVEL.sprites[controlledName] : null;
   if (controlledEntry && !controlledEntry.physics) {
@@ -93,6 +178,10 @@ const LEVEL = ${safeJson(project)};
     world.append(node);
     sprites.set(key, { node, sprite });
     renderSprite(sprites.get(key));
+    node.addEventListener("click", () => runEvent("event-click", key));
+    node.addEventListener("dblclick", () => runEvent("event-double-click", key));
+    node.addEventListener("pointerdown", () => runEvent("event-pointer-down", key));
+    node.addEventListener("pointerup", () => runEvent("event-pointer-up", key));
   }
 
   for (const [key, platform] of Object.entries(LEVEL.platforms)) {
@@ -166,6 +255,7 @@ const LEVEL = ${safeJson(project)};
 
   window.addEventListener("keydown", (event) => {
     if (!isGameKeyTarget(event.target)) return;
+    runEvent("event-key-down", event.key);
     const key = event.key.toLowerCase();
     if (["arrowleft", "arrowright", " ", "a", "d"].includes(key)) {
       event.preventDefault();
@@ -175,6 +265,7 @@ const LEVEL = ${safeJson(project)};
   });
 
   window.addEventListener("keyup", (event) => {
+    runEvent("event-key-up", event.key);
     keys.delete(event.key.toLowerCase());
   });
 
@@ -316,6 +407,9 @@ const LEVEL = ${safeJson(project)};
     switchScene,
     getActiveScene: () => activeSceneId,
     getLevel: () => LEVEL,
+    getVariables: () => ({ ...variables }),
+    getLists: () => ({ ...lists }),
+    run: () => runScript(PROGRAM),
     stop: () => { if (animationFrame) window.cancelAnimationFrame(animationFrame); keys.clear(); },
   };
 })();`;
