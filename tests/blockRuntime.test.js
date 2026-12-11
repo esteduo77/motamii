@@ -153,3 +153,36 @@ test("rejects sprite animation without enough costumes or invalid timing", async
     { type: "animate-sprite", name: "hero", duration: 10, loops: 1 },
   ]), /40 et 5000 ms/);
 });
+
+
+test("creates scenes, switches between them and updates their backgrounds", async () => {
+  const changes = [];
+  const result = await runBlocks([
+    { type: "sprite-create", name: "hero", appearance: "🚀" },
+    { type: "scene-create", name: "Forêt", background: "#aaddaa" },
+    { type: "sprite-create", name: "tree", appearance: "🌳" },
+    { type: "scene-set-background", background: "#225522" },
+    { type: "scene-switch", name: "scene-1" },
+  ], {
+    onScenesChange: (scenes, activeId, sprites) => changes.push({ activeId, sceneCount: Object.keys(scenes).length, spriteCount: Object.keys(sprites).length }),
+  });
+  assert.equal(result.activeSceneId, "scene-1");
+  assert.equal(result.scenes["Forêt"].background, "#225522");
+  assert.equal(result.scenes["Forêt"].name, "Forêt");
+  assert.equal(result.sprites.hero.sceneId, "scene-1");
+  assert.equal(result.sprites.tree.sceneId, "Forêt");
+  assert.equal(changes.length, 3);
+  assert.equal(changes[0].activeId, "Forêt");
+});
+
+test("reusing a scene-create block activates the existing scene without duplicating it", async () => {
+  const result = await runBlocks([
+    { type: "scene-create", name: "Niveau 2", background: "#eeeeee" },
+  ], { scenes: {
+    "scene-1": { id: "scene-1", name: "Scène 1", background: "#ffffff" },
+    "Niveau 2": { id: "Niveau 2", name: "Niveau 2", background: "#112233" },
+  } });
+  assert.equal(Object.keys(result.scenes).length, 2);
+  assert.equal(result.activeSceneId, "Niveau 2");
+  assert.equal(result.scenes["Niveau 2"].background, "#112233");
+});
