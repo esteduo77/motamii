@@ -305,7 +305,7 @@ function App() {
   const selectedShape = currentCostume?.shapes.find((shape) => shape.id === selectedShapeId);
   const updateCostumeShapes = (updater) => setSpriteCostumes((old) => old.map((costume) => costume.id === activeCostume ? { ...costume, shapes: updater(costume.shapes) } : costume));
   const addSpriteShape = (event) => {
-    if (!currentCostume || ["select", "eraser"].includes(spriteTool)) return;
+    if (!currentCostume || ["select", "eraser"].includes(spriteTool) || event.target.closest?.("[data-shape-id]")) return;
     const rect = event.currentTarget.getBoundingClientRect();
     const shape = { id: Date.now() + Math.random(), type: spriteTool, x: Math.round(((event.clientX - rect.left) / rect.width) * 300), y: Math.round(((event.clientY - rect.top) / rect.height) * 220), color: spriteColor, size: spriteToolSize };
     updateCostumeShapes((shapes) => [...shapes, shape]); setSelectedShapeId(shape.id);
@@ -353,7 +353,7 @@ function App() {
     <label className="field-label">Nom du sprite<input value={spriteName} onChange={(e) => setSpriteName(e.target.value)} /></label>
     <div className="sprite-toolbar">{[["select","Sélection",Move],["circle","Cercle",Circle],["rect","Rectangle",Square],["star","Étoile",Star],["eraser","Gomme",Eraser]].map(([tool,label,Icon]) => <button key={tool} className={spriteTool === tool ? "selected-tool" : ""} onClick={() => setSpriteTool(tool)}><Icon size={14}/>{label}</button>)}<label className="sprite-color"><input type="color" value={spriteColor} onChange={(e) => setSpriteColor(e.target.value)}/></label></div>
     <div className={"sprite-drawing-board bg-" + spriteBackground}><svg viewBox="0 0 300 220" role="img" aria-label="Zone de dessin du sprite" onClick={addSpriteShape} onPointerMove={moveSelectedShape} onPointerUp={stopMovingShape} onPointerCancel={stopMovingShape}>
-      {currentCostume?.shapes.map((shape) => <g key={shape.id} onPointerDown={(event) => interactWithShape(event, shape)} style={{cursor:spriteTool==="eraser"?"not-allowed":spriteTool==="select"?"move":"pointer"}}>
+      {currentCostume?.shapes.map((shape) => <g key={shape.id} data-shape-id={shape.id} onPointerDown={(event) => interactWithShape(event, shape)} style={{cursor:spriteTool==="eraser"?"not-allowed":spriteTool==="select"?"move":"pointer"}}>
         {shape.type === "circle" ? <circle cx={shape.x} cy={shape.y} r={shape.size/2} fill={shape.color}/> : shape.type === "rect" ? <rect x={shape.x-shape.size/2} y={shape.y-shape.size/2} width={shape.size} height={shape.size} rx="5" fill={shape.color}/> : shape.type === "star" ? <polygon points={Array.from({length:10},(_,i)=>{const a=-Math.PI/2+i*Math.PI/5;const r=i%2?shape.size*.22:shape.size*.5;return (shape.x+Math.cos(a)*r)+","+(shape.y+Math.sin(a)*r)}).join(" ")} fill={shape.color}/> : shape.type === "image" ? <image href={shape.src} x={shape.x-shape.size/2} y={shape.y-shape.size/2} width={shape.size} height={shape.size}/> : <text x={shape.x} y={shape.y} textAnchor="middle" dominantBaseline="middle" fontSize={shape.size}>{shape.emoji}</text>}
         {selectedShapeId===shape.id && spriteTool==="select" && <circle cx={shape.x} cy={shape.y} r={Math.max(15,shape.size/2+5)} fill="none" stroke="#bcaaff" strokeDasharray="3 3" pointerEvents="none"/>}
       </g>)}
