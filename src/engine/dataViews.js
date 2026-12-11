@@ -69,7 +69,7 @@ export function renderDataViewHtml(block, items = []) {
 
 export function getDataViewRuntimeSource() {
   return String.raw`const motamiiLists = Object.create(null);
-function motamiiDataValue(item, path) { const keys = String(path || "").replace(/\\[(\\d+)\\]/g, ".$1").split(".").filter(Boolean); return keys.reduce((value, key) => value != null && Object.prototype.hasOwnProperty.call(Object(value), key) ? value[key] : undefined, item); }
+function motamiiDataValue(item, path) { const keys = String(path || "").replace(/\[(\d+)\]/g, ".$1").split(".").filter(Boolean); return keys.reduce((value, key) => value != null && Object.prototype.hasOwnProperty.call(Object(value), key) ? value[key] : undefined, item); }
 function motamiiRenderDataView(id, type, config) {
   const host = document.getElementById(id);
   if (!host) return;
