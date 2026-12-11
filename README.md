@@ -384,7 +384,7 @@ En mode **Éditer le niveau**, sélectionne un sprite dans l’aperçu : le bout
 
 ### Champs de saisie intégrés
 
-Le bloc Saisir du texte ouvre désormais un panneau de saisie intégré à l’aperçu au lieu d’une fenêtre système. Le mode Texte affiche un champ texte et le mode Nombre un champ numérique avec inputmode decimal et validation avant enregistrement dans la variable choisie. Sur téléphone, le navigateur peut ainsi proposer un clavier numérique adapté ; le clavier exact dépend toujours de l’appareil et du navigateur. La saisie peut être validée ou annulée.
+Le bloc Saisir du texte ouvre désormais un panneau de saisie intégré à l’aperçu au lieu d’une fenêtre système. Le mode Texte affiche un champ texte, le mode Nombre un champ numérique avec inputmode decimal, et le mode Mot de passe un champ masqué. La valeur est validée avant enregistrement dans la variable choisie. Le mode Mot de passe permet notamment de recueillir les identifiants sans les inscrire en clair dans le code exporté. Sur téléphone, le navigateur peut ainsi proposer un clavier numérique adapté ; le clavier exact dépend toujours de l’appareil et du navigateur. La saisie peut être validée ou annulée.
 
 ### Saisie dans les applications web exportées
 
