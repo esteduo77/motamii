@@ -315,10 +315,10 @@ test("rejects invalid form definitions during web export", () => {
   assert.equal(validateBlocks([{ type: "form-view", title: "Contact", fields: "role|Rôle|select" }]).valid, false);
 });
 
-test("warns that authentication blocks are not included in standalone web exports yet", () => {
+test("recognizes authentication blocks as supported by the standalone web generator", () => {
   const result = validateBlocks([{ type: "auth-require-user", then: [{ type: "text", value: "Privé" }] }]);
   assert.equal(result.valid, true);
-  assert.ok(result.warnings.some((warning) => /auth-require-user/.test(warning)));
+  assert.equal(result.warnings.some((warning) => /auth-require-user/.test(warning)), false);
 });
 
 test("exports Supabase sign-in, session refresh and authenticated branches", () => {
@@ -340,6 +340,7 @@ test("exports Supabase sign-in, session refresh and authenticated branches", () 
   assert.match(result.files["main.js"], /Connexion requise/);
   assert.match(result.files["main.js"], /sb_publishable_demo_key/);
   assert.doesNotMatch(result.files["main.js"], /service_role/i);
+  assert.doesNotThrow(() => new Function(result.files["main.js"]));
 });
 
 test("requires a public Supabase configuration before exporting authentication blocks", () => {
