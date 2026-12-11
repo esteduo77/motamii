@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import "./style.css";
 import { generateWebProject } from "./engine/blockEngine.js";
+import { generateGameProject } from "./engine/gameRuntime.js";
 import { getEditorEventHandlers, runEditorProject } from "./engine/editorRuntime.js";
 import { runBlocks, stepPhysicsWorld } from "./engine/blockRuntime.js";
 import { findBlock as findBlockInTree, moveBlock } from "./engine/blockTree.js";
@@ -386,6 +387,25 @@ function App() {
     }
   };
 
+  const exportGame = () => {
+    try {
+      const result = generateGameProject({ name: projectName, level: { worldSize, scenes: previewScenes, activeSceneId, sprites: previewSprites, platforms: previewPlatforms, controlledSpriteName, parallaxPreset } });
+      Object.entries(result.files).forEach(([filename, fileContent], index) => {
+        window.setTimeout(() => {
+          const mime = filename.endsWith(".html") ? "text/html" : filename.endsWith(".css") ? "text/css" : "text/javascript";
+          const url = URL.createObjectURL(new Blob([fileContent], { type: mime }));
+          const link = document.createElement("a"); link.href = url; link.download = filename; link.click();
+          window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }, index * 250);
+      });
+      notify("Le jeu autonome a été généré (3 fichiers).");
+      addExecutionLog("success", "Export du jeu", "Moteur autonome généré avec scènes, sprites et plateformes.");
+    } catch (error) {
+      notify("Export du jeu impossible : " + error.message);
+      addExecutionLog("error", "Export du jeu", error.message);
+    }
+  };
+
   const exportHtml = () => {
     try {
       const result = generateWebProject({ name: projectName, blocks });
@@ -669,7 +689,7 @@ function App() {
         <a className="brand" href="#" aria-label="Motamii Studio"><span className="brand-mark"><Blocks size={21}/></span><span>motamii<span className="brand-light"> studio</span></span></a>
         <div className="project-title"><span className="status-dot"/><input value={projectName} onChange={(e) => setProjectName(e.target.value)} aria-label="Nom du projet"/><span className="saved-label">Session temporaire</span></div>
         <div className="top-actions">
-          <button className="top-button export" onClick={exportHtml}><Download size={16}/> Exporter</button>
+          <button className="top-button export" onClick={exportHtml}><Download size={16}/> Exporter</button><button className="top-button export" onClick={exportGame} title="Générer un jeu 2D autonome"><Gamepad2 size={16}/> Exporter jeu 2D</button>
           <button className="top-button publish" onClick={() => { setRightTab("costs"); notify("La publication n’est pas encore activée. Vérifie les coûts estimés ici."); }}><Rocket size={16}/> Publier</button>
         </div>
       </header>
