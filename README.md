@@ -397,3 +397,7 @@ Le bloc **Importer un média** ouvre le sélecteur de fichiers de l’appareil. 
 ### Gestionnaire de connexions API
 
 L’onglet **API** permet de créer des profils réutilisables avec un nom, une adresse de base HTTP(S) et des en-têtes publics au format JSON. Dans un bloc **Requête API HTTP**, sélectionne un profil pour appliquer son adresse et ses en-têtes au bloc, puis complète l’URL si nécessaire. Les profils sont conservés uniquement en mémoire pendant la session de l’éditeur : ils ne sont ni synchronisés ni sauvegardés dans le projet. Les en-têtes d’authentification, cookies, clés API, jetons et secrets sont refusés. Ce gestionnaire ne connecte pas les API privées ; celles-ci nécessitent un proxy serveur sécurisé.
+
+### Testeur API intégré
+
+L’onglet **API** comprend un testeur de requêtes publiques : URL complète, méthodes GET/POST/PUT/PATCH/DELETE, en-têtes publics et corps de requête. Il peut préremplir l’adresse et les en-têtes depuis une connexion enregistrée. Le résultat indique le statut HTTP, la durée, le type de contenu et un aperçu de la réponse (20 000 caractères maximum). Le test expire après 10 secondes par défaut. Les URL doivent être HTTP(S), les en-têtes d’authentification et secrets sont refusés, et les corps GET/DELETE ne sont pas acceptés. Les erreurs CORS dépendent des règles du serveur distant. Ce testeur ne fournit pas d’accès aux API privées.
