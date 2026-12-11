@@ -426,3 +426,28 @@ test("rejects unsafe image sources and missing sprite targets", async () => {
   ]), /Source d’image invalide/);
   await assert.rejects(runBlocks([{ type: "set-sprite-size", name: "missing", width: 20, height: 20 }]), /Objet introuvable/);
 });
+
+
+test("dispatches video play, pause, resume, stop and volume actions", async () => {
+  const actions = [];
+  const result = await runBlocks([
+    { type: "video-play", name: "intro", src: "media/intro.mp4", volume: 0.8, loop: true, controls: false },
+    { type: "video-pause", name: "intro" },
+    { type: "video-resume", name: "intro" },
+    { type: "video-volume", name: "intro", volume: 0.3 },
+    { type: "video-stop", name: "intro" },
+  ], { onVideoAction: (action) => actions.push(action) });
+  assert.deepEqual(actions, [
+    { type: "play", name: "intro", src: "media/intro.mp4", volume: 0.8, loop: true, controls: false },
+    { type: "pause", name: "intro" },
+    { type: "resume", name: "intro" },
+    { type: "volume", name: "intro", volume: 0.3 },
+    { type: "stop", name: "intro" },
+  ]);
+  assert.equal(result.steps, 5);
+});
+
+test("rejects unsafe video sources and invalid volume", async () => {
+  await assert.rejects(runBlocks([{ type: "video-play", src: "javascript:alert(1)", volume: 1 }]), /Paramètres vidéo invalides/);
+  await assert.rejects(runBlocks([{ type: "video-volume", name: "intro", volume: 1.5 }]), /Volume vidéo invalide/);
+});
