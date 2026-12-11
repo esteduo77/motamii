@@ -6,6 +6,14 @@ Motamii Studio est un éditeur visuel en blocs destiné à une équipe, pour pro
 
 `src/engine/editorRuntime.js` convertit les blocs visuels en instructions du runtime commun. Les conditions, répétitions, variables, attentes et sorties texte sont exécutées dans l'ordre, y compris à plusieurs niveaux d'imbrication. Les blocs non pris en charge sont listés dans les avertissements d'exécution. Des tests dédiés couvrent la conversion, les conditions, les limites et les extensions indisponibles.
 
+## Estimation des coûts avant publication
+
+Le moteur `src/engine/costEstimator.js` repère récursivement les blocs qui nécessitent un service externe (base de données cloud, variables cloud, multijoueur et API). Il fournit aussi un catalogue extensible pour le stockage de fichiers, la traduction et la synthèse vocale.
+
+L'estimation est mensuelle et repose sur deux éléments à renseigner : une hypothèse de consommation du projet et le tarif du fournisseur réellement choisi. Aucun prix fournisseur n'est inventé. Lorsqu'un tarif manque, le service est signalé comme « tarif à configurer » et n'est jamais présenté comme gratuit. Les blocs de stockage local ne génèrent pas de coût cloud.
+
+Cette première étape fournit le moteur de calcul et ses tests. Le panneau visuel de configuration et le récapitulatif dans l'écran de publication restent à intégrer.
+
 ## Formats ciblés
 
 - HTML, CSS et JavaScript
