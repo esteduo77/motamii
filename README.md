@@ -213,3 +213,8 @@ Le dossier `supabase/` contient une première exploration de schéma cloud. Il n
 - Lucide React
 - JavaScript modules
 - Node.js test runner
+
+
+### Décors multicouches et parallaxe
+
+L'aperçu des jeux 2D propose deux décors multicouches prédéfinis : **Forêt** et **Coucher de soleil**, ainsi qu'une option pour désactiver la parallaxe. Chaque décor comprend trois plans (lointain, intermédiaire et proche) qui défilent à des vitesses différentes selon le mouvement de la caméra. Le déplacement horizontal et vertical est pris en compte. Les couches sont décoratives et restent derrière les sprites et les plateformes. Les presets et le calcul des décalages sont isolés dans `src/engine/gameCamera.js`. Les décors personnalisables et leur export autonome restent à développer.
