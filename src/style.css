@@ -271,3 +271,11 @@
 .api-connection-card > div { display: grid; min-width: 0; gap: 5px; }
 .api-connection-card code { overflow-wrap: anywhere; color: var(--muted, #667085); font-size: 11px; }
 .api-connection-card small { color: var(--muted, #667085); font-size: 11px; }
+
+.api-tester { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--border, #dce2ea); border-radius: 12px; background: var(--panel, #fff); }
+.api-test-result { display: grid; gap: 8px; min-width: 0; padding: 12px; border: 1px solid var(--border, #dce2ea); border-radius: 10px; background: var(--surface, #f8fafc); }
+.api-test-result-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 13px; }
+.api-test-success { color: #15803d; font-weight: 700; }
+.api-test-error { color: #dc2626; font-weight: 700; }
+.api-test-result > small { color: var(--muted, #667085); font-size: 11px; }
+.api-test-result pre { max-height: 260px; overflow: auto; margin: 0; padding: 10px; border-radius: 8px; background: var(--code-bg, #eef1f6); color: var(--text, #202938); font: 11px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
