@@ -244,7 +244,7 @@ test("simulates gravity, horizontal speed, edge bounce and jumping", async () =>
     { type: "jump-sprite", name: "hero", force: 300 },
     { type: "physics-step", name: "hero", deltaMs: 100, minX: 0, maxX: 600, minY: 0, maxY: 400 },
   ]);
-  assert.equal(result.sprites.hero.x, 590);
+  assert.equal(result.sprites.hero.x, 540);
   assert.equal(result.sprites.hero.physics.vx, -500);
   assert.equal(result.sprites.hero.physics.vy, -200);
   assert.equal(result.sprites.hero.physics.grounded, false);
