@@ -44,7 +44,7 @@ function isSafeApiUrl(source) {
   try { const url = new URL(String(source || "")); return ["http:", "https:"].includes(url.protocol); }
   catch { return false; }
 }
-\nfunction parseCondition(source) {
+function parseCondition(source) {
   const match = String(source || "").trim().match(/^([a-zA-Z_$][\w$-]*)\s*(==|!=|>=|<=|>|<)\s*(.+)$/);
   if (!match) return null;
   const parseOperand = (raw) => {
