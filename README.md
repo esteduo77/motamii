@@ -330,3 +330,15 @@ La catégorie **Vidéo** propose cinq blocs dans l’éditeur et le moteur de je
 - **Volume vidéo** : règle le volume d’une vidéo nommée.
 
 Ces blocs sont pris en charge dans l’aperçu de jeu de l’éditeur et dans les jeux 2D exportés. Ils ne sont pas encore pris en charge par le générateur de sites web HTML. Les sources acceptées sont les URL HTTP(S), les chemins relatifs MP4, WebM, OGV ou M4V, et les fichiers importés localement. L’import local accepte MP4, WebM, OGG et M4V jusqu’à 25 Mo ; le fichier est intégré au bloc sous forme de Data URL. Pour des vidéos plus volumineuses, préfère un fichier hébergé et un chemin relatif ou une URL. Les vidéos locales importées augmentent la taille du projet et du JavaScript exporté. La lecture dépend des codecs pris en charge par le navigateur et de ses règles d’autoplay ; un clic utilisateur peut être nécessaire pour démarrer la lecture.
+
+
+## Photos et vidéos dans les sites web exportés
+
+Le générateur HTML/CSS/JavaScript prend en charge les blocs **Image** et **Vidéo**. Les images peuvent utiliser une URL HTTP(S), une Data URL PNG/JPG/GIF/WebP ou un chemin relatif sûr. Le bloc **Lire une vidéo** génère un lecteur HTML5 avec commandes natives, lecture en boucle et volume réglable. Les blocs **Pause**, **Reprendre**, **Arrêter** et **Volume vidéo** agissent sur le lecteur portant le nom indiqué. Les sources vidéo acceptées sont les URL HTTP(S), les chemins relatifs MP4/WebM/OGV/M4V et les Data URL vidéo MP4/WebM/OGG/M4V. Les codecs et les règles d’autoplay restent dépendants du navigateur ; la lecture automatique peut être bloquée jusqu’à une interaction de l’utilisateur.
+
+## Feuille de route
+
+Les prochaines évolutions prévues sont :
+- **Connecteurs API** : blocs pour appeler des API HTTP, configurer les méthodes, en-têtes et paramètres, lire les réponses JSON et gérer les erreurs. Les clés secrètes devront être conservées côté serveur ou dans un environnement sécurisé, jamais intégrées en clair dans le JavaScript exporté.
+- **Défilement** : blocs pour faire défiler la page vers le haut, le bas, un élément ou une position, avec défilement fluide.
+- **URLs et navigation** : blocs pour ouvrir une URL, rediriger la page, récupérer l’adresse courante et construire des liens cliquables.
