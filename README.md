@@ -20,7 +20,9 @@ Trois blocs sont disponibles : **Créer une scène** (crée ou réactive une sc�
 
 Trois blocs complètent les mouvements des sprites. **Activer la physique** initialise les vitesses horizontale/verticale (pixels par seconde), la gravité (pixels par seconde carrée) et le coefficient de rebond (de 0 à 1). **Avancer la physique** simule un pas de temps borné de 1 à 100 ms, applique la gravité, déplace le sprite et gère les rebonds sur les quatre limites du terrain en tenant compte du rayon de collision. **Faire sauter un objet** applique une impulsion verticale vers le haut lorsqu'un contact avec le sol vient d'être détecté.
 
-Pour construire une boucle de jeu, place « Avancer la physique » dans un bloc « Répéter » et règle le nombre de répétitions. Un pas de 16,67 ms correspond approximativement à une image à 60 images/seconde. Ce modèle est une simulation à pas de temps explicite contrôlée par les blocs, pas encore une boucle d'animation temps réel : les collisions entre sprites ne résolvent pas encore leurs forces et l'export autonome du moteur physique reste à réaliser.
+Après avoir cliqué sur « Exécuter » pour créer les sprites et initialiser leurs propriétés, le bouton « Simuler » de l'aperçu démarre une boucle d'animation temps réel. Elle fait avancer les sprites physiques de la scène active à chaque image, avec un delta borné pour éviter les grands sauts après un ralentissement de l'onglet. « Arrêter » suspend la simulation. Le bloc « Avancer la physique » reste disponible pour les simulations pilotées directement par un script.
+
+Le moteur résout aussi les contacts circulaires entre sprites physiques d'une même scène : il sépare les objets qui se chevauchent et échange leurs composantes de vitesse le long de la normale, en tenant compte du coefficient de rebond le plus faible des deux. Les objets d'autres scènes ne sont pas affectés. Il s'agit d'une première résolution à masses égales ; les formes complexes, les masses configurables, les forces, les pentes et l'export autonome du moteur restent à développer.
 
 ## Collisions et limites des jeux 2D
 
