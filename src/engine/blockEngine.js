@@ -1,3 +1,6 @@
+import { parseJsonPath } from "./jsonData.js";
+import { validateDataViewBlock, getDataViewRuntimeSource } from "./dataViews.js";
+
 /**
  * Motamii block engine — web project generator.
  * The generator stays independent from React so other editors can reuse it.
@@ -8,7 +11,7 @@ const escapeHtml = (value = "") => String(value).replace(/[&<>"']/g, (char) => (
 const quoteJs = (value) => JSON.stringify(value ?? "");
 const supportedTypes = new Set([
   "heading", "text", "button", "image", "section",
-  "variable", "local-save", "local-read", "game-score", "text-input", "media-input",
+  "variable", "local-save", "local-read", "game-score", "text-input", "media-input", "list-create", "list-add", "list-remove", "api-json-to-list", "data-table", "data-cards",
   "condition", "repeat", "wait",
   "video-play", "video-pause", "video-resume", "video-stop", "video-volume",
   "api-request", "api-json-value", "scroll-page", "scroll-to-element", "open-url", "navigate-url", "get-current-url", "get-url-parameter", "create-link",
@@ -89,6 +92,13 @@ export function validateBlocks(blocks = []) {
       return;
     }
     if (!block.type) errors.push(position + " : type manquant.");
+    if (["data-table", "data-cards"].includes(block.type)) {
+      try { validateDataViewBlock(block); } catch (error) { errors.push(position + " : " + error.message); }
+    }
+    if (block.type === "api-json-to-list") {
+      if (!/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(String(block.sourceVariable || "")) || !/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(String(block.targetList || ""))) errors.push(position + " : variables ou liste JSON invalides.");
+      try { parseJsonPath(block.path || ""); } catch { errors.push(position + " : chemin JSON invalide ou interdit."); }
+    }
     if (block.type === "media-input") {
       if (!/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(String(block.value || ""))) errors.push(position + " : nom de variable média invalide.");
       if (!["image", "audio", "video", "all"].includes(block.mediaKind || "all")) errors.push(position + " : type de média invalide.");
@@ -182,6 +192,36 @@ function compileStatements(blocks, path = "root") {
       case "variable":
         statements.push("motamiiVars[" + quoteJs(String(block.value || "")) + "] = " + initialValue(block) + ";");
         break;
+      case "list-create":
+        statements.push("motamiiLists[" + quoteJs(String(block.value || "").trim()) + "] = [];");
+        break;
+      case "list-add": {
+        const listName = String(block.value || "").trim();
+        const item = String(block.item ?? "");
+        const itemCode = item.startsWith("$") ? "motamiiVars[" + quoteJs(item.slice(1)) + "]" : quoteJs(item);
+        statements.push("(motamiiLists[" + quoteJs(listName) + "] ||= []).push(" + itemCode + ");");
+        break;
+      }
+      case "list-remove": {
+        const listName = String(block.value || "").trim();
+        statements.push("if (Array.isArray(motamiiLists[" + quoteJs(listName) + "])) motamiiLists[" + quoteJs(listName) + "].splice(" + Math.max(0, Math.floor(Number(block.index) || 0)) + ", 1);");
+        break;
+      }
+      case "api-json-to-list": {
+        const pathKeys = quoteJs(parseJsonPath(block.path || ""));
+        const source = quoteJs(String(block.sourceVariable || "").trim());
+        const target = quoteJs(String(block.targetList || "").trim());
+        statements.push("{ let dataValue = motamiiVars[" + source + "]; for (const key of " + pathKeys + ") { if (dataValue == null || !Object.prototype.hasOwnProperty.call(Object(dataValue), key)) { dataValue = undefined; break; } dataValue = dataValue[key]; } motamiiLists[" + target + "] = Array.isArray(dataValue) ? dataValue.slice(0, 10000) : []; }");
+        break;
+      }
+      case "data-table":
+      case "data-cards": {
+        const config = validateDataViewBlock(block);
+        const mountId = path === "root" ? "motamii-block-" + (index + 1) : id;
+        const runtimeConfig = { sourceList: config.sourceList, title: config.title, fields: config.fields, emptyMessage: config.emptyMessage, titleField: config.titleField, descriptionField: config.descriptionField, imageField: config.imageField };
+        statements.push("motamiiRenderDataView(" + quoteJs(mountId) + ", " + quoteJs(block.type) + ", " + quoteJs(runtimeConfig) + ");");
+        break;
+      }
       case "media-input": {
         const variableName = String(block.value || "").trim();
         const kind = block.mediaKind || "all";
@@ -318,6 +358,18 @@ export function generateWebProject({ name = "Mon projet Motamii", blocks = [] } 
     ".motamii-input-submit{background:#7658ee;color:#fff}",
     ".motamii-media-item{display:block;max-width:100%;max-height:70vh;margin:16px 0;border-radius:12px}",
     ".motamii-media-caption{margin:8px 0;color:#596273;font-size:12px}",
+    ".motamii-data-view{margin:18px 0;padding:16px;border:1px solid #e5e7ef;border-radius:14px;background:#fff;color:#182033}",
+    ".motamii-data-title{margin:0 0 12px;font-size:1.15rem}",
+    ".motamii-data-empty{padding:16px;border:1px dashed #cbd2df;border-radius:9px;color:#687386;text-align:center}",
+    ".motamii-table-scroll{max-width:100%;overflow-x:auto}",
+    ".motamii-data-table{width:100%;border-collapse:collapse;font-size:.92rem}",
+    ".motamii-data-table th,.motamii-data-table td{padding:10px 12px;border-bottom:1px solid #e9ebf2;text-align:left;vertical-align:top}",
+    ".motamii-data-table th{background:#f5f4fb;color:#514b70}",
+    ".motamii-data-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}",
+    ".motamii-data-card{overflow:hidden;border:1px solid #e5e7ef;border-radius:12px;background:#fff}",
+    ".motamii-data-card>img{display:block;width:100%;height:140px;object-fit:cover;background:#f3f4f8}",
+    ".motamii-data-card-content{padding:13px}",
+    ".motamii-card-field{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid #eef0f4;font-size:.82rem}",
   ];
 
   blocks.forEach((block, index) => {
@@ -343,6 +395,10 @@ export function generateWebProject({ name = "Mon projet Motamii", blocks = [] } 
       case "section":
         elements.push('<section class="motamii-section" id="' + id + '"><h2>' + escapeHtml(value) + "</h2></section>");
         break;
+      case "data-table":
+      case "data-cards":
+        elements.push('<div id="' + id + '" class="motamii-data-mount"></div>');
+        break;
       default:
         break;
     }
@@ -357,6 +413,7 @@ export function generateWebProject({ name = "Mon projet Motamii", blocks = [] } 
     '\n  <div id="motamii-media-output"></div>\n  <div id="motamii-runtime-output" aria-live="polite"></div>\n  <script type="module" src="./main.js"></script>\n</body>\n</html>\n';
   const javascript = '// Généré par Motamii Studio. Les structures logiques imbriquées sont exécutées dans ce fichier.\n' +
     'const motamiiVars = Object.create(null);\n' +
+    getDataViewRuntimeSource() +
     'function motamiiInput(prompt, kind = "text") { return new Promise((resolve) => { const backdrop = document.createElement("div"); backdrop.className = "motamii-input-backdrop"; const form = document.createElement("form"); form.className = "motamii-input-dialog"; form.setAttribute("role", "dialog"); form.setAttribute("aria-modal", "true"); const title = document.createElement("label"); title.className = "motamii-input-title"; title.textContent = String(prompt || (kind === "number" ? "Saisis un nombre :" : "Saisis un texte :")); const field = document.createElement("input"); field.type = kind === "number" ? "number" : "text"; field.inputMode = kind === "number" ? "decimal" : "text"; if (kind === "number") field.step = "any"; field.required = true; field.className = "motamii-input-field"; title.append(field); const actions = document.createElement("div"); actions.className = "motamii-input-actions"; const cancel = document.createElement("button"); cancel.type = "button"; cancel.textContent = "Annuler"; cancel.className = "motamii-input-cancel"; const submit = document.createElement("button"); submit.type = "submit"; submit.textContent = "Valider"; submit.className = "motamii-input-submit"; actions.append(cancel, submit); form.append(title, actions); backdrop.append(form); document.body.append(backdrop); const finish = (value) => { backdrop.remove(); resolve(value); }; cancel.addEventListener("click", () => finish(null)); backdrop.addEventListener("click", (event) => { if (event.target === backdrop) finish(null); }); form.addEventListener("submit", (event) => { event.preventDefault(); if (!field.reportValidity()) return; const value = field.value; if (kind === "number" && (value.trim() === "" || !Number.isFinite(Number(value)))) { field.setCustomValidity("Saisis un nombre valide."); field.reportValidity(); return; } finish(kind === "number" ? Number(value) : value); }); field.addEventListener("input", () => field.setCustomValidity("")); field.focus(); }); }\n' +
     "function motamiiSelectMedia(kind = \"all\") { return new Promise((resolve) => { const picker = document.createElement(\"input\"); picker.type = \"file\"; picker.accept = kind === \"all\" ? \"image/*,audio/*,video/*\" : kind + \"/*\"; picker.hidden = true; document.body.append(picker); const finish = (value) => { picker.remove(); resolve(value); }; picker.addEventListener(\"change\", () => { const file = picker.files && picker.files[0]; if (!file) return finish(null); if (!/^(image|audio|video)\\//.test(file.type) || (kind !== \"all\" && !file.type.startsWith(kind + \"/\")) || file.size > 10 * 1024 * 1024) return finish(null); const reader = new FileReader(); reader.onload = () => finish({ dataUrl: String(reader.result), name: file.name, type: file.type, size: file.size }); reader.onerror = () => finish(null); reader.readAsDataURL(file); }); picker.addEventListener(\"cancel\", () => finish(null)); picker.click(); }); }\nfunction motamiiRenderMedia(media) { const host = document.getElementById(\"motamii-media-output\"); if (!host) return; const element = document.createElement(media.type.startsWith(\"image/\") ? \"img\" : media.type.startsWith(\"video/\") ? \"video\" : \"audio\"); element.className = \"motamii-media-item\"; element.src = media.dataUrl; if (element.tagName !== \"IMG\") element.controls = true; if (element.tagName === \"VIDEO\") element.playsInline = true; const caption = document.createElement(\"p\"); caption.className = \"motamii-media-caption\"; caption.textContent = media.name; host.replaceChildren(caption, element); }\n" +
     'document.addEventListener("DOMContentLoaded", async () => {\n' +
