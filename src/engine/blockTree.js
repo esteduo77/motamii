@@ -7,6 +7,7 @@ const CHILD_SLOTS = {
   condition: ["then", "else"],
   "if-sprite-touching": ["then", "else"],
   "if-sprite-grounded": ["then", "else"],
+  "auth-require-user": ["then", "else"],
   repeat: ["body"],
   "event-key-down": ["body"],
   "event-key-up": ["body"],
