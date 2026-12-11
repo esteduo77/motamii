@@ -539,11 +539,13 @@ test("reads nested JSON values and converts JSON objects and arrays to lists", a
     { type: "api-json-keys", sourceVariable: "apiResponse", path: "meta", targetList: "metaKeys" },
     { type: "api-json-to-list", sourceVariable: "apiResponse", path: "items", targetList: "items" },
     { type: "api-json-stringify", sourceVariable: "apiResponse", path: "user", targetVariable: "userJson" },
+    { type: "api-json-display", sourceVariable: "apiResponse", path: "user" },
   ]);
   assert.equal(result.variables.selectedId, 8);
   assert.deepEqual(result.lists.metaKeys, ["page", "total"]);
   assert.deepEqual(result.lists.items, [{ id: 7 }, { id: 8 }]);
   assert.equal(result.variables.userJson, '{\n  "name": "Mina"\n}');
+  assert.deepEqual(result.output, [JSON.stringify({ name: "Mina" }, null, 2)]);
 });
 
 test("rejects unsafe JSON paths and invalid object or array conversions", async () => {
