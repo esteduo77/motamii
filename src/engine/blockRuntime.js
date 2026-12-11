@@ -657,6 +657,18 @@ export async function runBlocks(blocks, options = {}) {
         case "music-stop":
           options.onAudioAction?.({ type: "stop", channel: "music", name: "music" });
           break;
+        case "media-input": {
+          if (typeof options.mediaInput !== "function") throw new Error("Aucun sélecteur de média n’est configuré.");
+          const media = await options.mediaInput({ kind: block.mediaKind || "all", name: block.name });
+          if (media) {
+            if (!media.dataUrl || !/^(image|audio|video)\//.test(String(media.type || ""))) throw new Error("Fichier média invalide.");
+            context.variables[block.name] = media.dataUrl;
+            context.variables[block.name + "Name"] = String(media.name || "");
+            context.variables[block.name + "Type"] = String(media.type || "");
+            options.onMediaSelected?.(cloneValue(media));
+          }
+          break;
+        }
         case "input": {
           if (typeof options.input !== "function") throw new Error("Ce projet demande une saisie clavier, mais aucune fonction de saisie n\u0027est configurée.");
           const answer = await options.input(String(block.prompt || ""), { kind: block.inputKind === "number" ? "number" : "text", name: block.name });
