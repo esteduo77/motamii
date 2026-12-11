@@ -79,3 +79,13 @@ test("compte les nouvelles requêtes API dans l'estimation des coûts externes",
   assert.equal(result.services[0].blockCount, 2);
   assert.equal(result.services[0].pricingConfigured, false);
 });
+
+test("estime les coûts d'un fournisseur d'authentification configuré", () => {
+  const result = estimateProjectCosts([{ type: "auth-sign-in" }, { type: "auth-sign-up" }], {
+    usage: { monthlyActiveUsers: 2500 },
+    rates: { authentication: { perThousandActiveUsers: 0.8 } }
+  });
+  assert.equal(result.services[0].id, "authentication");
+  assert.equal(result.services[0].blockCount, 2);
+  assert.equal(result.services[0].monthlyCost, 2);
+});
