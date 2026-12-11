@@ -207,3 +207,37 @@
 .level-edit-active .motamii-preview-platform {
   border-style: dashed;
 }
+
+
+/* Mobile game preview touch controls */
+.mobile-game-controls {
+  position: absolute;
+  z-index: 30;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  pointer-events: none;
+  touch-action: none;
+}
+.mobile-game-directions { display: flex; gap: 9px; }
+.mobile-game-controls button {
+  width: 52px;
+  height: 52px;
+  border: 1px solid #ffffff55;
+  border-radius: 15px;
+  background: #222638d9;
+  color: #fff;
+  font-size: 25px;
+  font-weight: 700;
+  box-shadow: 0 3px 12px #0004;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.mobile-game-controls button:active { background: #7658ee; border-color: #b7a5ff; }
+.mobile-game-controls .mobile-game-jump { width: 66px; font-size: 12px; letter-spacing: .5px; }
+.game-camera-viewport { position: relative; }
