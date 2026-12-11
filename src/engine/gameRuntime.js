@@ -63,6 +63,7 @@ const EVENTS = ${safeJson(eventHandlers)};
   const keys = new Set();
   const variables = Object.create(null);
   const lists = Object.create(null);
+  const costumeControlled = new Set();
   let instructionCount = 0;
   let stopped = false;
 
@@ -106,6 +107,74 @@ const EVENTS = ${safeJson(eventHandlers)};
           case "text-length": variables[block.name] = Array.from(String(valueOf(block.source) ?? "")).length; break;
           case "text-replace": variables[block.name] = String(valueOf(block.source) ?? "").split(String(block.search ?? "")).join(String(block.replacement ?? "")); break;
           case "text-split": variables[block.name] = String(valueOf(block.source) ?? "").split(String(block.separator ?? ",")); break;
+          case "move-sprite": {
+            const entry = sprites.get(String(block.name || "sprite"));
+            if (!entry) throw new Error("Objet introuvable : " + String(block.name || "sprite"));
+            const distance = Number(valueOf(block.distance));
+            if (!Number.isFinite(distance)) throw new Error("La distance doit être numérique.");
+            const radians = (Number(entry.sprite.direction) || 0) * Math.PI / 180;
+            entry.sprite.x = Math.max(-100000, Math.min(100000, entry.sprite.x + Math.cos(radians) * distance));
+            entry.sprite.y = Math.max(-100000, Math.min(100000, entry.sprite.y + Math.sin(radians) * distance));
+            renderSprite(entry);
+            break;
+          }
+          case "set-sprite-position": {
+            const entry = sprites.get(String(block.name || "sprite"));
+            if (!entry) throw new Error("Objet introuvable : " + String(block.name || "sprite"));
+            const x = Number(valueOf(block.x)), y = Number(valueOf(block.y));
+            if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error("Les coordonnées doivent être numériques.");
+            entry.sprite.x = Math.max(-100000, Math.min(100000, x));
+            entry.sprite.y = Math.max(-100000, Math.min(100000, y));
+            renderSprite(entry);
+            break;
+          }
+          case "turn-sprite":
+          case "set-sprite-direction": {
+            const entry = sprites.get(String(block.name || "sprite"));
+            if (!entry) throw new Error("Objet introuvable : " + String(block.name || "sprite"));
+            const degrees = Number(valueOf(block.degrees));
+            if (!Number.isFinite(degrees)) throw new Error("L’angle doit être numérique.");
+            entry.sprite.direction = block.type === "turn-sprite"
+              ? ((entry.sprite.direction + degrees) % 360 + 360) % 360
+              : ((degrees % 360) + 360) % 360;
+            renderSprite(entry);
+            break;
+          }
+          case "set-sprite-costume":
+          case "next-sprite-costume": {
+            const entry = sprites.get(String(block.name || "sprite"));
+            if (!entry) throw new Error("Objet introuvable : " + String(block.name || "sprite"));
+            const costumes = entry.sprite.costumes;
+            if (!Array.isArray(costumes) || !costumes.length) throw new Error("Aucun costume associé à cet objet.");
+            const index = block.type === "next-sprite-costume"
+              ? ((entry.sprite.costumeIndex || 0) + 1) % costumes.length
+              : Number(block.index);
+            if (!Number.isInteger(index) || index < 0 || index >= costumes.length) throw new Error("Index de costume invalide.");
+            entry.sprite.costumeIndex = index;
+            entry.sprite.appearance = costumes[index];
+            costumeControlled.add(entry.sprite.name);
+            renderSprite(entry);
+            break;
+          }
+          case "animate-sprite": {
+            const entry = sprites.get(String(block.name || "sprite"));
+            if (!entry) throw new Error("Objet introuvable : " + String(block.name || "sprite"));
+            const costumes = entry.sprite.costumes;
+            const duration = Number(block.duration), loops = Number(block.loops);
+            if (!Array.isArray(costumes) || costumes.length < 2) throw new Error("Ajoute au moins deux costumes à cet objet pour l’animer.");
+            if (!Number.isFinite(duration) || duration < 40 || duration > 5000 || !Number.isInteger(loops) || loops < 1 || loops > 100) throw new Error("Paramètres d’animation invalides.");
+            costumeControlled.add(entry.sprite.name);
+            for (let cycle = 0; cycle < loops; cycle += 1) {
+              for (let index = 0; index < costumes.length; index += 1) {
+                if (steps > 10000) throw new Error("Limite d’instructions atteinte.");
+                entry.sprite.costumeIndex = index;
+                entry.sprite.appearance = costumes[index];
+                renderSprite(entry);
+                await new Promise((resolve) => window.setTimeout(resolve, duration));
+              }
+            }
+            break;
+          }
           case "log": console.log(String(valueOf(block.value) ?? "")); break;
           case "if": await execute(testCondition(block.condition) ? block.then : block.else || []); break;
           case "repeat": {
@@ -378,7 +447,7 @@ const EVENTS = ${safeJson(eventHandlers)};
     costumeClock %= costumeInterval;
     for (const entry of sprites.values()) {
       const { sprite } = entry;
-      if ((sprite.sceneId || "scene-1") !== activeSceneId ||
+      if ((sprite.sceneId || "scene-1") !== activeSceneId || costumeControlled.has(sprite.name) ||
           !Array.isArray(sprite.costumes) || sprite.costumes.length < 2) continue;
       sprite.costumeIndex = ((sprite.costumeIndex || 0) + steps) % sprite.costumes.length;
       renderSprite(entry);
