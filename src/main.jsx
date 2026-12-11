@@ -1004,6 +1004,7 @@ function App() {
       try {
         const result = await runBlocks(handler.blocks, { sprites: previewSprites, platforms: previewPlatforms, scenes: previewScenes, activeSceneId, onPlatformsChange: (platforms) => setPreviewPlatforms(platforms), onSpritesChange: (sprites) => setPreviewSprites(sprites), onScenesChange: (scenes, activeId, sprites) => { setPreviewScenes(scenes); setActiveSceneId(activeId); if (sprites) setPreviewSprites(sprites); }, onAudioAction: performAudioAction, onVideoAction: performVideoAction });
         setPreviewSprites(result.sprites || {});
+        setPreviewLists(result.lists || {});
         setPreviewPlatforms(result.platforms || previewPlatforms);
         setPreviewScenes(result.scenes || previewScenes);
         setActiveSceneId(result.activeSceneId || activeSceneId);
