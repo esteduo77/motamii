@@ -314,3 +314,9 @@ test("rejects invalid form definitions during web export", () => {
   assert.equal(validateBlocks([{ type: "form-view", title: "", fields: "name|Nom|text" }]).valid, false);
   assert.equal(validateBlocks([{ type: "form-view", title: "Contact", fields: "role|Rôle|select" }]).valid, false);
 });
+
+test("warns that authentication blocks are not included in standalone web exports yet", () => {
+  const result = validateBlocks([{ type: "auth-require-user", then: [{ type: "text", value: "Privé" }] }]);
+  assert.equal(result.valid, true);
+  assert.ok(result.warnings.some((warning) => /auth-require-user/.test(warning)));
+});
