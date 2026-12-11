@@ -163,3 +163,47 @@
 .game-world-layer {
   z-index: 1;
 }
+
+
+/* Interactive 2D level editor */
+.level-edit-toggle {
+  border: 1px solid #6c5ce7;
+  border-radius: 6px;
+  padding: 6px 9px;
+  background: #302b50;
+  color: #e8e2ff;
+  font-size: 10px;
+  cursor: pointer;
+}
+.level-edit-toggle.active {
+  background: #5b4acb;
+  border-color: #9c8cff;
+}
+.level-selection-label {
+  color: #c8bbff;
+  font-size: 10px;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.scene-toolbar label input[type="number"] {
+  width: 64px;
+}
+.level-edit-active {
+  cursor: crosshair;
+  user-select: none;
+  touch-action: none;
+}
+.level-edit-active .motamii-preview-platform,
+.level-edit-active .motamii-preview-sprite {
+  touch-action: none;
+}
+.level-item-selected {
+  outline: 2px solid #8b70ff !important;
+  outline-offset: 3px;
+  filter: drop-shadow(0 0 5px #8b70ff88);
+}
+.level-edit-active .motamii-preview-platform {
+  border-style: dashed;
+}
