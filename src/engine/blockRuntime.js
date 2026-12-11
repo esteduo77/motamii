@@ -468,6 +468,32 @@ export async function runBlocks(blocks, options = {}) {
           }
           break;
         }
+        case "audio-play":
+        case "music-play": {
+          const channel = block.type === "music-play" ? "music" : "sound";
+          const name = channel === "music" ? "music" : String(block.name || "son").trim();
+          const volume = Number(block.volume ?? 1);
+          if (!name || name.length > 80 || !Number.isFinite(volume) || volume < 0 || volume > 1 || !String(block.src || "").trim()) {
+            throw new Error("Paramètres audio invalides.");
+          }
+          options.onAudioAction?.({ type: "play", channel, name, src: String(block.src), volume, loop: channel === "music" || Boolean(block.loop) });
+          break;
+        }
+        case "audio-stop": {
+          options.onAudioAction?.({ type: "stop", channel: "sound", name: String(block.name || "").trim() });
+          break;
+        }
+        case "audio-volume": {
+          const channel = block.channel === "music" ? "music" : "sound";
+          const name = channel === "music" ? "music" : String(block.name || "son").trim();
+          const volume = Number(block.volume);
+          if (!Number.isFinite(volume) || volume < 0 || volume > 1) throw new Error("Le volume doit être compris entre 0 et 1.");
+          options.onAudioAction?.({ type: "volume", channel, name, volume });
+          break;
+        }
+        case "music-stop":
+          options.onAudioAction?.({ type: "stop", channel: "music", name: "music" });
+          break;
         case "input": {
           if (typeof options.input !== "function") throw new Error("Ce projet demande une saisie clavier, mais aucune fonction de saisie n\u0027est configurée.");
           const answer = await options.input(String(block.prompt || ""), { kind: block.inputKind === "number" ? "number" : "text", name: block.name });
