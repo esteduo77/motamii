@@ -320,3 +320,34 @@ test("warns that authentication blocks are not included in standalone web export
   assert.equal(result.valid, true);
   assert.ok(result.warnings.some((warning) => /auth-require-user/.test(warning)));
 });
+
+test("exports Supabase sign-in, session refresh and authenticated branches", () => {
+  const result = generateWebProject({
+    name: "Auth export",
+    authConfig: { provider: "supabase", endpoint: "https://demo.supabase.co", publicKey: "sb_publishable_demo_key" },
+    blocks: [
+      { type: "variable", value: "email", initial: "member@example.com" },
+      { type: "variable", value: "password", initial: "temporary-test-value" },
+      { type: "auth-sign-in", email: "$email", password: "$password", userVariable: "user", statusVariable: "status" },
+      { type: "auth-require-user", userVariable: "currentUser", then: [{ type: "text", value: "Espace privé" }], else: [{ type: "text", value: "Connexion requise" }] },
+      { type: "auth-sign-out", statusVariable: "status" },
+    ],
+  });
+  assert.match(result.files["main.js"], /auth\/v1\/token\?grant_type=password/);
+  assert.match(result.files["main.js"], /grant_type=refresh_token/);
+  assert.match(result.files["main.js"], /auth\/v1\/logout/);
+  assert.match(result.files["main.js"], /Espace privé/);
+  assert.match(result.files["main.js"], /Connexion requise/);
+  assert.match(result.files["main.js"], /sb_publishable_demo_key/);
+  assert.doesNotMatch(result.files["main.js"], /service_role/i);
+});
+
+test("requires a public Supabase configuration before exporting authentication blocks", () => {
+  assert.throws(() => generateWebProject({
+    blocks: [{ type: "auth-get-profile", userVariable: "user", statusVariable: "status" }],
+  }), /Configure Supabase Auth/);
+  assert.throws(() => generateWebProject({
+    authConfig: { provider: "supabase", endpoint: "https://demo.supabase.co", publicKey: "service_role_secret" },
+    blocks: [{ type: "auth-get-profile", userVariable: "user", statusVariable: "status" }],
+  }), /Configure Supabase Auth/);
+});
