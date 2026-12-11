@@ -223,3 +223,21 @@ test("rejects scene blocks without required names or backgrounds", () => {
   assert.throws(() => convertEditorBlocks([{ type: "scene-switch", name: "" }]), /nom de scène manquant/);
   assert.throws(() => convertEditorBlocks([{ type: "scene-set-background", background: "" }]), /arrière-plan manquant/);
 });
+
+
+test("converts collision branches and sprite boundary blocks", async () => {
+  const converted = convertEditorBlocks([
+    { type: "if-sprite-touching", name: "joueur", other: "piece", then: [{ type: "variable", value: "score", initial: "1" }], else: [{ type: "text", value: "pas de contact" }] },
+    { type: "keep-sprite-in-bounds", name: "joueur", minX: "5", maxX: "300", minY: "10", maxY: "200" },
+  ]);
+  assert.deepEqual(converted.blocks, [
+    { type: "if-sprite-touching", name: "joueur", other: "piece", then: [{ type: "set-variable", name: "score", value: 1 }], else: [{ type: "log", value: "pas de contact" }] },
+    { type: "keep-sprite-in-bounds", name: "joueur", minX: 5, maxX: 300, minY: 10, maxY: 200 },
+  ]);
+  assert.equal(converted.warnings.length, 0);
+});
+
+test("rejects invalid collision targets and boundary values", () => {
+  assert.throws(() => convertEditorBlocks([{ type: "if-sprite-touching", name: "joueur", other: "joueur" }]), /deux objets différents/);
+  assert.throws(() => convertEditorBlocks([{ type: "keep-sprite-in-bounds", name: "joueur", minX: "30", maxX: "10" }]), /limites du terrain invalides/);
+});
