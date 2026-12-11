@@ -42,7 +42,7 @@ npm run preview
 - Export web en trois fichiers : `index.html`, `styles.css` et `main.js`, avec génération JavaScript des conditions, répétitions, variables, attentes et sorties texte imbriquées.
 - Format JSON Motamii versionné avec fonctions de sérialisation et de lecture.
 - Validation de base des blocs et avertissements pour les blocs dont le moteur n'est pas encore implémenté.
-- Déclencheurs « Touche enfoncée », « Touche relâchée », « Clic dans l’aperçu » et « Double-clic », avec scripts imbriqués ;
+- Déclencheurs clavier, clic, double-clic et appui/relâchement du pointeur tactile ou souris, avec scripts imbriqués ;
 - Zones imbriquées récursives dans les blocs « Si / sinon », « Répéter » et les déclencheurs ; les blocs peuvent être glissés entre la racine et les branches imbriquées, puis réorganisés dans une même branche.
 - Déplacement d'arbre immuable avec prévention des déplacements qui créeraient une boucle parent/enfant (`src/engine/blockTree.js`).
 - Tests unitaires dédiés aux déplacements, changements de branche, réordonnancement et prévention des cycles (`tests/blockTree.test.js`).
@@ -61,6 +61,10 @@ L'éditeur propose les blocs suivants, exécutés par `src/engine/editorRuntime.
 - **Condition sur une liste** : la syntaxe `@nomListe contains "valeur"` teste si la liste contient une valeur.
 
 Ces blocs peuvent être placés dans les branches des conditions et dans les répétitions. Les listes et variables vivent uniquement pendant l'exécution du projet dans l'éditeur ; elles ne constituent pas une sauvegarde persistante.
+
+## Mouvement et interaction
+
+La catégorie « Mouvement & interaction » ajoute des objets nommés dans l’aperçu et des blocs pour avancer selon la direction, définir les coordonnées X/Y, tourner et définir un angle. Les déclencheurs pointeur rendent possibles des interactions tactiles et souris. Les objets sont conservés dans l’état d’exécution du projet ; le générateur de fichiers exportés n’intègre pas encore ces blocs.
 
 ## Texte et clavier
 
