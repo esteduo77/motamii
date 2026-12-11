@@ -20,3 +20,5 @@
 .nested-slot .nested-stack:empty{min-height:18px;border:1px dashed #35394b;border-radius:5px}
 .workspace-block[draggable="true"]{cursor:grab}
 .workspace-block[draggable="true"]:active{cursor:grabbing}
+
+.site-preview{position:relative;min-height:180px;overflow:hidden}.motamii-preview-sprite{position:absolute;z-index:4;display:grid;place-items:center;min-width:34px;min-height:34px;padding:3px;border-radius:10px;background:#fff;border:1px solid #d9d3ff;box-shadow:0 3px 12px #29204422;font-size:25px;line-height:1;pointer-events:none;user-select:none;transform-origin:center center}
