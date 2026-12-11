@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  Blocks, Braces, Cloud, Code2, Download, Eye, FilePlus2, Gamepad2,
+  Blocks, Braces, Cloud, Code2, Download, Eye, FilePlus2, FlaskConical, Gamepad2,
   Globe2, HardDrive, Layers3, MousePointer2, Play, Plus, Rocket,
   Settings2, Smartphone, Sparkles, Trash2, Type, WandSparkles, History,
   X, Zap, Palette, Circle, Square, Star, Eraser, Move, Upload, Download as DownloadIcon, Pause,
