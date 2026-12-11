@@ -21,19 +21,47 @@ const cloneValue = (value) => {
  * Advance every physics-enabled sprite in one scene and resolve circular contacts.
  * Coordinates are pixels; velocities are pixels per second.
  */
-export function stepPhysicsWorld(sprites, deltaMs, bounds = {}, sceneId = null) {
+function resolvePlatformLanding(sprite, previousY, platforms, sceneId) {
+  const physics = sprite.physics;
+  if (!physics || physics.vy < 0) return false;
+  const radius = Math.max(0, Number(sprite.radius) || 0);
+  const previousBottom = previousY + radius;
+  const currentBottom = sprite.y + radius;
+  const platform = platforms.find((item) => {
+    if (!item || (item.sceneId || "scene-1") !== (sceneId || "scene-1")) return false;
+    const x = Number(item.x), y = Number(item.y), width = Number(item.width);
+    return Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(width)
+      && previousBottom <= y && currentBottom >= y
+      && sprite.x + radius >= x && sprite.x - radius <= x + width;
+  });
+  if (!platform) return false;
+  sprite.y = Number(platform.y) - radius;
+  physics.vy = -Math.abs(physics.vy) * physics.bounce;
+  physics.grounded = physics.gravity > 0;
+  return true;
+}
+
+/**
+ * Advance every physics-enabled sprite in one scene and resolve circular contacts
+ * plus one-way platform landings. Platform coordinates use their top-left corner.
+ */
+export function stepPhysicsWorld(sprites, deltaMs, bounds = {}, sceneId = null, platforms = []) {
   if (!sprites || typeof sprites !== "object" || Array.isArray(sprites)) {
     throw new Error("État des sprites invalide.");
   }
   if (!Number.isFinite(deltaMs) || deltaMs <= 0 || deltaMs > 100) {
     throw new Error("Le pas physique doit être compris entre 0 et 100 ms.");
   }
+  if (!Array.isArray(platforms)) throw new Error("Liste de plateformes invalide.");
   const minX = Number(bounds.minX ?? 0), maxX = Number(bounds.maxX ?? 600);
   const minY = Number(bounds.minY ?? 0), maxY = Number(bounds.maxY ?? 400);
   if (![minX, maxX, minY, maxY].every(Number.isFinite) || minX > maxX || minY > maxY) {
     throw new Error("Limites du monde physique invalides.");
   }
   const next = cloneValue(sprites);
+  const activePlatforms = cloneValue(platforms).filter((item) =>
+    item && (sceneId === null || (item.sceneId || "scene-1") === sceneId)
+  );
   const dt = deltaMs / 1000;
   const active = Object.values(next).filter((sprite) =>
     sprite && sprite.physics && (sceneId === null || (sprite.sceneId || "scene-1") === sceneId)
@@ -41,6 +69,7 @@ export function stepPhysicsWorld(sprites, deltaMs, bounds = {}, sceneId = null) 
 
   for (const sprite of active) {
     const physics = sprite.physics;
+    const previousY = sprite.y;
     physics.grounded = false;
     physics.vy = Math.max(-10000, Math.min(10000, physics.vy + physics.gravity * dt));
     sprite.x += physics.vx * dt;
@@ -53,7 +82,7 @@ export function stepPhysicsWorld(sprites, deltaMs, bounds = {}, sceneId = null) 
     else if (sprite.x > right) { sprite.x = right; physics.vx = -Math.abs(physics.vx) * physics.bounce; }
     if (top > bottom) { sprite.y = (minY + maxY) / 2; physics.vy = 0; }
     else if (sprite.y < top) { sprite.y = top; physics.vy = Math.abs(physics.vy) * physics.bounce; }
-    else if (sprite.y > bottom) {
+    else if (!resolvePlatformLanding(sprite, previousY, activePlatforms, sprite.sceneId || "scene-1") && sprite.y > bottom) {
       sprite.y = bottom;
       physics.vy = -Math.abs(physics.vy) * physics.bounce;
       physics.grounded = physics.gravity > 0;
@@ -137,6 +166,7 @@ export async function runBlocks(blocks, options = {}) {
     variables: cloneValue(options.variables || {}),
     lists: cloneValue(options.lists || {}),
     sprites: cloneValue(options.sprites || {}),
+    platforms: cloneValue(options.platforms || {}),
     scenes: cloneValue(options.scenes || { "scene-1": { id: "scene-1", name: "Scène 1", background: "#ffffff" } }),
     activeSceneId: String(options.activeSceneId || "scene-1"),
     events: [],
@@ -217,6 +247,35 @@ export async function runBlocks(blocks, options = {}) {
           if (!background) throw new Error("L’arrière-plan de la scène est obligatoire.");
           context.scenes[context.activeSceneId].background = background;
           notifySceneChange();
+          break;
+        }
+        case "platform-create": {
+          const name = String(block.name || "plateforme").trim();
+          const x = Number(block.x ?? 0), y = Number(block.y ?? 300);
+          const width = Number(block.width ?? 180), height = Number(block.height ?? 16);
+          if (!name || ![x, y, width, height].every(Number.isFinite) || width <= 0 || height <= 0 || width > 10000 || height > 10000) {
+            throw new Error("Paramètres de plateforme invalides (dimensions positives, maximum 10000).");
+          }
+          context.platforms[name] = { name, x, y, width, height, sceneId: context.activeSceneId };
+          options.onPlatformsChange?.(cloneValue(context.platforms));
+          break;
+        }
+        case "if-sprite-grounded": {
+          const name = String(block.name || "").trim();
+          const sprite = context.sprites[name];
+          if (!sprite) throw new Error("Objet introuvable : " + name);
+          const grounded = Boolean(sprite.physics?.grounded);
+          await execute(grounded ? (block.then || []) : (block.else || []));
+          break;
+        }
+        case "set-sprite-horizontal-speed": {
+          const name = String(block.name || "").trim();
+          const sprite = context.sprites[name];
+          const speed = Number(block.speed);
+          if (!sprite) throw new Error("Objet introuvable : " + name);
+          if (!sprite.physics) throw new Error("Active d’abord la physique de cet objet.");
+          if (!Number.isFinite(speed) || Math.abs(speed) > 10000) throw new Error("La vitesse horizontale doit être comprise entre -10000 et 10000 px/s.");
+          sprite.physics.vx = speed;
           break;
         }
         case "if-sprite-touching": {
@@ -448,6 +507,7 @@ export async function runBlocks(blocks, options = {}) {
     variables: context.variables,
     lists: context.lists,
     sprites: context.sprites,
+    platforms: context.platforms,
     scenes: context.scenes,
     activeSceneId: context.activeSceneId,
     events: context.events,
