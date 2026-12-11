@@ -60,6 +60,7 @@ const EVENTS = ${safeJson(eventHandlers)};
   let activeSceneId = LEVEL.activeSceneId;
   const sprites = new Map();
   const platforms = new Map();
+  const audioPlayers = new Map();
   const keys = new Set();
   const variables = Object.create(null);
   const lists = Object.create(null);
@@ -71,6 +72,36 @@ const EVENTS = ${safeJson(eventHandlers)};
     if (input && typeof input === "object" && input.kind === "variable") return variables[input.name];
     if (input && typeof input === "object" && input.kind === "list") return lists[input.name];
     return input;
+  }
+
+  function applyAudioAction(action) {
+    const key = action.channel === "music" ? "music" : "sound:" + action.name;
+    if (action.type === "stop") {
+      const targets = action.channel === "sound" && !action.name
+        ? Array.from(audioPlayers.keys()).filter((item) => item.startsWith("sound:"))
+        : [key];
+      for (const target of targets) {
+        const player = audioPlayers.get(target);
+        if (player) { player.pause(); player.currentTime = 0; audioPlayers.delete(target); }
+      }
+      return;
+    }
+    if (action.type === "volume") {
+      const player = audioPlayers.get(key);
+      if (player) player.volume = Math.max(0, Math.min(1, Number(action.volume)));
+      return;
+    }
+    if (action.type === "play") {
+      const previous = audioPlayers.get(key);
+      if (previous) { previous.pause(); previous.currentTime = 0; }
+      const player = new Audio(action.src);
+      player.preload = "auto";
+      player.loop = Boolean(action.loop);
+      player.volume = Math.max(0, Math.min(1, Number(action.volume)));
+      audioPlayers.set(key, player);
+      const playback = player.play();
+      if (playback && typeof playback.catch === "function") playback.catch((error) => console.warn("Lecture audio impossible :", error));
+    }
   }
 
   function testCondition(condition) {
@@ -103,6 +134,19 @@ const EVENTS = ${safeJson(eventHandlers)};
           case "list-create": lists[block.name] = []; break;
           case "list-add": if (!Array.isArray(lists[block.name])) lists[block.name] = []; lists[block.name].push(valueOf(block.value)); break;
           case "list-remove": if (Array.isArray(lists[block.name])) lists[block.name].splice(block.index, 1); break;
+          case "audio-play":
+          case "music-play":
+            applyAudioAction({ type: "play", channel: block.type === "music-play" ? "music" : "sound", name: block.type === "music-play" ? "music" : block.name, src: block.src, volume: block.volume, loop: block.type === "music-play" || block.loop });
+            break;
+          case "audio-stop":
+            applyAudioAction({ type: "stop", channel: "sound", name: block.name });
+            break;
+          case "audio-volume":
+            applyAudioAction({ type: "volume", channel: block.channel, name: block.name, volume: block.volume });
+            break;
+          case "music-stop":
+            applyAudioAction({ type: "stop", channel: "music", name: "music" });
+            break;
           case "text-concat": variables[block.name] = String(valueOf(block.first) ?? "") + String(valueOf(block.second) ?? ""); break;
           case "text-length": variables[block.name] = Array.from(String(valueOf(block.source) ?? "")).length; break;
           case "text-replace": variables[block.name] = String(valueOf(block.source) ?? "").split(String(block.search ?? "")).join(String(block.replacement ?? "")); break;
@@ -636,7 +680,7 @@ const EVENTS = ${safeJson(eventHandlers)};
     getVariables: () => ({ ...variables }),
     getLists: () => ({ ...lists }),
     run: () => runScript(PROGRAM),
-    stop: () => { if (animationFrame) window.cancelAnimationFrame(animationFrame); keys.clear(); },
+    stop: () => { if (animationFrame) window.cancelAnimationFrame(animationFrame); keys.clear(); for (const player of audioPlayers.values()) player.pause(); audioPlayers.clear(); },
   };
 })();`;
 
