@@ -151,15 +151,15 @@ function compileStatements(blocks, path = "root") {
         statements.push("motamiiVars[" + quoteJs("stored_" + id) + "] = localStorage.getItem(" + quoteJs(block.value) + ");");
         break;
       case "video-play":
-        statements.push("{ const player = document.createElement('video'); player.dataset.motamiiVideo = " + quoteJs(block.name || "video") + "; player.src = " + quoteJs(block.src) + "; player.controls = " + (block.controls !== false) + "; player.loop = " + Boolean(block.loop) + "; player.playsInline = true; player.preload = 'metadata'; player.volume = " + Number(block.volume ?? 1) + "; player.className = 'motamii-video'; document.getElementById('motamii-media-output')?.append(player); const playback = player.play(); if (playback?.catch) playback.catch(() => {}); }";
+        statements.push("{ const player = Array.from(document.querySelectorAll('video[data-motamii-video]')).find((item) => item.dataset.motamiiVideo === " + quoteJs(block.name || "video") + "); if (player) { player.volume = " + Number(block.volume ?? 1) + "; const playback = player.play(); if (playback?.catch) playback.catch(() => {}); } }");
         break;
       case "video-pause":
       case "video-resume":
       case "video-stop":
-        statements.push("{ const player = document.querySelector('[data-motamii-video=' + CSS.escape(" + quoteJs(block.name || "video") + ") + ']'); if (player) { " + (block.type === "video-pause" ? "player.pause();" : block.type === "video-resume" ? "const playback = player.play(); if (playback?.catch) playback.catch(() => {});" : "player.pause(); player.currentTime = 0;") + " } }");
+        statements.push("{ const player = Array.from(document.querySelectorAll('video[data-motamii-video]')).find((item) => item.dataset.motamiiVideo === " + quoteJs(block.name || "video") + "); if (player) { " + (block.type === "video-pause" ? "player.pause();" : block.type === "video-resume" ? "const playback = player.play(); if (playback?.catch) playback.catch(() => {});" : "player.pause(); player.currentTime = 0;") + " } }");
         break;
       case "video-volume":
-        statements.push("{ const player = document.querySelector('[data-motamii-video=' + CSS.escape(" + quoteJs(block.name || "video") + ") + ']'); if (player) player.volume = " + Number(block.volume) + "; }");
+        statements.push("{ const player = Array.from(document.querySelectorAll('video[data-motamii-video]')).find((item) => item.dataset.motamiiVideo === " + quoteJs(block.name || "video") + "); if (player) player.volume = " + Number(block.volume) + "; }");
         break;
       case "game-score":
         statements.push("window.motamiiScore = " + (Number(block.value) || 0) + ";");
