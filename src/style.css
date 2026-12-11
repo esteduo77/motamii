@@ -298,3 +298,11 @@
 .motamii-card-field{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid #eef0f4;font-size:.82rem}
 .motamii-card-field span{color:#687386}
 .motamii-card-field b{text-align:right;overflow-wrap:anywhere}
+
+.motamii-form-view{margin:18px 0;padding:20px;border:1px solid #e5e7ef;border-radius:14px;background:#fff;color:#182033}
+.motamii-form-view h2{margin:0 0 16px;font-size:1.2rem}
+.motamii-form{display:grid;gap:13px;max-width:640px}
+.motamii-form-field{display:grid;gap:6px;font-weight:600}
+.motamii-form-field input,.motamii-form-field textarea,.motamii-form-field select{width:100%;min-height:42px;padding:9px 11px;border:1px solid #cbd2df;border-radius:8px;background:#fff;color:#182033;font:inherit;font-weight:400}
+.motamii-form-field textarea{min-height:100px;resize:vertical}
+.motamii-form-field input[type=checkbox]{width:18px;min-height:18px}
