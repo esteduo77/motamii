@@ -241,3 +241,15 @@
 .mobile-game-controls button:active { background: #7658ee; border-color: #b7a5ff; }
 .mobile-game-controls .mobile-game-jump { width: 66px; font-size: 12px; letter-spacing: .5px; }
 .game-camera-viewport { position: relative; }
+
+
+/* Integrated input prompt used by the text-input block. */
+.input-dialog-backdrop { position:absolute; inset:0; z-index:30; display:grid; place-items:center; padding:18px; background:rgba(15,23,42,.42); border-radius:inherit; }
+.input-dialog { width:min(100%,380px); display:grid; gap:16px; padding:20px; border:1px solid var(--border,#dce2ea); border-radius:14px; background:var(--panel,#fff); color:var(--text,#172033); box-shadow:0 18px 50px rgba(15,23,42,.2); }
+.input-dialog-heading,.input-dialog-actions { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.input-dialog-heading b { font-size:14px; line-height:1.45; }
+.input-dialog-close { display:grid; place-items:center; width:30px; height:30px; border:0; border-radius:8px; background:transparent; color:inherit; cursor:pointer; }
+.input-dialog-label { display:grid; gap:7px; font-size:12px; font-weight:650; }
+.input-dialog-label input { width:100%; min-height:44px; padding:10px 12px; border:1px solid var(--border,#dce2ea); border-radius:9px; background:var(--surface,#fff); color:inherit; font:inherit; font-size:16px; }
+.input-dialog-actions { justify-content:flex-end; }
+.input-dialog-actions .run-button { min-height:36px; }
