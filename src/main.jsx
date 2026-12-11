@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import "./style.css";
 import { generateWebProject } from "./engine/blockEngine.js";
-import { runEditorProject } from "./engine/editorRuntime.js";
+import { getEditorEventHandlers, runEditorProject } from "./engine/editorRuntime.js";
 import { findBlock as findBlockInTree, moveBlock } from "./engine/blockTree.js";
 
 const catalog = [
@@ -21,7 +21,7 @@ const catalog = [
   ]},
   { group: "Événements", color: "yellow", items: [
     ["click", "Au clic", "Quand un bouton est cliqué", Zap],
-    ["load", "Au chargement", "Quand la page démarre", Play],
+    ["load", "Au chargement", "Quand la page démarre", Play],\n    ["event-key-down", "Touche enfoncée", "Quand une touche est pressée dans l’aperçu", Zap],\n    ["event-key-up", "Touche relâchée", "Quand une touche est relâchée", Zap],\n    ["event-click", "Clic dans l’aperçu", "Quand un élément de l’aperçu est cliqué", MousePointer2],\n    ["event-double-click", "Double-clic", "Quand un élément de l’aperçu est double-cliqué", MousePointer2],
   ]},
   { group: "Logique & variables", color: "blue", items: [
     ["variable", "Créer une variable", "Initialiser une variable", Braces],
@@ -61,7 +61,7 @@ const templates = {
   image: { label: "Image", value: "https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=900", alt: "Illustration" },
   section: { label: "Section", value: "Ma nouvelle section" },
   click: { label: "Au clic", value: "mon-bouton", action: "Afficher un message" },
-  load: { label: "Au chargement", value: "Bienvenue !" },
+  load: { label: "Au chargement", value: "Bienvenue !" },\n  "event-key-down": { label: "Touche enfoncée", key: "Enter", body: [] },\n  "event-key-up": { label: "Touche relâchée", key: "Enter", body: [] },\n  "event-click": { label: "Clic dans l’aperçu", body: [] },\n  "event-double-click": { label: "Double-clic", body: [] },
   variable: { label: "Créer une variable", value: "score", initial: "0" },
   "change-variable": { label: "Modifier une variable", value: "score", amount: "1" },
   "list-create": { label: "Créer une liste", value: "inventaire" },
@@ -103,7 +103,7 @@ function App() {
   const [projectName, setProjectName] = useState("Mon premier projet");
   const [device, setDevice] = useState("desktop");
   const [toast, setToast] = useState("");
-  const [runMessage, setRunMessage] = useState("");
+  const [runMessage, setRunMessage] = useState("");\n  const [activeEventHandlers, setActiveEventHandlers] = useState([]);
   const [projectType, setProjectType] = useState("site");
   const dragId = useRef(null);
   const current = findBlockInTree(blocks, selected);
@@ -161,7 +161,7 @@ function App() {
     const color = catalog.find((category) => category.items.some((item) => item[0] === block.type))?.color || "purple";
     const slots = block.type === "condition"
       ? [{ key: "then", label: "ALORS", items: block.then || [] }, { key: "else", label: "SINON", items: block.else || [] }]
-      : block.type === "repeat" ? [{ key: "body", label: "FAIRE", items: block.body || [] }] : [];
+      : block.type === "repeat" ? [{ key: "body", label: "FAIRE", items: block.body || [] }]\n      : block.type.startsWith("event-") ? [{ key: "body", label: "EXÉCUTER", items: block.body || [] }] : [];
 
     return <React.Fragment key={block.id}>
       <div className="block-connector"/>
@@ -223,16 +223,16 @@ function App() {
 
   const runProject = async () => {
     try {
-      const result = await runEditorProject(blocks, { input: async (prompt, details) => { const answer = window.prompt(prompt || (details.kind === "number" ? "Saisis un nombre :" : "Saisis un texte :")); if (answer === null) throw new Error("Saisie annulée."); return answer; } });
+      const handlers = getEditorEventHandlers(blocks);\n      setActiveEventHandlers(handlers);\n      const result = await runEditorProject(blocks, { input: async (prompt, details) => { const answer = window.prompt(prompt || (details.kind === "number" ? "Saisis un nombre :" : "Saisis un texte :")); if (answer === null) throw new Error("Saisie annulée."); return answer; } });
       const details = result.output.length ? " Sortie : " + result.output.join(" · ") : "";
       const warnings = result.warnings.length ? " Non exécutés : " + result.warnings.join(" ; ") : "";
-      setRunMessage("Exécution terminée : " + result.steps + " instructions." + details + warnings);
+      setRunMessage("Exécution terminée : " + result.steps + " instructions. " + handlers.length + " déclencheur(s) actif(s)." + details + warnings);
     } catch (error) {
       setRunMessage("Erreur d’exécution : " + error.message);
     }
   };
 
-  const visibleItems = catalog.find((c) => c.group === activeGroup)?.items || [];
+  const visibleItems = catalog.find((c) => c.group === activeGroup)?.items || [];\n\n  const firePreviewEvent = async (type, key = "") => {\n    const matching = activeEventHandlers.filter((handler) => handler.type === type && (!handler.key || handler.key.toLowerCase() === key.toLowerCase()));\n    for (const handler of matching) {\n      try {\n        const result = await runEditorProject(handler.blocks);\n        const output = result.output.length ? " Sortie : " + result.output.join(" · ") : "";\n        setRunMessage("Événement exécuté (" + handler.type + "). " + result.steps + " instructions." + output);\n      } catch (error) { setRunMessage("Erreur événement : " + error.message); }\n    }\n  };
 
   return (
     <div className="app-shell">
@@ -274,7 +274,7 @@ function App() {
         <aside className="right-panel">
           <div className="right-tabs"><span className="right-tab-active"><Settings2 size={15}/> Propriétés</span><span><Code2 size={15}/> Code</span></div>
           {current ? <div className="properties"><div className="property-heading"><div><small>BLOC SÉLECTIONNÉ</small><h3>{current.label}</h3></div><span className="property-symbol"><Settings2 size={18}/></span></div><label className="field-label">Nom du bloc<input value={current.label} onChange={(e) => updateBlock("label", e.target.value)}/></label><label className="field-label">{["image"].includes(current.type) ? "URL de l'image" : ["click","load","condition","navigate","api","cloud-variable","cloud-save","multiplayer"].includes(current.type) ? "Valeur / paramètre" : "Contenu"}<textarea rows={3} value={current.value || ""} onChange={(e) => updateBlock("value", e.target.value)}/></label>{["button","click"].includes(current.type) && <label className="field-label">Action au clic<input value={current.action || ""} onChange={(e) => updateBlock("action", e.target.value)}/></label>}{["variable","local-save"].includes(current.type) && <label className="field-label">Valeur initiale<input value={current.initial || ""} onChange={(e) => updateBlock("initial", e.target.value)}/></label>}
-          {current.type === "change-variable" && <label className="field-label">Quantité à ajouter / retirer<input value={current.amount || ""} onChange={(e) => updateBlock("amount", e.target.value)}/></label>}
+          {current.type.startsWith("event-") && current.type.includes("key") && <label className="field-label">Touche (ex. Enter, Space, a)<input value={current.key || ""} onChange={(e) => updateBlock("key", e.target.value)}/><small>Laisse vide pour toutes les touches.</small></label>}\n          {current.type.startsWith("event-") && <small>Ce déclencheur s’active après avoir cliqué sur Exécuter. Son script s’exécute dans l’aperçu.</small>}\n          {current.type === "change-variable" && <label className="field-label">Quantité à ajouter / retirer<input value={current.amount || ""} onChange={(e) => updateBlock("amount", e.target.value)}/></label>}
           {current.type === "list-add" && <label className="field-label">Élément à ajouter<input value={current.item || ""} onChange={(e) => updateBlock("item", e.target.value)}/><small>Écris $nomVariable pour utiliser la valeur d’une variable.</small></label>}
           {current.type === "list-remove" && <label className="field-label">Index de l’élément (commence à 0)<input type="number" min="0" value={current.index ?? "0"} onChange={(e) => updateBlock("index", e.target.value)}/></label>}
           {current.type === "text-input" && <><label className="field-label">Question affichée<input value={current.prompt || ""} onChange={(e) => updateBlock("prompt", e.target.value)}/></label><label className="field-label">Type de saisie<select value={current.inputKind || "text"} onChange={(e) => updateBlock("inputKind", e.target.value)}><option value="text">Texte</option><option value="number">Nombre</option></select></label></>}
@@ -289,7 +289,7 @@ function App() {
 
       <section className="preview-section">
         <div className="preview-head"><div className="preview-label"><Eye size={16}/><b>Aperçu du projet</b><span className="preview-live">EN DIRECT</span></div><div className="preview-actions"><button className={device === "desktop" ? "device active-device" : "device"} onClick={() => setDevice("desktop")}><Globe2 size={15}/></button><button className={device === "mobile" ? "device active-device" : "device"} onClick={() => setDevice("mobile")}><Smartphone size={15}/></button><button className="run-button" onClick={runProject}><Play size={14} fill="currentColor"/> Exécuter</button></div></div>
-        <div className="preview-stage"><div className={`preview-browser ${device === "mobile" ? "mobile-preview" : ""}`}><div className="browser-bar"><div className="browser-dots"><i/><i/><i/></div><div className="browser-address"><span><Globe2 size={11}/></span> aperçu.motamii.local</div><span className="browser-more">•••</span></div><div className="site-preview">{blocks.map((b) => {
+        <div className="preview-stage" tabIndex={0} onKeyDown={(event) => firePreviewEvent("event-key-down", event.key)} onKeyUp={(event) => firePreviewEvent("event-key-up", event.key)}><div className={`preview-browser ${device === "mobile" ? "mobile-preview" : ""}`}><div className="browser-bar"><div className="browser-dots"><i/><i/><i/></div><div className="browser-address"><span><Globe2 size={11}/></span> aperçu.motamii.local</div><span className="browser-more">•••</span></div><div className="site-preview" onClick={() => firePreviewEvent("event-click")} onDoubleClick={() => firePreviewEvent("event-double-click")}>{blocks.map((b) => {
           if (b.type === "heading") return <h1 key={b.id}>{b.value}</h1>;
           if (b.type === "text") return <p key={b.id}>{b.value}</p>;
           if (b.type === "button") return <button key={b.id} className="site-button" onClick={() => setRunMessage(b.action || "Bonjour !")}>{b.value}</button>;
