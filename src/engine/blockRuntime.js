@@ -107,6 +107,28 @@ export async function runBlocks(blocks, options = {}) {
             if (Number.isInteger(index) && index >= 0) context.lists[block.name].splice(index, 1);
           }
           break;
+        case "input": {
+          if (typeof options.input !== "function") throw new Error("Ce projet demande une saisie clavier, mais aucune fonction de saisie n\u0027est configurée.");
+          const answer = await options.input(String(block.prompt || ""), { kind: block.inputKind === "number" ? "number" : "text", name: block.name });
+          if (block.inputKind === "number") {
+            const number = Number(answer);
+            if (!Number.isFinite(number)) throw new Error("La saisie doit être un nombre valide.");
+            context.variables[block.name] = number;
+          } else context.variables[block.name] = String(answer ?? "");
+          break;
+        }
+        case "text-concat":
+          context.variables[block.name] = String(getValue(block.first, context) ?? "") + String(getValue(block.second, context) ?? "");
+          break;
+        case "text-length":
+          context.variables[block.name] = Array.from(String(getValue(block.source, context) ?? "")).length;
+          break;
+        case "text-replace":
+          context.variables[block.name] = String(getValue(block.source, context) ?? "").split(String(block.search ?? "")).join(String(block.replacement ?? ""));
+          break;
+        case "text-split":
+          context.variables[block.name] = String(getValue(block.source, context) ?? "").split(String(block.separator ?? ","));
+          break;
         case "if":
           await execute(evaluate(block.condition, context) ? block.then : block.else || []);
           break;
