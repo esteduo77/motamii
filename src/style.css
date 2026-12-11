@@ -63,3 +63,14 @@
 .sprite-library>div{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.sprite-library button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 3px;border:1px solid #34394a;border-radius:7px;background:#202431;color:#c5c8d4;cursor:pointer}.sprite-library button span{font-size:22px}.sprite-library button small{font-size:8px}
 .sprite-note{font-size:8px;line-height:1.5;color:#858ba0;margin:13px 0}
 @media(max-width:760px){.sprite-studio{max-height:none}}
+
+.sprite-import-button{display:flex;align-items:center;gap:5px;border:1px solid #49445f;background:#252239;color:#c5b7ff;border-radius:6px;padding:7px 8px;font-size:8px;cursor:pointer}
+.sprite-import-button input{display:none}
+.sprite-board-actions{flex-wrap:wrap}
+.sprite-size-control{display:flex;align-items:center;gap:9px;padding:10px;background:#202431;border:1px solid #3c4052;border-radius:7px;margin:9px 0}
+.sprite-size-control label{display:flex;flex:1;flex-direction:column;gap:7px;color:#c8cbd8;font-size:9px}
+.sprite-size-control input{width:100%;accent-color:#9c85ff}
+.sprite-size-control button,.sprite-apply-button{border:1px solid #594d82;background:#302a49;color:#d9ceff;border-radius:6px;padding:7px 9px;font-size:8px;cursor:pointer}
+.sprite-apply-button{width:100%;margin-top:8px;padding:10px}
+.preview-costume-image{width:42px;height:42px;object-fit:contain}
+.sprite-drawing-board svg{touch-action:none}
