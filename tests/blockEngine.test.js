@@ -355,3 +355,24 @@ test("requires a public Supabase configuration before exporting authentication b
     blocks: [{ type: "auth-get-profile", userVariable: "user", statusVariable: "status" }],
   }), /Configure Supabase Auth/);
 });
+
+test("exports profile editing, password recovery and email verification", () => {
+  const result = generateWebProject({
+    authConfig: { provider: "supabase", endpoint: "https://demo.supabase.co", publicKey: "sb_publishable_demo_key" },
+    blocks: [
+      { type: "variable", value: "email", initial: "member@example.com" },
+      { type: "variable", value: "displayName", initial: "Member" },
+      { type: "variable", value: "avatarUrl", initial: "https://cdn.example.com/avatar.png" },
+      { type: "auth-update-profile", displayName: "$displayName", avatarUrl: "$avatarUrl", statusVariable: "profileStatus" },
+      { type: "auth-reset-password", email: "$email", statusVariable: "resetStatus" },
+      { type: "auth-resend-verification", email: "$email", statusVariable: "verifyStatus" },
+    ],
+  });
+  const js = result.files["main.js"];
+  assert.match(js, /auth\/v1\/user/);
+  assert.match(js, /auth\/v1\/recover/);
+  assert.match(js, /auth\/v1\/resend/);
+  assert.match(js, /profile-updated/);
+  assert.match(js, /verification-email-sent/);
+  assert.doesNotThrow(() => new vm.Script(js));
+});
