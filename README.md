@@ -375,3 +375,8 @@ Dans l’interpréteur de l’aperçu, les opérations de navigation et de défi
 ## Commandes tactiles dans l’aperçu mobile
 
 Lorsque le mode d’aperçu **Mobile** est sélectionné, Motamii affiche des commandes tactiles dans la zone de jeu : flèches gauche/droite et bouton **SAUT**. Maintenir une flèche maintient le déplacement ; relâcher le doigt arrête le mouvement. Le saut est déclenché une seule fois à l’appui et uniquement si le personnage est au sol. Les commandes utilisent les mêmes états de touches que le clavier et prennent en charge plusieurs contacts simultanés. Elles disparaissent en mode édition du niveau. Le jeu exporté autonome inclut également ces commandes tactiles dans la zone de jeu : les flèches gauche/droite maintiennent le déplacement tant que le doigt reste appuyé et le bouton **SAUT** déclenche un saut au sol. Le clavier reste pris en charge. Les boutons tactiles sont visibles dans l’export sur ordinateur comme sur mobile ; sur ordinateur, ils sont légèrement atténués lorsqu’un pointeur précis est détecté.
+
+
+### Clonage direct depuis l’éditeur de niveau
+
+En mode **Éditer le niveau**, sélectionne un sprite dans l’aperçu : le bouton **Cloner le sprite** crée immédiatement une copie légèrement décalée. Le clone conserve son apparence, ses costumes, sa taille, sa scène et ses paramètres physiques. Son nom est rendu unique automatiquement et la copie devient l’élément sélectionné pour pouvoir la déplacer. Le bloc **Cloner un objet** reste également disponible pour créer des copies pendant l’exécution du jeu.
