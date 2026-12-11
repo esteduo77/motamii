@@ -1,3 +1,4 @@
+import { getJsonArrayItems, getJsonObjectKeys, getJsonPathValue, stringifyJsonPath } from "./jsonData.js";
 /**
  * Motamii runtime — deterministic interpreter for nested logic blocks.
  * No eval(), Function(), or arbitrary source execution is used.
@@ -283,19 +284,30 @@ export async function runBlocks(blocks, options = {}) {
         case "api-json-value": {
           const sourceVariable = String(block.sourceVariable || "").trim();
           const targetVariable = String(block.targetVariable || "").trim();
-          const keys = String(block.path || "").split(".");
-          if (!sourceVariable || !targetVariable || !keys.length || keys.some((key) => !key || ["__proto__", "prototype", "constructor"].includes(key))) {
-            throw new Error("Chemin de donnée JSON invalide.");
-          }
-          let value = context.variables[sourceVariable];
-          for (const key of keys) {
-            if (value === null || value === undefined || !Object.prototype.hasOwnProperty.call(Object(value), key)) {
-              value = undefined;
-              break;
-            }
-            value = value[key];
-          }
-          context.variables[targetVariable] = cloneValue(value);
+          if (!sourceVariable || !targetVariable) throw new Error("Variables JSON manquantes.");
+          const value = getJsonPathValue(context.variables[sourceVariable], block.path || "");
+          context.variables[targetVariable] = value === undefined ? null : cloneValue(value);
+          break;
+        }
+        case "api-json-keys": {
+          const sourceVariable = String(block.sourceVariable || "").trim();
+          const targetList = String(block.targetList || "").trim();
+          if (!sourceVariable || !targetList) throw new Error("Variables de lecture des clés JSON manquantes.");
+          context.lists[targetList] = getJsonObjectKeys(context.variables[sourceVariable], block.path || "");
+          break;
+        }
+        case "api-json-to-list": {
+          const sourceVariable = String(block.sourceVariable || "").trim();
+          const targetList = String(block.targetList || "").trim();
+          if (!sourceVariable || !targetList) throw new Error("Variables de conversion JSON en liste manquantes.");
+          context.lists[targetList] = cloneValue(getJsonArrayItems(context.variables[sourceVariable], block.path || ""));
+          break;
+        }
+        case "api-json-stringify": {
+          const sourceVariable = String(block.sourceVariable || "").trim();
+          const targetVariable = String(block.targetVariable || "").trim();
+          if (!sourceVariable || !targetVariable) throw new Error("Variables de conversion JSON en texte manquantes.");
+          context.variables[targetVariable] = stringifyJsonPath(context.variables[sourceVariable], block.path || "");
           break;
         }
 
