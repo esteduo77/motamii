@@ -139,8 +139,6 @@ const EVENTS = ${safeJson(eventHandlers)};
     }
   }
 
-  function renderSprite(entry) {
-
   const controlledName = LEVEL.controlledSpriteName;
   const controlledEntry = controlledName ? LEVEL.sprites[controlledName] : null;
   if (controlledEntry && !controlledEntry.physics) {
