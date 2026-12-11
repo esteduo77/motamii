@@ -410,9 +410,10 @@ export async function runBlocks(blocks, options = {}) {
           const sprite = context.sprites[name];
           if (!sprite) throw new Error("Objet introuvable : " + name);
           const src = String(block.src || "").trim();
-          const remote = /^https?:\/\//i.test(src);
-          const dataImage = /^data:image\/(?:png|jpeg|gif|webp);base64,[a-z0-9+/=]+$/i.test(src);
-          const relative = /^(?!.*\.\.)(?:\.\/)?[\w.-]+(?:\/[\w.-]+)*\.(?:png|jpe?g|gif|webp)(?:[?#][^\s]*)?$/i.test(src);
+        const remote = src.startsWith("http://") || src.startsWith("https://");
+        const dataVideo = ["data:video/mp4;base64,", "data:video/webm;base64,", "data:video/ogg;base64,", "data:video/x-m4v;base64,"].some((prefix) => src.startsWith(prefix));
+        const videoPath = src.split("?")[0].split("#")[0].toLowerCase();
+        const relative = !src.includes("..") && !src.startsWith("/") && !src.includes(":") && [".mp4", ".webm", ".ogv", ".m4v"].some((extension) => videoPath.endsWith(extension));
           if (!src || (!remote && !dataImage && !relative)) throw new Error("Source d’image invalide.");
           sprite.appearance = src;
           sprite.costumes = [];
