@@ -45,7 +45,7 @@ function parseInitialValue(value) {
   return String(value);
 }
 
-const supported = new Set(["condition", "repeat", "variable", "change-variable", "list-create", "list-add", "list-remove", "text-input", "text-concat", "text-length", "text-replace", "text-split", "wait", "text", "heading", "event-key-down", "event-key-up", "event-click", "event-double-click", "event-pointer-down", "event-pointer-up", "sprite-create", "sprite-delete", "sprite-clone", "set-sprite-image", "set-sprite-size", "show-sprite", "hide-sprite", "move-sprite", "set-sprite-position", "turn-sprite", "set-sprite-direction", "set-sprite-costume", "next-sprite-costume", "animate-sprite", "scene-create", "scene-switch", "scene-set-background", "if-sprite-touching", "if-sprite-grounded", "keep-sprite-in-bounds", "enable-sprite-physics", "physics-step", "jump-sprite", "platform-create", "set-sprite-horizontal-speed", "audio-play", "audio-stop", "audio-volume", "music-play", "music-stop", "video-play", "video-pause", "video-resume", "video-stop", "video-volume", "api-request", "api-json-value"]);
+const supported = new Set(["condition", "repeat", "variable", "change-variable", "list-create", "list-add", "list-remove", "text-input", "text-concat", "text-length", "text-replace", "text-split", "wait", "text", "heading", "event-key-down", "event-key-up", "event-click", "event-double-click", "event-pointer-down", "event-pointer-up", "sprite-create", "sprite-delete", "sprite-clone", "set-sprite-image", "set-sprite-size", "show-sprite", "hide-sprite", "move-sprite", "set-sprite-position", "turn-sprite", "set-sprite-direction", "set-sprite-costume", "next-sprite-costume", "animate-sprite", "scene-create", "scene-switch", "scene-set-background", "if-sprite-touching", "if-sprite-grounded", "keep-sprite-in-bounds", "enable-sprite-physics", "physics-step", "jump-sprite", "platform-create", "set-sprite-horizontal-speed", "audio-play", "audio-stop", "audio-volume", "music-play", "music-stop", "video-play", "video-pause", "video-resume", "video-stop", "video-volume", "api-request", "api-json-value", "scroll-page", "scroll-to-element", "open-url", "navigate-url", "get-current-url", "get-url-parameter"]);
 
 export function convertEditorBlocks(blocks = []) {
   if (!Array.isArray(blocks)) throw new Error("Les blocs du projet doivent être une liste.");
@@ -283,6 +283,38 @@ export function convertEditorBlocks(blocks = []) {
         return [{ type: "text-replace", name: String(block.value || "").trim(), source: parseTextValue(block.source), search: String(block.search ?? ""), replacement: String(block.replacement ?? "") }];
       case "text-split":
         return [{ type: "text-split", name: String(block.value || "").trim(), source: parseTextValue(block.source), separator: String(block.separator ?? ",") }];
+      case "scroll-page": {
+        const destination = block.destination || "top";
+        const y = Number(block.y ?? 0);
+        const behavior = block.behavior || "smooth";
+        if (!["top", "bottom", "position"].includes(destination) || !["smooth", "instant"].includes(behavior) || (destination === "position" && (!Number.isFinite(y) || y < 0 || y > 10000000))) throw new Error(where + " : paramètres de défilement invalides.");
+        return [{ type: "scroll-page", destination, y, behavior }];
+      }
+      case "scroll-to-element": {
+        const elementId = String(block.elementId || "");
+        const behavior = block.behavior || "smooth";
+        const align = block.align || "start";
+        if (!/^[A-Za-z][A-Za-z0-9_:.\\-]{0,79}$/.test(elementId) || !["smooth", "instant"].includes(behavior) || !["start", "center", "end", "nearest"].includes(align)) throw new Error(where + " : identifiant ou alignement de défilement invalide.");
+        return [{ type: "scroll-to-element", elementId, behavior, align }];
+      }
+      case "open-url":
+      case "navigate-url": {
+        let parsed;
+        try { parsed = new URL(String(block.url || "")); } catch { throw new Error(where + " : URL invalide."); }
+        if (!["http:", "https:"].includes(parsed.protocol)) throw new Error(where + " : seules les URL HTTP(S) sont autorisées.");
+        return [{ type: block.type, url: parsed.href, target: block.target === "same" ? "same" : "blank" }];
+      }
+      case "get-current-url": {
+        const targetVariable = String(block.targetVariable || "").trim();
+        if (!/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(targetVariable)) throw new Error(where + " : nom de variable invalide.");
+        return [{ type: "get-current-url", targetVariable }];
+      }
+      case "get-url-parameter": {
+        const targetVariable = String(block.targetVariable || "").trim();
+        const parameter = String(block.parameter || "").trim();
+        if (!/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(targetVariable) || !parameter) throw new Error(where + " : paramètre URL invalide.");
+        return [{ type: "get-url-parameter", targetVariable, parameter }];
+      }
       case "api-request": {
         const url = String(block.url || "").trim();
         let parsedUrl;
