@@ -222,3 +222,25 @@ test("rejects unsafe navigation protocols and malformed scroll targets", () => {
   }
   assert.equal(validateBlocks([{ type: "scroll-to-element", elementId: "bad id" }]).valid, false);
 });
+
+test("exports integrated text and numeric input fields into standalone web apps", () => {
+  const result = generateWebProject({ blocks: [
+    { type: "text-input", value: "pseudo", prompt: "Quel est ton pseudo ?", inputKind: "text" },
+    { type: "text-input", value: "age", prompt: "Quel âge as-tu ?", inputKind: "number" },
+  ] });
+  const js = result.files["main.js"], css = result.files["styles.css"];
+  assert.match(js, /function motamiiInput\(prompt, kind = "text"\)/);
+  assert.match(js, /field\.inputMode = kind === "number" \? "decimal" : "text"/);
+  assert.match(js, /motamiiVars\["pseudo"\] = answer/);
+  assert.match(js, /motamiiVars\["age"\] = answer/);
+  assert.match(js, /finish\(kind === "number" \? Number\(value\) : value\)/);
+  assert.match(js, /cancel\.addEventListener/);
+  assert.match(css, /motamii-input-dialog/);
+  assert.doesNotThrow(() => new vm.Script(js));
+  assert.equal(result.validation.warnings.length, 0);
+});
+
+test("rejects invalid text-input variable names and input modes", () => {
+  assert.equal(validateBlocks([{ type: "text-input", value: "", inputKind: "text" }]).valid, false);
+  assert.equal(validateBlocks([{ type: "text-input", value: "answer", inputKind: "password" }]).valid, false);
+});
