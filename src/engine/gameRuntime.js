@@ -458,7 +458,10 @@ const EVENTS = ${safeJson(eventHandlers)};
   function addAppearance(node, value) {
     node.replaceChildren();
     const appearance = String(value || "⭐");
-    if (/^(data:image\\/(?:png|jpeg|gif|webp|svg\\+xml);|https?:\\/\\/|(?:\.\/)?[\w.-]+(?:\/[\w.-]+)*\.(?:png|jpe?g|gif|webp)(?:[?#][^\s]*)?$)/i.test(appearance)) {
+    const imagePath = appearance.split(/[?#]/)[0].toLowerCase();
+    const isImage = appearance.startsWith("data:image/") || appearance.startsWith("http://") ||
+      appearance.startsWith("https://") || [".png", ".jpg", ".jpeg", ".gif", ".webp"].some((extension) => imagePath.endsWith(extension));
+    if (isImage) {
       const image = document.createElement("img");
       image.alt = "";
       image.src = appearance;
