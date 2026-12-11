@@ -1,0 +1,24 @@
+import { parseLevelProject } from "./levelSerializer.js";
+const safeJson = (value) => JSON.stringify(value).replace(/</g, "\\u003c").replace(/\\u2028/g, "\\u2028").replace(/\\u2029/g, "\\u2029");
+export function generateGameProject({ name = "Jeu Motamii", level } = {}) {
+ const project = parseLevelProject(level);
+ const escape = (v) => String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(name)}</title><link rel="stylesheet" href="./styles.css"></head><body><main class="game-shell"><nav id="scene-navigation" class="scene-navigation" aria-label="Scènes du jeu"></nav><div id="game-viewport" class="game-viewport"><div id="game-world" class="game-world"></div></div><p class="game-help">Jeu 2D créé avec Motamii Studio.</p></main><script src="./main.js"></script></body></html>`;
+ const css = `:root{font-family:system-ui,Arial,sans-serif;background:#111827}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px}.game-shell{width:min(100%,1100px)}.scene-navigation{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.scene-navigation button{border:0;border-radius:8px;padding:9px 14px;background:#374151;color:white;font:inherit;cursor:pointer}.scene-navigation button[aria-current="page"]{background:#7658ee}.game-viewport{width:100%;height:min(70vh,620px);min-height:320px;overflow:hidden;position:relative;border-radius:14px;background:white}.game-world{position:absolute;left:0;top:0;transform-origin:top left}.game-sprite{position:absolute;display:grid;place-items:center;overflow:hidden;white-space:nowrap;user-select:none;transform:translate(-50%,-50%);font-size:40px}.game-sprite img{width:100%;height:100%;object-fit:contain}.game-platform{position:absolute;border-radius:5px;background:#72563c;border:1px solid #4b3828}.game-help{color:#cbd5e1;font-size:13px}`;
+ const js = `// Moteur autonome Motamii : scènes, sprites, plateformes et caméra.
+const LEVEL = ${safeJson(project)};
+(() => {
+ const viewport=document.getElementById("game-viewport"),world=document.getElementById("game-world"),nav=document.getElementById("scene-navigation");
+ let activeSceneId=LEVEL.activeSceneId;
+ const sprites=new Map(),platforms=new Map();
+ world.style.width=LEVEL.worldSize.width+"px";world.style.height=LEVEL.worldSize.height+"px";
+ function appearance(node,value){node.replaceChildren();const v=String(value||"⭐");if(/^(data:image\\/(?:png|jpeg|gif|webp|svg\\+xml);|https?:\\/\\/)/i.test(v)){const img=document.createElement("img");img.alt="";img.src=v;node.append(img)}else node.textContent=v}
+ for(const [key,s] of Object.entries(LEVEL.sprites)){const n=document.createElement("div");n.className="game-sprite";n.style.width=Math.max(24,s.radius*2)+"px";n.style.height=Math.max(24,s.radius*2)+"px";n.style.left=s.x+"px";n.style.top=s.y+"px";n.style.rotate=(s.direction||0)+"deg";appearance(n,s.appearance);world.append(n);sprites.set(key,{node:n,sprite:s})}
+ for(const [key,p] of Object.entries(LEVEL.platforms)){const n=document.createElement("div");n.className="game-platform";n.style.left=p.x+"px";n.style.top=p.y+"px";n.style.width=p.width+"px";n.style.height=p.height+"px";n.setAttribute("aria-label",p.name||key);world.append(n);platforms.set(key,{node:n,platform:p})}
+ function renderNav(){nav.replaceChildren();for(const scene of Object.values(LEVEL.scenes)){const b=document.createElement("button");b.type="button";b.textContent=scene.name;if(scene.id===activeSceneId)b.setAttribute("aria-current","page");b.addEventListener("click",()=>switchScene(scene.id));nav.append(b)}}
+ function updateCamera(){const w=viewport.clientWidth,h=viewport.clientHeight;const chosen=LEVEL.controlledSpriteName&&sprites.get(LEVEL.controlledSpriteName);const target=chosen&&chosen.sprite.sceneId===activeSceneId?chosen.sprite:Array.from(sprites.values()).map(v=>v.sprite).find(s=>(s.sceneId||"scene-1")===activeSceneId&&s.physics);let x=target?target.x-w/2:0,y=target?target.y-h/2:0;x=Math.max(0,Math.min(LEVEL.worldSize.width-w,x));y=Math.max(0,Math.min(LEVEL.worldSize.height-h,y));world.style.transform="translate("+(-x)+"px,"+(-y)+"px)"}
+ function switchScene(id){if(!LEVEL.scenes[id])return;activeSceneId=id;viewport.style.background=LEVEL.scenes[id].background||"#fff";for(const {node,sprite} of sprites.values())node.hidden=(sprite.sceneId||"scene-1")!==id;for(const {node,platform} of platforms.values())node.hidden=(platform.sceneId||"scene-1")!==id;renderNav();updateCamera()}
+ window.addEventListener("resize",updateCamera);switchScene(activeSceneId);window.motamiiGame={switchScene,getActiveScene:()=>activeSceneId,getLevel:()=>LEVEL};
+})();`;
+ return {level:project,files:{"index.html":html,"styles.css":css,"main.js":js}};
+}
