@@ -124,3 +124,45 @@ test("warns when visual controls are nested where the generator cannot render th
   assert.equal(result.warnings.length, 1);
   assert.match(result.warnings[0], /bloc visuel/);
 });
+
+
+test("web generator embeds images from data URLs and safe relative paths", () => {
+  const dataImage = "data:image/png;base64,AAAA";
+  const dataResult = generateWebProject({ blocks: [
+    { type: "image", value: dataImage, alt: "Importée" },
+    { type: "image", value: "assets/photo.webp", alt: "Photo locale" },
+  ] });
+  assert.match(dataResult.files["index.html"], /data:image\/png;base64,AAAA/);
+  assert.match(dataResult.files["index.html"], /assets\/photo\.webp/);
+  assert.equal(validateBlocks([{ type: "image", value: "../secret.png" }]).valid, false);
+  assert.equal(validateBlocks([{ type: "image", value: "javascript:alert(1)" }]).valid, false);
+});
+
+test("web generator renders video and exports named playback controls", () => {
+  const result = generateWebProject({ blocks: [
+    { type: "video-play", name: "intro", src: "media/intro.mp4", volume: 0.8, loop: true, controls: true },
+    { type: "video-pause", name: "intro" },
+    { type: "video-resume", name: "intro" },
+    { type: "video-volume", name: "intro", volume: 0.4 },
+    { type: "video-stop", name: "intro" },
+  ] });
+  const html = result.files["index.html"];
+  const js = result.files["main.js"];
+  assert.match(html, /<video/);
+  assert.match(html, /data-motamii-video="intro"/);
+  assert.match(html, /media\/intro\.mp4/);
+  assert.match(html, /controls/);
+  assert.match(html, /loop/);
+  assert.match(js, /player\.pause\(\)/);
+  assert.match(js, /player\.currentTime = 0/);
+  assert.match(js, /player\.volume = 0\.4/);
+  assert.match(js, /player\.play\(\)/);
+  assert.equal(result.validation.warnings.length, 0);
+});
+
+test("web generator rejects unsafe video URLs and invalid volume", () => {
+  assert.equal(validateBlocks([{ type: "video-play", src: "javascript:alert(1)" }]).valid, false);
+  assert.equal(validateBlocks([{ type: "video-play", src: "../private.mp4" }]).valid, false);
+  assert.equal(validateBlocks([{ type: "video-play", src: "clip.mp4", volume: 2 }]).valid, false);
+  assert.equal(validateBlocks([{ type: "video-volume", volume: -0.1 }]).valid, false);
+});
