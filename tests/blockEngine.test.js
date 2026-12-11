@@ -406,3 +406,20 @@ test("exports authenticated email changes and email-change verification callback
   assert.doesNotThrow(() => new vm.Script(js));
   assert.equal(validateBlocks([{ type: "auth-update-email", email: "not-an-email" }]).valid, false);
 });
+
+test("exports authenticated email changes and email-change verification callbacks", () => {
+  const result = generateWebProject({
+    authConfig: { provider: "supabase", endpoint: "https://demo.supabase.co", publicKey: "sb_publishable_demo_key" },
+    blocks: [
+      { type: "variable", value: "newEmail", initial: "new@example.com" },
+      { type: "auth-update-email", email: "$newEmail", statusVariable: "emailStatus" },
+    ],
+  });
+  const js = result.files["main.js"];
+  assert.match(js, /auth\/v1\/user/);
+  assert.match(js, /email-change-pending/);
+  assert.match(js, /email_change/);
+  assert.match(js, /Nouvelle adresse e-mail confirmée/);
+  assert.doesNotThrow(() => new vm.Script(js));
+  assert.equal(validateBlocks([{ type: "auth-update-email", email: "not-an-email" }]).valid, false);
+});
