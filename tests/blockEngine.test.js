@@ -244,3 +244,24 @@ test("rejects invalid text-input variable names and input modes", () => {
   assert.equal(validateBlocks([{ type: "text-input", value: "", inputKind: "text" }]).valid, false);
   assert.equal(validateBlocks([{ type: "text-input", value: "answer", inputKind: "password" }]).valid, false);
 });
+
+test("exports local media selection, file validation and media preview", () => {
+  const result = generateWebProject({ blocks: [
+    { type: "media-input", value: "photo", mediaKind: "image" },
+    { type: "media-input", value: "clip", mediaKind: "video" },
+  ] });
+  const js = result.files["main.js"], css = result.files["styles.css"];
+  assert.match(js, /function motamiiSelectMedia\(kind = "all"\)/);
+  assert.match(js, /picker\.accept = kind === "all" \? "image\/\*,audio\/\*,video\/\*"/);
+  assert.match(js, /motamiiVars\["photo"\] = media\.dataUrl/);
+  assert.match(js, /motamiiRenderMedia\(media\)/);
+  assert.match(js, /file\.size > 10 \* 1024 \* 1024/);
+  assert.match(css, /motamii-media-item/);
+  assert.doesNotThrow(() => new vm.Script(js));
+  assert.equal(result.validation.warnings.length, 0);
+});
+
+test("rejects invalid media input variable names and media kinds", () => {
+  assert.equal(validateBlocks([{ type: "media-input", value: "", mediaKind: "image" }]).valid, false);
+  assert.equal(validateBlocks([{ type: "media-input", value: "asset", mediaKind: "document" }]).valid, false);
+});
