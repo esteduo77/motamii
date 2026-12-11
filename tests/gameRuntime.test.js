@@ -63,7 +63,7 @@ test("escapes script-closing content embedded in sprite appearance", () => {
   const output = generateGameProject({ level: unsafe }).files["main.js"];
   assert.equal(output.includes("</script>"), false);
   assert.equal(output.includes("\\u003c"), true);
-  try { new vm.Script(output); } catch (error) { console.error(error.stack); throw error; }
+  assert.doesNotThrow(() => new vm.Script(output));
 });
 
 test("rejects malformed or unsupported level data", () => {
@@ -78,7 +78,7 @@ test("exported runtime resolves physical sprite overlaps and advances costumes",
     physics: { vx: -30, vy: 0, gravity: 0, bounce: 0.2, grounded: false },
   };
   const output = generateGameProject({ level: withSecondSprite }).files["main.js"];
-  try { new vm.Script(output); } catch (error) { console.error(error.stack); throw error; }
+  assert.doesNotThrow(() => new vm.Script(output));
   assert.match(output, /minDistance/);
   assert.match(output, /overlap/);
   assert.match(output, /firstPhysics/);
@@ -104,7 +104,7 @@ test("exports nested logic blocks and event scripts into the standalone runtime"
     ] },
   ];
   const output = generateGameProject({ level, blocks }).files["main.js"];
-  try { new vm.Script(output); } catch (error) { console.error(error.stack); throw error; }
+  assert.doesNotThrow(() => new vm.Script(output));
   assert.match(output, /const PROGRAM =/);
   assert.match(output, /const EVENTS =/);
   assert.match(output, /event-key-down/);
@@ -138,7 +138,7 @@ test("exports sprite movement, rotation, costume changes and timed animations", 
     ] },
   ];
   const output = generateGameProject({ level, blocks }).files["main.js"];
-  try { new vm.Script(output); } catch (error) { console.error(error.stack); throw error; }
+  assert.doesNotThrow(() => new vm.Script(output));
   assert.match(output, /case "move-sprite"/);
   assert.match(output, /case "set-sprite-position"/);
   assert.match(output, /case "turn-sprite"/);
@@ -160,7 +160,7 @@ test("exports sprite contact, grounded checks, bounds and physics control blocks
     { type: "platform-create", name: "pont", x: 100, y: 350, width: 220, height: 18 },
   ];
   const output = generateGameProject({ level, blocks }).files["main.js"];
-  try { new vm.Script(output); } catch (error) { console.error(error.stack); throw error; }
+  assert.doesNotThrow(() => new vm.Script(output));
   for (const type of ["if-sprite-touching", "if-sprite-grounded", "keep-sprite-in-bounds",
     "enable-sprite-physics", "jump-sprite", "set-sprite-horizontal-speed", "platform-create"]) {
     assert.match(output, new RegExp('case "' + type + '"'));
@@ -178,7 +178,7 @@ test("exports runtime scene creation, switching and background changes", () => {
     { type: "scene-set-background", background: "#abcdef" },
   ];
   const output = generateGameProject({ level, blocks }).files["main.js"];
-  try { new vm.Script(output); } catch (error) { console.error(error.stack); throw error; }
+  assert.doesNotThrow(() => new vm.Script(output));
   assert.match(output, /case "scene-create"/);
   assert.match(output, /case "scene-switch"/);
   assert.match(output, /case "scene-set-background"/);
@@ -196,7 +196,7 @@ test("exports dynamic sprite creation, deletion and cloning blocks", () => {
     { type: "event-click", body: [{ type: "sprite-clone", name: "hero", cloneName: "hero-copy" }] },
   ];
   const output = generateGameProject({ level, blocks }).files["main.js"];
-  try { new vm.Script(output); } catch (error) { console.error(error.stack); throw error; }
+  assert.doesNotThrow(() => new vm.Script(output));
   for (const type of ["sprite-create", "sprite-delete", "sprite-clone"]) {
     assert.match(output, new RegExp('case "' + type + '"'));
   }
@@ -218,7 +218,7 @@ test("exports sound effects and background music controls", () => {
     { type: "music-stop" },
   ];
   const output = generateGameProject({ level, blocks }).files["main.js"];
-  try { new vm.Script(output); } catch (error) { console.error(error.stack); throw error; }
+  assert.doesNotThrow(() => new vm.Script(output));
   for (const type of ["audio-play", "audio-stop", "audio-volume", "music-play", "music-stop"]) {
     assert.match(output, new RegExp('case "' + type + '"'));
   }
@@ -238,7 +238,7 @@ test("exports image appearance, resizing and visibility blocks", () => {
     { type: "show-sprite", name: "hero" },
   ];
   const output = generateGameProject({ level, blocks }).files["main.js"];
-  try { new vm.Script(output); } catch (error) { console.error(error.stack); throw error; }
+  assert.doesNotThrow(() => new vm.Script(output));
   for (const type of ["set-sprite-image", "set-sprite-size", "hide-sprite", "show-sprite"]) {
     assert.match(output, new RegExp('case "' + type + '"'));
   }
