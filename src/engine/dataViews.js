@@ -65,3 +65,43 @@ export function renderDataViewHtml(block, items = []) {
   }).join("");
   return '<section class="motamii-data-view">' + heading + '<div class="motamii-data-grid">' + cards + "</div></section>";
 }
+
+
+export function getDataViewRuntimeSource() {
+  return String.raw`const motamiiLists = Object.create(null);
+function motamiiDataValue(item, path) { return String(path || "").split(".").filter(Boolean).reduce((value, key) => value != null && Object.prototype.hasOwnProperty.call(Object(value), key) ? value[key] : undefined, item); }
+function motamiiRenderDataView(id, type, config) {
+  const host = document.getElementById(id);
+  if (!host) return;
+  const items = Array.isArray(motamiiLists[config.sourceList]) ? motamiiLists[config.sourceList].slice(0, 1000) : [];
+  const section = document.createElement("section");
+  section.className = "motamii-data-view";
+  if (config.title) { const title = document.createElement("h3"); title.className = "motamii-data-title"; title.textContent = config.title; section.append(title); }
+  if (!items.length) { const empty = document.createElement("p"); empty.className = "motamii-data-empty"; empty.textContent = config.emptyMessage || "Aucune donnée à afficher."; section.append(empty); host.replaceChildren(section); return; }
+  if (type === "data-table") {
+    const scroll = document.createElement("div"); scroll.className = "motamii-table-scroll";
+    const table = document.createElement("table"); table.className = "motamii-data-table";
+    const thead = document.createElement("thead"); const header = document.createElement("tr");
+    config.fields.forEach((field) => { const th = document.createElement("th"); th.scope = "col"; th.textContent = field.label; header.append(th); });
+    thead.append(header);
+    const tbody = document.createElement("tbody");
+    items.forEach((item) => { const row = document.createElement("tr"); config.fields.forEach((field) => { const cell = document.createElement("td"); cell.textContent = String(motamiiDataValue(item, field.path) ?? ""); row.append(cell); }); tbody.append(row); });
+    table.append(thead, tbody); scroll.append(table); section.append(scroll);
+  } else {
+    const grid = document.createElement("div"); grid.className = "motamii-data-grid";
+    items.forEach((item) => {
+      const card = document.createElement("article"); card.className = "motamii-data-card";
+      const imageValue = config.imageField ? String(motamiiDataValue(item, config.imageField) || "") : "";
+      if (/^https?:\/\//i.test(imageValue) || /^data:image\/(?:png|jpeg|gif|webp);base64,[a-z0-9+/=]+$/i.test(imageValue)) { const image = document.createElement("img"); image.loading = "lazy"; image.src = imageValue; image.alt = ""; card.append(image); }
+      const content = document.createElement("div"); content.className = "motamii-data-card-content";
+      const heading = document.createElement("h4"); heading.textContent = String(motamiiDataValue(item, config.titleField) ?? "Sans titre"); content.append(heading);
+      if (config.descriptionField) { const description = motamiiDataValue(item, config.descriptionField); if (description != null && description !== "") { const paragraph = document.createElement("p"); paragraph.textContent = String(description); content.append(paragraph); } }
+      config.fields.forEach((field) => { const line = document.createElement("div"); line.className = "motamii-card-field"; const label = document.createElement("span"); label.textContent = field.label; const value = document.createElement("b"); value.textContent = String(motamiiDataValue(item, field.path) ?? ""); line.append(label, value); content.append(line); });
+      card.append(content); grid.append(card);
+    });
+    section.append(grid);
+  }
+  host.replaceChildren(section);
+}
+`;
+}
