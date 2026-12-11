@@ -305,3 +305,16 @@ La bibliothèque **Audio** comprend cinq blocs exécutables dans l'aperçu et da
 - **Arrêter la musique** : arrête la piste de fond.
 
 Les sources acceptées par les blocs sont des URL HTTP(S) ou des chemins relatifs vers des fichiers audio MP3, WAV, OGG, M4A, AAC ou WebM. Pour un jeu exporté, place les fichiers aux chemins indiqués à côté de `index.html`, `styles.css` et `main.js`. Les fichiers audio ne sont pas copiés automatiquement dans l'export. La lecture dépend des formats pris en charge par le navigateur et de ses règles d'autorisation de lecture automatique ; si le navigateur bloque la lecture, le journal signale l'indisponibilité.
+
+
+## Images et apparences dans les jeux 2D
+
+La catégorie **Images & apparences** ajoute quatre blocs :
+
+- **Définir l’image** : remplace l’apparence d’un sprite par une image.
+- **Redimensionner l’image** : définit sa largeur et sa hauteur (1 à 2000 pixels).
+- **Afficher un objet** et **Masquer un objet** : changent sa visibilité sans le supprimer ni modifier sa position.
+
+Une image peut être importée directement dans les propriétés d’un bloc **Créer un objet** ou **Définir l’image**. L’import local accepte les fichiers PNG, JPG/JPEG, GIF et WebP jusqu’à 5 Mo ; le fichier est intégré au projet sous forme de Data URL. Les blocs acceptent également les URL HTTP(S) et les chemins relatifs sûrs vers ces formats. Les SVG externes ne sont pas acceptés par l’import local de ces blocs.
+
+Les images s’affichent dans l’aperçu et dans le jeu 2D exporté. Les dimensions et l’état visible/masqué sont conservés dans le fichier de niveau JSON. Le redimensionnement visuel ne change pas automatiquement le rayon de collision du sprite. Les images distantes nécessitent une connexion réseau au moment de l’exécution.
