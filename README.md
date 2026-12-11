@@ -238,4 +238,12 @@ Le bouton **Exporter jeu 2D** génère trois fichiers indépendants : `index.htm
 
 Le runtime est embarqué dans les fichiers générés : il ne nécessite ni serveur Motamii, ni compte, ni connexion cloud. Les costumes qui sont des images intégrées en data URI sont conservés.
 
-**Limites de cette première version :** les scènes, sprites et plateformes sont affichés, mais la simulation physique continue, les collisions, les contrôles clavier, les animations de costumes, les blocs logiques et les effets de parallaxe ne sont pas encore reproduits dans le jeu autonome. L’export classique du site web reste distinct de **Exporter jeu 2D**.
+**Limites de cette première version :** les collisions entre sprites, les animations de costumes, les blocs logiques et les effets de parallaxe ne sont pas encore reproduits dans le jeu autonome. L’export classique du site web reste distinct de **Exporter jeu 2D**.
+
+## Contrôles et physique dans le jeu exporté
+
+Le moteur autonome prend maintenant en charge le personnage défini comme **personnage contrôlé** dans le niveau. Les touches **← / →** ou **A / D** déplacent le personnage horizontalement ; **Espace** déclenche un saut lorsqu’il est au sol. Le jeu affiche un rappel des commandes et la zone de jeu peut recevoir le focus au clic.
+
+Le personnage contrôlé reçoit une physique par défaut si aucune physique n’était définie : gravité de 1 200 px/s², vitesse horizontale de 220 px/s et impulsion de saut de 520 px/s. Les sprites auxquels une physique était déjà attribuée continuent également d’être simulés. Le moteur applique la gravité, limite les sprites aux bords du monde et détecte l’atterrissage sur le dessus des plateformes de la scène active. Les plateformes sont traversables par-dessous et ne bloquent pas les déplacements latéraux. La caméra met à jour son suivi pendant la simulation.
+
+Cette version est une base de jeu de plateforme : les collisions entre sprites, les pentes, les plateformes mobiles, les animations automatiques de costumes, les blocs logiques et la parallaxe ne sont pas encore inclus dans l’export autonome.
