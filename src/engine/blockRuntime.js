@@ -130,8 +130,7 @@ export async function runBlocks(blocks, options = {}) {
           const name = String(block.name || "").trim();
           if (!name) throw new Error("Le nom de la scène est obligatoire.");
           const id = name;
-          if (context.scenes[id]) throw new Error("Cette scène existe déjà : " + name);
-          context.scenes[id] = { id, name, background: String(block.background || "#ffffff") };
+          if (!context.scenes[id]) context.scenes[id] = { id, name, background: String(block.background || "#ffffff") };
           context.activeSceneId = id;
           notifySceneChange();
           break;
