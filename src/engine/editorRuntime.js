@@ -45,7 +45,7 @@ function parseInitialValue(value) {
   return String(value);
 }
 
-const supported = new Set(["condition", "repeat", "variable", "change-variable", "list-create", "list-add", "list-remove", "text-input", "text-concat", "text-length", "text-replace", "text-split", "wait", "text", "heading", "event-key-down", "event-key-up", "event-click", "event-double-click", "event-pointer-down", "event-pointer-up", "sprite-create", "sprite-delete", "sprite-clone", "set-sprite-image", "set-sprite-size", "show-sprite", "hide-sprite", "move-sprite", "set-sprite-position", "turn-sprite", "set-sprite-direction", "set-sprite-costume", "next-sprite-costume", "animate-sprite", "scene-create", "scene-switch", "scene-set-background", "if-sprite-touching", "if-sprite-grounded", "keep-sprite-in-bounds", "enable-sprite-physics", "physics-step", "jump-sprite", "platform-create", "set-sprite-horizontal-speed", "audio-play", "audio-stop", "audio-volume", "music-play", "music-stop"]);
+const supported = new Set(["condition", "repeat", "variable", "change-variable", "list-create", "list-add", "list-remove", "text-input", "text-concat", "text-length", "text-replace", "text-split", "wait", "text", "heading", "event-key-down", "event-key-up", "event-click", "event-double-click", "event-pointer-down", "event-pointer-up", "sprite-create", "sprite-delete", "sprite-clone", "set-sprite-image", "set-sprite-size", "show-sprite", "hide-sprite", "move-sprite", "set-sprite-position", "turn-sprite", "set-sprite-direction", "set-sprite-costume", "next-sprite-costume", "animate-sprite", "scene-create", "scene-switch", "scene-set-background", "if-sprite-touching", "if-sprite-grounded", "keep-sprite-in-bounds", "enable-sprite-physics", "physics-step", "jump-sprite", "platform-create", "set-sprite-horizontal-speed", "audio-play", "audio-stop", "audio-volume", "music-play", "music-stop", "video-play", "video-pause", "video-resume", "video-stop", "video-volume"]);
 
 export function convertEditorBlocks(blocks = []) {
   if (!Array.isArray(blocks)) throw new Error("Les blocs du projet doivent être une liste.");
@@ -232,6 +232,31 @@ export function convertEditorBlocks(blocks = []) {
         const name = block.type === "music-play" ? "music" : String(block.name || "son").trim();
         if (!name || name.length > 80) throw new Error(where + " : nom audio invalide.");
         return [{ type: block.type, name, src, volume, loop: block.type === "music-play" || Boolean(block.loop) }];
+      }
+      case "video-play": {
+        const src = String(block.src || block.value || "").trim();
+        const remote = /^https?:\\/\\//i.test(src);
+        const dataVideo = /^data:video\\/(?:mp4|webm|ogg);base64,[a-z0-9+/=]+$/i.test(src);
+        const relative = /^(?!.*\\.\\.)(?:\\.\\/)?[\\w.-]+(?:\\/[\\w.-]+)*\\.(?:mp4|webm|ogv|m4v)(?:[?#][^\\s]*)?$/i.test(src);
+        const volume = Number(block.volume ?? 1);
+        const name = String(block.name || "video").trim();
+        if (!src || (!remote && !dataVideo && !relative)) throw new Error(where + " : indique une URL HTTP(S) ou un chemin vidéo relatif valide (MP4, WebM, OGV ou M4V).");
+        if (!name || name.length > 80) throw new Error(where + " : nom vidéo invalide.");
+        if (!Number.isFinite(volume) || volume < 0 || volume > 1) throw new Error(where + " : le volume vidéo doit être compris entre 0 et 1.");
+        return [{ type: "video-play", name, src, volume, loop: Boolean(block.loop), controls: block.controls !== false }];
+      }
+      case "video-pause":
+      case "video-resume":
+      case "video-stop": {
+        const name = String(block.name || "video").trim();
+        if (!name || name.length > 80) throw new Error(where + " : nom vidéo invalide.");
+        return [{ type: block.type, name }];
+      }
+      case "video-volume": {
+        const name = String(block.name || "video").trim();
+        const volume = Number(block.volume);
+        if (!Number.isFinite(volume) || volume < 0 || volume > 1) throw new Error(where + " : le volume vidéo doit être compris entre 0 et 1.");
+        return [{ type: "video-volume", name, volume }];
       }
       case "audio-stop": {
         const name = String(block.name || "").trim();
