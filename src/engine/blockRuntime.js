@@ -185,6 +185,64 @@ export async function runBlocks(blocks, options = {}) {
           options.onSpritesChange?.(cloneValue(context.sprites));
           break;
         }
+        case "enable-sprite-physics": {
+          const name = String(block.name || "").trim();
+          const sprite = context.sprites[name];
+          if (!sprite) throw new Error("Objet introuvable : " + name);
+          const vx = Number(block.vx ?? 0), vy = Number(block.vy ?? 0);
+          const gravity = Number(block.gravity ?? 900), bounce = Number(block.bounce ?? 0.5);
+          if (![vx, vy, gravity, bounce].every(Number.isFinite) || Math.abs(vx) > 10000 || Math.abs(vy) > 10000 || gravity < 0 || gravity > 5000 || bounce < 0 || bounce > 1) {
+            throw new Error("Paramètres physiques invalides (vitesses ±10000, gravité 0–5000, rebond 0–1).");
+          }
+          sprite.physics = { vx, vy, gravity, bounce, grounded: false };
+          break;
+        }
+        case "physics-step": {
+          const name = String(block.name || "").trim();
+          const sprite = context.sprites[name];
+          if (!sprite) throw new Error("Objet introuvable : " + name);
+          if (!sprite.physics) throw new Error("Active d’abord la physique de cet objet.");
+          const deltaMs = Number(block.deltaMs ?? 16.67);
+          const minX = Number(block.minX ?? 0), maxX = Number(block.maxX ?? 600);
+          const minY = Number(block.minY ?? 0), maxY = Number(block.maxY ?? 400);
+          if (!Number.isFinite(deltaMs) || deltaMs < 1 || deltaMs > 100 || ![minX, maxX, minY, maxY].every(Number.isFinite) || minX > maxX || minY > maxY) {
+            throw new Error("Pas de temps (1–100 ms) ou limites physiques invalides.");
+          }
+          const physics = sprite.physics;
+          const dt = deltaMs / 1000;
+          physics.grounded = false;
+          physics.vy = Math.min(10000, physics.vy + physics.gravity * dt);
+          sprite.x += physics.vx * dt;
+          sprite.y += physics.vy * dt;
+          const radius = Math.max(0, Number(sprite.radius) || 0);
+          const left = minX + radius, right = maxX - radius;
+          const top = minY + radius, bottom = maxY - radius;
+          if (left > right) sprite.x = (minX + maxX) / 2;
+          else if (sprite.x < left) { sprite.x = left; physics.vx = Math.abs(physics.vx) * physics.bounce; }
+          else if (sprite.x > right) { sprite.x = right; physics.vx = -Math.abs(physics.vx) * physics.bounce; }
+          if (top > bottom) { sprite.y = (minY + maxY) / 2; physics.vy = 0; }
+          else if (sprite.y < top) { sprite.y = top; physics.vy = Math.abs(physics.vy) * physics.bounce; }
+          else if (sprite.y > bottom) {
+            sprite.y = bottom;
+            physics.vy = -Math.abs(physics.vy) * physics.bounce;
+            physics.grounded = physics.gravity > 0 && physics.bounce === 0;
+          }
+          options.onSpritesChange?.(cloneValue(context.sprites));
+          break;
+        }
+        case "jump-sprite": {
+          const name = String(block.name || "").trim();
+          const sprite = context.sprites[name];
+          if (!sprite) throw new Error("Objet introuvable : " + name);
+          if (!sprite.physics) throw new Error("Active d’abord la physique de cet objet.");
+          const force = Number(block.force ?? 420);
+          if (!Number.isFinite(force) || force <= 0 || force > 3000) throw new Error("La force du saut doit être comprise entre 1 et 3000.");
+          if (sprite.physics.grounded) {
+            sprite.physics.vy = -force;
+            sprite.physics.grounded = false;
+          }
+          break;
+        }
         case "move-sprite": {
           const sprite = context.sprites[String(block.name || "sprite")];
           if (!sprite) throw new Error("Objet introuvable : " + String(block.name || "sprite"));
