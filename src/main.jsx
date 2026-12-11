@@ -24,12 +24,16 @@ const catalog = [
     ["load", "Au chargement", "Quand la page démarre", Play],
   ]},
   { group: "Logique & variables", color: "blue", items: [
-    ["variable", "Variable", "Créer ou modifier une variable", Braces],
+    ["variable", "Créer une variable", "Initialiser une variable", Braces],
+    ["change-variable", "Modifier une variable", "Ajouter ou retirer une valeur", Braces],
     ["condition", "Si / sinon", "Exécuter des blocs selon une condition", Code2],
     ["repeat", "Répéter", "Répéter des blocs un nombre de fois", Code2],
     ["wait", "Attendre", "Mettre en pause", Play],
   ]},
   { group: "Données", color: "green", items: [
+    ["list-create", "Créer une liste", "Initialiser une liste vide", Layers3],
+    ["list-add", "Ajouter à une liste", "Ajouter un élément à la fin", Layers3],
+    ["list-remove", "Retirer d’une liste", "Retirer un élément par son index (à partir de 0)", Layers3],
     ["local-save", "Sauvegarder localement", "Stocker une valeur sur cet appareil", HardDrive],
     ["local-read", "Lire le stockage local", "Récupérer une valeur enregistrée", HardDrive],
     ["cloud-variable", "Variable cloud", "Synchronisation en ligne — à connecter", Cloud],
@@ -51,7 +55,11 @@ const templates = {
   section: { label: "Section", value: "Ma nouvelle section" },
   click: { label: "Au clic", value: "mon-bouton", action: "Afficher un message" },
   load: { label: "Au chargement", value: "Bienvenue !" },
-  variable: { label: "Variable", value: "score", initial: "0" },
+  variable: { label: "Créer une variable", value: "score", initial: "0" },
+  "change-variable": { label: "Modifier une variable", value: "score", amount: "1" },
+  "list-create": { label: "Créer une liste", value: "inventaire" },
+  "list-add": { label: "Ajouter à une liste", value: "inventaire", item: "objet" },
+  "list-remove": { label: "Retirer d’une liste", value: "inventaire", index: "0" },
   condition: { label: "Si / sinon", value: "score > 0", then: [], else: [] },
   repeat: { label: "Répéter", value: "3", body: [] },
   wait: { label: "Attendre", value: "1" },
@@ -253,7 +261,10 @@ function App() {
 
         <aside className="right-panel">
           <div className="right-tabs"><span className="right-tab-active"><Settings2 size={15}/> Propriétés</span><span><Code2 size={15}/> Code</span></div>
-          {current ? <div className="properties"><div className="property-heading"><div><small>BLOC SÉLECTIONNÉ</small><h3>{current.label}</h3></div><span className="property-symbol"><Settings2 size={18}/></span></div><label className="field-label">Nom du bloc<input value={current.label} onChange={(e) => updateBlock("label", e.target.value)}/></label><label className="field-label">{["image"].includes(current.type) ? "URL de l'image" : ["click","load","condition","navigate","api","cloud-variable","cloud-save","multiplayer"].includes(current.type) ? "Valeur / paramètre" : "Contenu"}<textarea rows={3} value={current.value || ""} onChange={(e) => updateBlock("value", e.target.value)}/></label>{["button","click"].includes(current.type) && <label className="field-label">Action au clic<input value={current.action || ""} onChange={(e) => updateBlock("action", e.target.value)}/></label>}{["variable","local-save"].includes(current.type) && <label className="field-label">Valeur initiale<input value={current.initial || ""} onChange={(e) => updateBlock("initial", e.target.value)}/></label>}{current.type === "image" && <label className="field-label">Texte alternatif<input value={current.alt || ""} onChange={(e) => updateBlock("alt", e.target.value)}/></label>}<div className="property-note"><Sparkles size={15}/><span>Les modifications sont visibles dans l'aperçu dès que le bloc est pris en charge.</span></div><button className="delete-property" onClick={() => removeBlock(current.id)}><Trash2 size={15}/> Supprimer ce bloc</button></div> : <div className="no-selection"><Settings2 size={24}/><b>Aucun bloc sélectionné</b><span>Sélectionne un bloc pour modifier ses propriétés.</span></div>}
+          {current ? <div className="properties"><div className="property-heading"><div><small>BLOC SÉLECTIONNÉ</small><h3>{current.label}</h3></div><span className="property-symbol"><Settings2 size={18}/></span></div><label className="field-label">Nom du bloc<input value={current.label} onChange={(e) => updateBlock("label", e.target.value)}/></label><label className="field-label">{["image"].includes(current.type) ? "URL de l'image" : ["click","load","condition","navigate","api","cloud-variable","cloud-save","multiplayer"].includes(current.type) ? "Valeur / paramètre" : "Contenu"}<textarea rows={3} value={current.value || ""} onChange={(e) => updateBlock("value", e.target.value)}/></label>{["button","click"].includes(current.type) && <label className="field-label">Action au clic<input value={current.action || ""} onChange={(e) => updateBlock("action", e.target.value)}/></label>}{["variable","local-save"].includes(current.type) && <label className="field-label">Valeur initiale<input value={current.initial || ""} onChange={(e) => updateBlock("initial", e.target.value)}/></label>}
+          {current.type === "change-variable" && <label className="field-label">Quantité à ajouter / retirer<input value={current.amount || ""} onChange={(e) => updateBlock("amount", e.target.value)}/></label>}
+          {current.type === "list-add" && <label className="field-label">Élément à ajouter<input value={current.item || ""} onChange={(e) => updateBlock("item", e.target.value)}/><small>Écris $nomVariable pour utiliser la valeur d’une variable.</small></label>}
+          {current.type === "list-remove" && <label className="field-label">Index de l’élément (commence à 0)<input type="number" min="0" value={current.index ?? "0"} onChange={(e) => updateBlock("index", e.target.value)}/></label>}{current.type === "image" && <label className="field-label">Texte alternatif<input value={current.alt || ""} onChange={(e) => updateBlock("alt", e.target.value)}/></label>}<div className="property-note"><Sparkles size={15}/><span>Les modifications sont visibles dans l'aperçu dès que le bloc est pris en charge.</span></div><button className="delete-property" onClick={() => removeBlock(current.id)}><Trash2 size={15}/> Supprimer ce bloc</button></div> : <div className="no-selection"><Settings2 size={24}/><b>Aucun bloc sélectionné</b><span>Sélectionne un bloc pour modifier ses propriétés.</span></div>}
           <div className="right-bottom"><div className="mini-section-title">PROJET</div><div className="project-info"><span>Type</span><b>{projectType === "site" ? "Site web" : projectType === "app" ? "Application" : "Jeu"}</b></div><div className="project-info"><span>Blocs utilisés</span><b>{blocks.length}</b></div><div className="project-info"><span>Stockage</span><b><HardDrive size={13}/> Local</b></div></div>
         </aside>
       </main>
