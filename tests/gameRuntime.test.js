@@ -148,3 +148,24 @@ test("exports sprite movement, rotation, costume changes and timed animations", 
   assert.match(output, /window\.setTimeout\(resolve, duration\)/);
   assert.match(output, /runEvent\("event-click", key\)/);
 });
+
+test("exports sprite contact, grounded checks, bounds and physics control blocks", () => {
+  const blocks = [
+    { type: "enable-sprite-physics", name: "hero", vx: 10, vy: 0, gravity: 900, bounce: 0.4 },
+    { type: "set-sprite-horizontal-speed", name: "hero", speed: 160 },
+    { type: "jump-sprite", name: "hero", force: 420 },
+    { type: "keep-sprite-in-bounds", name: "hero", minX: 0, maxX: 600, minY: 0, maxY: 400 },
+    { type: "if-sprite-grounded", name: "hero", then: [{ type: "text", value: "sol" }], else: [] },
+    { type: "if-sprite-touching", name: "hero", other: "enemy", then: [{ type: "text", value: "contact" }], else: [] },
+    { type: "platform-create", name: "pont", x: 100, y: 350, width: 220, height: 18 },
+  ];
+  const output = generateGameProject({ level, blocks }).files["main.js"];
+  assert.doesNotThrow(() => new vm.Script(output));
+  for (const type of ["if-sprite-touching", "if-sprite-grounded", "keep-sprite-in-bounds",
+    "enable-sprite-physics", "jump-sprite", "set-sprite-horizontal-speed", "platform-create"]) {
+    assert.match(output, new RegExp('case "' + type + '"'));
+  }
+  assert.match(output, /Math\.hypot\(second\.sprite\.x - first\.sprite\.x/);
+  assert.match(output, /entry\.sprite\.physics\.grounded/);
+  assert.match(output, /platforms\.set\(name/);
+});
