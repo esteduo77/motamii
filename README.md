@@ -433,3 +433,12 @@ Dans l’aperçu de l’éditeur, clique sur **Exécuter** pour remplir les list
 Le bloc **Formulaire** crée un formulaire accessible dans l’aperçu et dans les sites web exportés. Configure le titre, le texte du bouton et le message de confirmation, puis ajoute un champ par ligne au format `nom|Libellé|type|obligatoire|placeholder`. Types disponibles : `text`, `email`, `number`, `tel`, `url`, `textarea`, `select` et `checkbox`. Pour un menu déroulant, ajoute une sixième colonne contenant les options séparées par des points-virgules. Un formulaire accepte jusqu’à 30 champs. Les noms et valeurs sont échappés à la génération HTML ; les champs obligatoires utilisent la validation native du navigateur.
 
 À l’envoi, l’aperçu affiche le message de confirmation et les valeurs saisies dans le panneau d’exécution. Dans le site exporté, les valeurs sont disponibles dans l’événement DOM personnalisé `motamii:submit` (propriété `detail`). Aucune donnée n’est envoyée automatiquement à un serveur : il faut connecter explicitement une API ou un backend pour traiter les réponses à distance. Les formulaires ne sont pas encore pris en charge dans l’export autonome des jeux 2D.
+
+
+## Préparation de l’authentification des applications
+
+L’onglet **Comptes** permet de préparer une configuration fournisseur pour les applications exportées : Supabase Auth, Firebase Authentication, Clerk ou une API personnalisée. L’URL doit être HTTPS ; seul un identifiant ou une clé explicitement publique est accepté. La configuration reste en mémoire pendant la session de l’éditeur et n’est pas synchronisée dans le cloud.
+
+Le catalogue de coûts inclut désormais l’authentification, estimée selon le nombre d’utilisateurs actifs mensuels et le tarif du fournisseur renseigné manuellement dans l’onglet **Coûts**.
+
+**Limite actuelle :** cette étape valide les paramètres du fournisseur et prépare l’estimation des coûts. Les opérations réelles d’inscription, connexion, déconnexion, récupération du profil et gestion des sessions ne sont pas encore implémentées. Aucun compte n’est créé à ce stade. Ne jamais placer de clé secrète, service-role ou administrative dans le code navigateur. L’éditeur Motamii lui-même ne requiert toujours aucun compte.
