@@ -54,7 +54,7 @@ test("adds default physics to a selected character without physics settings", ()
   withoutPhysics.sprites.hero.physics = undefined;
   const { files } = generateGameProject({ level: withoutPhysics });
   assert.match(files["main.js"], /gravity: 1200/);
-  assert.match(files["main.js"], /const controlledPhysics/);
+  assert.match(files["main.js"], /let controlledPhysics/);
 });
 
 test("escapes script-closing content embedded in sprite appearance", () => {
@@ -185,4 +185,25 @@ test("exports runtime scene creation, switching and background changes", () => {
   assert.match(output, /runtime-scene-/);
   assert.match(output, /LEVEL\.scenes\[activeSceneId\]\.background = background/);
   assert.match(output, /switchScene\(scene\.id\)/);
+});
+
+
+test("exports dynamic sprite creation, deletion and cloning blocks", () => {
+  const blocks = [
+    { type: "sprite-create", name: "bonus", x: 240, y: 180, appearance: "💎", radius: 16, costumes: ["💎", "⭐"] },
+    { type: "sprite-clone", name: "hero", cloneName: "hero-copy", offsetX: 30, offsetY: 15 },
+    { type: "sprite-delete", name: "bonus" },
+    { type: "event-click", body: [{ type: "sprite-clone", name: "hero", cloneName: "hero-copy" }] },
+  ];
+  const output = generateGameProject({ level, blocks }).files["main.js"];
+  assert.doesNotThrow(() => new vm.Script(output));
+  for (const type of ["sprite-create", "sprite-delete", "sprite-clone"]) {
+    assert.match(output, new RegExp('case "' + type + '"'));
+  }
+  assert.match(output, /createSpriteNode\(name, sprite\)/);
+  assert.match(output, /createSpriteNode\(cloneName, clone\)/);
+  assert.match(output, /LEVEL\.sprites\[name\] = sprite/);
+  assert.match(output, /delete LEVEL\.sprites\[name\]/);
+  assert.match(output, /JSON\.parse\(JSON\.stringify\(source\.sprite\)\)/);
+  assert.match(output, /node\.addEventListener\("pointerdown"/);
 });
