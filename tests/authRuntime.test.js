@@ -54,3 +54,20 @@ test("updates the password only with an authenticated session", async () => {
   assert.deepEqual(JSON.parse(calls[1].init.body), { password: "new-password" });
   await assert.rejects(client.updatePassword("short"), /entre 6 et 256/);
 });
+
+test("requests an email change only with an authenticated session", async () => {
+  const calls = [];
+  const client = createSupabaseAuthClient(config, { fetch: mockFetch([
+    { status: 200, body: { access_token: "access-email", user: { id: "u3", email: "old@example.com" } } },
+    { status: 200, body: { id: "u3", email: "new@example.com" } },
+  ], calls) });
+  await assert.rejects(client.updateEmail("new@example.com"), /Connecte-toi/);
+  await client.signIn("old@example.com", "password123");
+  const change = await client.updateEmail("new@example.com");
+  assert.equal(change.status, "email-change-pending");
+  assert.equal(calls[1].url, "https://demo.supabase.co/auth/v1/user");
+  assert.equal(calls[1].init.method, "PUT");
+  assert.equal(calls[1].init.headers.Authorization, "Bearer access-email");
+  assert.deepEqual(JSON.parse(calls[1].init.body), { email: "new@example.com" });
+  await assert.rejects(client.updateEmail("bad-address"), /Adresse e-mail invalide/);
+});
