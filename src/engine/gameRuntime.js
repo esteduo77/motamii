@@ -66,6 +66,8 @@ const LEVEL = ${safeJson(project)};
   const jumpSpeed = 520;
   let previousFrame = 0;
   let animationFrame = 0;
+  let costumeClock = 0;
+  const costumeInterval = 180;
 
   world.style.width = LEVEL.worldSize.width + "px";
   world.style.height = LEVEL.worldSize.height + "px";
@@ -238,11 +240,69 @@ const LEVEL = ${safeJson(project)};
     }
   }
 
+  function resolveSpriteCollisions() {
+    const active = Array.from(sprites.values()).filter(({ sprite }) =>
+      sprite.physics && (sprite.sceneId || "scene-1") === activeSceneId
+    );
+    for (let i = 0; i < active.length; i += 1) {
+      for (let j = i + 1; j < active.length; j += 1) {
+        const first = active[i].sprite;
+        const second = active[j].sprite;
+        const dx = second.x - first.x;
+        const dy = second.y - first.y;
+        const distance = Math.hypot(dx, dy);
+        const minDistance = (first.radius || 20) + (second.radius || 20);
+        if (distance >= minDistance) continue;
+
+        const nx = distance > 0.0001 ? dx / distance : 1;
+        const ny = distance > 0.0001 ? dy / distance : 0;
+        const overlap = minDistance - distance;
+        first.x -= nx * overlap / 2;
+        first.y -= ny * overlap / 2;
+        second.x += nx * overlap / 2;
+        second.y += ny * overlap / 2;
+
+        const firstPhysics = first.physics;
+        const secondPhysics = second.physics;
+        const relativeVelocity = (secondPhysics.vx - firstPhysics.vx) * nx +
+          (secondPhysics.vy - firstPhysics.vy) * ny;
+        if (relativeVelocity < 0) {
+          const restitution = Math.min(firstPhysics.bounce || 0, secondPhysics.bounce || 0);
+          const impulse = -(1 + restitution) * relativeVelocity / 2;
+          firstPhysics.vx -= impulse * nx;
+          firstPhysics.vy -= impulse * ny;
+          secondPhysics.vx += impulse * nx;
+          secondPhysics.vy += impulse * ny;
+          if (ny < -0.5) secondPhysics.grounded = true;
+          if (ny > 0.5) firstPhysics.grounded = true;
+        }
+        renderSprite(active[i]);
+        renderSprite(active[j]);
+      }
+    }
+  }
+
+  function advanceCostumes(deltaMs) {
+    costumeClock += deltaMs;
+    if (costumeClock < costumeInterval) return;
+    const steps = Math.floor(costumeClock / costumeInterval);
+    costumeClock %= costumeInterval;
+    for (const entry of sprites.values()) {
+      const { sprite } = entry;
+      if ((sprite.sceneId || "scene-1") !== activeSceneId ||
+          !Array.isArray(sprite.costumes) || sprite.costumes.length < 2) continue;
+      sprite.costumeIndex = ((sprite.costumeIndex || 0) + steps) % sprite.costumes.length;
+      renderSprite(entry);
+    }
+  }
+
   function frame(timestamp) {
     const delta = previousFrame ? Math.min((timestamp - previousFrame) / 1000, 0.05) : 0;
     previousFrame = timestamp;
     if (delta > 0) {
       updatePhysics(delta);
+      resolveSpriteCollisions();
+      advanceCostumes(delta * 1000);
       updateCamera();
     }
     animationFrame = window.requestAnimationFrame(frame);
