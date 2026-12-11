@@ -310,6 +310,13 @@ export async function runBlocks(blocks, options = {}) {
           context.variables[targetVariable] = stringifyJsonPath(context.variables[sourceVariable], block.path || "");
           break;
         }
+        case "api-json-display": {
+          const sourceVariable = String(block.sourceVariable || "").trim();
+          if (!sourceVariable) throw new Error("Variable source JSON manquante.");
+          const value = getJsonPathValue(context.variables[sourceVariable], block.path || "");
+          context.output.push(value === undefined ? "" : (typeof value === "string" ? value : JSON.stringify(value, null, 2)));
+          break;
+        }
 
         case "change-variable":
           context.variables[block.name] = (Number(context.variables[block.name]) || 0)
