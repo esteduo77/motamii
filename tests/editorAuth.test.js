@@ -24,7 +24,7 @@ test("editor authentication blocks call the configured adapter and expose safe p
   assert.equal(result.variables.profile.email, "person@example.com");
   assert.equal(result.variables.profileState, "signed-in");
   assert.equal(result.variables.state, "signed-out");
-  assert.equal(Object.values(result.variables).includes("safe-password-123"), false);
+  assert.equal(result.output.includes("safe-password-123"), false);
 });
 
 test("authentication blocks fail clearly if no provider is configured", async () => {
