@@ -18,3 +18,48 @@ export function validateApiConnection({ name, baseUrl, headers = "{}" }) {
   }
   return { name: cleanName, baseUrl: parsed.origin + parsed.pathname.replace(/\/$/, ""), headers: parsedHeaders };
 }
+
+export async function testPublicApiRequest({ url, method = "GET", headers = "{}", body = "" }, options = {}) {
+  const cleanMethod = String(method || "GET").toUpperCase();
+  let parsedUrl;
+  try { parsedUrl = new URL(String(url || "").trim()); } catch { throw new Error("URL de requête invalide."); }
+  if (!["http:", "https:"].includes(parsedUrl.protocol) || parsedUrl.username || parsedUrl.password) throw new Error("Seules les URL HTTP(S) sans identifiants sont autorisées.");
+  if (!["GET", "POST", "PUT", "PATCH", "DELETE"].includes(cleanMethod)) throw new Error("Méthode HTTP non prise en charge.");
+  const cleanBody = String(body || "");
+  if (cleanBody.length > 50000 || (["GET", "DELETE"].includes(cleanMethod) && cleanBody.trim())) throw new Error("Corps de requête invalide ou trop volumineux (50 Ko maximum).");
+  const checked = validateApiConnection({ name: "Test", baseUrl: parsedUrl.origin + parsedUrl.pathname, headers });
+  const fetcher = options.fetch || globalThis.fetch;
+  if (typeof fetcher !== "function") throw new Error("Fetch n’est pas disponible dans cet environnement.");
+  const controller = new AbortController();
+  const timeoutMs = Math.min(15000, Math.max(1000, Number(options.timeoutMs) || 10000));
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const started = Date.now();
+  try {
+    const response = await fetcher(parsedUrl.href, {
+      method: cleanMethod,
+      headers: checked.headers,
+      ...(cleanBody && !["GET", "DELETE"].includes(cleanMethod) ? { body: cleanBody } : {}),
+      signal: controller.signal,
+    });
+    const raw = await response.text();
+    const maxLength = 20000;
+    const truncated = raw.length > maxLength;
+    const excerpt = truncated ? raw.slice(0, maxLength) : raw;
+    let data = excerpt;
+    try { data = excerpt ? JSON.parse(excerpt) : null; } catch {}
+    return {
+      ok: Boolean(response.ok),
+      status: Number(response.status) || 0,
+      statusText: String(response.statusText || ""),
+      durationMs: Date.now() - started,
+      contentType: String(response.headers?.get?.("content-type") || ""),
+      body: data,
+      truncated,
+    };
+  } catch (error) {
+    if (controller.signal.aborted) throw new Error("Délai dépassé : l’API n’a pas répondu dans le temps imparti.");
+    throw new Error("Requête impossible : " + String(error?.message || error));
+  } finally {
+    clearTimeout(timer);
+  }
+}
