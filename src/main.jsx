@@ -71,7 +71,7 @@ const catalog = [
     ["navigate-url", "Rediriger la page", "Changer la page actuelle", Globe2],
     ["get-current-url", "Lire l’URL actuelle", "Stocker l’adresse de la page", Code2],
     ["get-url-parameter", "Lire un paramètre URL", "Récupérer une valeur après ?", Braces],
-    ["create-link", "Créer un lien", "Ajouter un lien cliquable à la page", Link2],
+    ["create-link", "Créer un lien", "Ajouter un lien cliquable à la page", Globe2],
   ]},
   { group: "Images & apparences", color: "blue", items: [
     ["set-sprite-image", "Définir l’image", "Importer ou afficher une image sur un sprite", ImageIcon],
