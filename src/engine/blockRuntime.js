@@ -114,7 +114,7 @@ export async function runBlocks(blocks, options = {}) {
           const x = Number(getValue(block.x ?? 80, context));
           const y = Number(getValue(block.y ?? 80, context));
           if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error("La position de l’objet doit être numérique.");
-          context.sprites[name] = { name, x: Math.max(-100000, Math.min(100000, x)), y: Math.max(-100000, Math.min(100000, y)), direction: 0, appearance: String(block.appearance || "⭐").slice(0, 12) };
+          context.sprites[name] = { name, x: Math.max(-100000, Math.min(100000, x)), y: Math.max(-100000, Math.min(100000, y)), direction: 0, appearance: String(block.appearance || "⭐"), costumes: Array.isArray(block.costumes) ? block.costumes.map((item) => String(item)) : [], costumeIndex: 0 };
           break;
         }
         case "move-sprite": {
@@ -145,6 +145,39 @@ export async function runBlocks(blocks, options = {}) {
           sprite.direction = block.type === "turn-sprite"
             ? ((sprite.direction + degrees) % 360 + 360) % 360
             : ((degrees % 360) + 360) % 360;
+          break;
+        }
+        case "set-sprite-costume":
+        case "next-sprite-costume": {
+          const sprite = context.sprites[String(block.name || "sprite")];
+          if (!sprite) throw new Error("Objet introuvable : " + String(block.name || "sprite"));
+          if (!Array.isArray(sprite.costumes) || !sprite.costumes.length) throw new Error("Aucun costume associé à cet objet.");
+          const index = block.type === "next-sprite-costume"
+            ? (sprite.costumeIndex + 1) % sprite.costumes.length
+            : Number(block.index);
+          if (!Number.isInteger(index) || index < 0 || index >= sprite.costumes.length) throw new Error("Index de costume invalide.");
+          sprite.costumeIndex = index;
+          sprite.appearance = sprite.costumes[index];
+          options.onSpritesChange?.(cloneValue(context.sprites));
+          break;
+        }
+        case "animate-sprite": {
+          const sprite = context.sprites[String(block.name || "sprite")];
+          if (!sprite) throw new Error("Objet introuvable : " + String(block.name || "sprite"));
+          if (!Array.isArray(sprite.costumes) || sprite.costumes.length < 2) throw new Error("Ajoute au moins deux costumes à cet objet pour l’animer.");
+          const duration = Number(block.duration);
+          const loops = Number(block.loops);
+          if (!Number.isFinite(duration) || duration < 40 || duration > 5000) throw new Error("La durée d’une image doit être comprise entre 40 et 5000 ms.");
+          if (!Number.isInteger(loops) || loops < 1 || loops > 100) throw new Error("Le nombre de cycles doit être compris entre 1 et 100.");
+          for (let cycle = 0; cycle < loops; cycle += 1) {
+            for (let index = 0; index < sprite.costumes.length; index += 1) {
+              checkExecution();
+              sprite.costumeIndex = index;
+              sprite.appearance = sprite.costumes[index];
+              options.onSpritesChange?.(cloneValue(context.sprites));
+              await sleep(duration, options.signal);
+            }
+          }
           break;
         }
         case "input": {
