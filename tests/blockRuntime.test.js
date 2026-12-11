@@ -451,3 +451,36 @@ test("rejects unsafe video sources and invalid volume", async () => {
   await assert.rejects(runBlocks([{ type: "video-play", src: "javascript:alert(1)", volume: 1 }]), /Paramètres vidéo invalides/);
   await assert.rejects(runBlocks([{ type: "video-volume", name: "intro", volume: 1.5 }]), /Volume vidéo invalide/);
 });
+
+
+test("executes public API requests and extracts nested JSON values", async () => {
+  let request;
+  const result = await runBlocks([
+    { type: "api-request", url: "https://api.example.test/items", method: "GET", headers: { Accept: "application/json" }, responseVariable: "response", statusVariable: "status", errorVariable: "error" },
+    { type: "api-json-value", sourceVariable: "response", path: "data.item.name", targetVariable: "itemName" },
+  ], {
+    fetch: async (url, options) => {
+      request = { url, options };
+      return { ok: true, status: 200, text: async () => JSON.stringify({ data: { item: { name: "Motamii" } } }) };
+    },
+  });
+  assert.equal(request.url, "https://api.example.test/items");
+  assert.equal(request.options.method, "GET");
+  assert.equal(result.variables.status, 200);
+  assert.equal(result.variables.error, "");
+  assert.equal(result.variables.itemName, "Motamii");
+});
+
+test("stores API HTTP and network errors without exposing credentials", async () => {
+  const httpResult = await runBlocks([{ type: "api-request", url: "https://api.example.test/private", method: "GET", responseVariable: "data", statusVariable: "status", errorVariable: "error" }], {
+    fetch: async () => ({ ok: false, status: 403, text: async () => '{"message":"Forbidden"}' }),
+  });
+  assert.equal(httpResult.variables.status, 403);
+  assert.equal(httpResult.variables.error, "HTTP 403");
+  const networkResult = await runBlocks([{ type: "api-request", url: "https://api.example.test/offline", method: "GET", responseVariable: "data", statusVariable: "status", errorVariable: "error" }], {
+    fetch: async () => { throw new Error("offline"); },
+  });
+  assert.equal(networkResult.variables.status, 0);
+  assert.equal(networkResult.variables.error, "offline");
+  await assert.rejects(runBlocks([{ type: "api-request", url: "https://api.example.test", headers: { Authorization: "Bearer secret" }, responseVariable: "data" }]), /Configuration de requête API invalide/);
+});
