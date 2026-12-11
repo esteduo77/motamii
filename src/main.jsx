@@ -10,6 +10,7 @@ import "./style.css";
 import { generateWebProject } from "./engine/blockEngine.js";
 import { getEditorEventHandlers, runEditorProject } from "./engine/editorRuntime.js";
 import { findBlock as findBlockInTree, moveBlock } from "./engine/blockTree.js";
+import { estimateProjectCosts, getCostServiceCatalog } from "./engine/costEstimator.js";
 
 const catalog = [
   { group: "Structure", color: "purple", items: [
@@ -131,6 +132,9 @@ function App() {
   const [activeEventHandlers, setActiveEventHandlers] = useState([]);
   const [previewSprites, setPreviewSprites] = useState({});
   const [projectType, setProjectType] = useState("site");
+  const [rightTab, setRightTab] = useState("properties");
+  const [costConfig, setCostConfig] = useState({ usage: {}, rates: {} });
+  const costEstimate = useMemo(() => estimateProjectCosts(blocks, costConfig), [blocks, costConfig]);
   const dragId = useRef(null);
   const current = findBlockInTree(blocks, selected);
 
@@ -263,6 +267,10 @@ function App() {
   };
 
   const visibleItems = catalog.find((c) => c.group === activeGroup)?.items || [];
+  const updateCostConfig = (serviceId, section, key, value) => {
+    setCostConfig((old) => ({ ...old, [section]: { ...old[section], [serviceId]: { ...(old[section]?.[serviceId] || {}), [key]: value === "" ? "" : Number(value) } } }));
+  };
+  const money = (value) => new Intl.NumberFormat("fr-FR", { style: "currency", currency: costEstimate.currency }).format(value);
 
   const firePreviewEvent = async (type, key = "") => {
     const matching = activeEventHandlers.filter((handler) => handler.type === type && (!handler.key || handler.key.toLowerCase() === key.toLowerCase()));
@@ -283,7 +291,7 @@ function App() {
         <div className="project-title"><span className="status-dot"/><input value={projectName} onChange={(e) => setProjectName(e.target.value)} aria-label="Nom du projet"/><span className="saved-label">Session temporaire</span></div>
         <div className="top-actions">
           <button className="top-button export" onClick={exportHtml}><Download size={16}/> Exporter</button>
-          <button className="top-button publish" onClick={() => notify("La publication sera disponible dans une prochaine version.")}><Rocket size={16}/> Publier</button>
+          <button className="top-button publish" onClick={() => { setRightTab("costs"); notify("Vérifie les coûts estimés avant publication."); }}><Rocket size={16}/> Publier</button>
         </div>
       </header>
 
@@ -314,8 +322,8 @@ function App() {
         </section>
 
         <aside className="right-panel">
-          <div className="right-tabs"><span className="right-tab-active"><Settings2 size={15}/> Propriétés</span><span><Code2 size={15}/> Code</span></div>
-          {current ? <div className="properties"><div className="property-heading"><div><small>BLOC SÉLECTIONNÉ</small><h3>{current.label}</h3></div><span className="property-symbol"><Settings2 size={18}/></span></div><label className="field-label">Nom du bloc<input value={current.label} onChange={(e) => updateBlock("label", e.target.value)}/></label><label className="field-label">{["image"].includes(current.type) ? "URL de l'image" : ["click","load","condition","navigate","api","cloud-variable","cloud-save","multiplayer"].includes(current.type) ? "Valeur / paramètre" : "Contenu"}<textarea rows={3} value={current.value || ""} onChange={(e) => updateBlock("value", e.target.value)}/></label>{["button","click"].includes(current.type) && <label className="field-label">Action au clic<input value={current.action || ""} onChange={(e) => updateBlock("action", e.target.value)}/></label>}{["variable","local-save"].includes(current.type) && <label className="field-label">Valeur initiale<input value={current.initial || ""} onChange={(e) => updateBlock("initial", e.target.value)}/></label>}
+          <div className="right-tabs"><button className={rightTab === "properties" ? "right-tab-active" : ""} onClick={() => setRightTab("properties")}><Settings2 size={15}/> Propriétés</button><button className={rightTab === "code" ? "right-tab-active" : ""} onClick={() => setRightTab("code")}><Code2 size={15}/> Code</button><button className={rightTab === "costs" ? "right-tab-active" : ""} onClick={() => setRightTab("costs")}><HardDrive size={15}/> Coûts</button></div>
+          {rightTab === "costs" ? <div className="cost-panel"><div className="property-heading"><div><small>AVANT PUBLICATION</small><h3>Coûts des services</h3></div><span className="property-symbol"><HardDrive size={18}/></span></div><p className="cost-intro">Motamii repère les blocs qui nécessitent un service externe. Renseigne une consommation mensuelle et le tarif de chaque fournisseur pour obtenir une estimation.</p><div className="cost-total"><span>Total mensuel estimé</span><strong>{money(costEstimate.estimatedMonthlyTotal)}</strong><small>{costEstimate.services.length} service(s) détecté(s)</small></div>{costEstimate.services.length ? costEstimate.services.map((service) => { const definition = getCostServiceCatalog().find((item) => item.id === service.id); const usageValue = costConfig.usage?.[service.id]?.[definition.usageKey] ?? ""; const rateValue = costConfig.rates?.[service.id]?.[definition.rateKey] ?? ""; return <div className="cost-service" key={service.id}><div className="cost-service-head"><b>{service.label}</b><span>{service.blockCount} bloc(s)</span></div><label className="field-label">Consommation estimée / mois ({service.unit})<input type="number" min="0" value={usageValue} onChange={(e) => updateCostConfig(service.id, "usage", definition.usageKey, e.target.value)} placeholder="Ex. 25000"/></label><label className="field-label">Tarif fournisseur ({costEstimate.currency})<input type="number" min="0" step="any" value={rateValue} onChange={(e) => updateCostConfig(service.id, "rates", definition.rateKey, e.target.value)} placeholder="Prix selon le fournisseur"/></label><div className="cost-line-total">{service.pricingConfigured ? <><span>Coût mensuel estimé</span><b>{money(service.monthlyCost)}</b></> : <span className="cost-missing">Tarif à configurer — non compté comme gratuit</span>}</div><small className="cost-note">{service.note}</small></div>; }) : <div className="cost-empty">Aucun bloc payant ou service externe détecté dans ce projet.</div>}<p className="cost-disclaimer">{costEstimate.disclaimer} Les coûts réels peuvent varier selon l'utilisation, les offres et les frais supplémentaires du fournisseur.</p></div> : rightTab === "code" ? <div className="cost-empty">L’onglet Code sera complété dans une prochaine étape.</div> : <>{current ? <div className="properties"><div className="property-heading"><div><small>BLOC SÉLECTIONNÉ</small><h3>{current.label}</h3></div><span className="property-symbol"><Settings2 size={18}/></span></div><label className="field-label">Nom du bloc<input value={current.label} onChange={(e) => updateBlock("label", e.target.value)}/></label><label className="field-label">{["image"].includes(current.type) ? "URL de l'image" : ["click","load","condition","navigate","api","cloud-variable","cloud-save","multiplayer"].includes(current.type) ? "Valeur / paramètre" : "Contenu"}<textarea rows={3} value={current.value || ""} onChange={(e) => updateBlock("value", e.target.value)}/></label>{["button","click"].includes(current.type) && <label className="field-label">Action au clic<input value={current.action || ""} onChange={(e) => updateBlock("action", e.target.value)}/></label>}{["variable","local-save"].includes(current.type) && <label className="field-label">Valeur initiale<input value={current.initial || ""} onChange={(e) => updateBlock("initial", e.target.value)}/></label>}
           {current.type.startsWith("event-") && current.type.includes("key") && <label className="field-label">Touche (ex. Enter, Space, a)<input value={current.key || ""} onChange={(e) => updateBlock("key", e.target.value)}/><small>Laisse vide pour toutes les touches.</small></label>}
           {["sprite-create","move-sprite","set-sprite-position","turn-sprite","set-sprite-direction"].includes(current.type) && <label className="field-label">Nom de l’objet<input value={current.name || "joueur"} onChange={(e) => updateBlock("name", e.target.value)}/></label>}
           {current.type === "sprite-create" && <><label className="field-label">Apparence (emoji ou texte)<input value={current.appearance || "⭐"} onChange={(e) => updateBlock("appearance", e.target.value)}/></label><label className="field-label">Position X<input type="number" value={current.x ?? "80"} onChange={(e) => updateBlock("x", e.target.value)}/></label><label className="field-label">Position Y<input type="number" value={current.y ?? "80"} onChange={(e) => updateBlock("y", e.target.value)}/></label></>}
@@ -332,7 +340,7 @@ function App() {
           {current.type === "text-replace" && <><label className="field-label">Texte à rechercher<input value={current.search || ""} onChange={(e) => updateBlock("search", e.target.value)}/></label><label className="field-label">Remplacement<input value={current.replacement || ""} onChange={(e) => updateBlock("replacement", e.target.value)}/></label></>}
           {current.type === "text-split" && <label className="field-label">Séparateur<input value={current.separator ?? ","} onChange={(e) => updateBlock("separator", e.target.value)}/></label>}
           {["text-input","text-concat","text-length","text-replace","text-split"].includes(current.type) && <small>Résultat enregistré dans la variable indiquée dans « Contenu ». Préfixe une variable par $ pour la lire.</small>}{current.type === "image" && <label className="field-label">Texte alternatif<input value={current.alt || ""} onChange={(e) => updateBlock("alt", e.target.value)}/></label>}<div className="property-note"><Sparkles size={15}/><span>Les modifications sont visibles dans l'aperçu dès que le bloc est pris en charge.</span></div><button className="delete-property" onClick={() => removeBlock(current.id)}><Trash2 size={15}/> Supprimer ce bloc</button></div> : <div className="no-selection"><Settings2 size={24}/><b>Aucun bloc sélectionné</b><span>Sélectionne un bloc pour modifier ses propriétés.</span></div>}
-          <div className="right-bottom"><div className="mini-section-title">PROJET</div><div className="project-info"><span>Type</span><b>{projectType === "site" ? "Site web" : projectType === "app" ? "Application" : "Jeu"}</b></div><div className="project-info"><span>Blocs utilisés</span><b>{blocks.length}</b></div><div className="project-info"><span>Stockage</span><b><HardDrive size={13}/> Local</b></div></div>
+          <div className="right-bottom"><div className="mini-section-title">PROJET</div><div className="project-info"><span>Type</span><b>{projectType === "site" ? "Site web" : projectType === "app" ? "Application" : "Jeu"}</b></div><div className="project-info"><span>Blocs utilisés</span><b>{blocks.length}</b></div><div className="project-info"><span>Stockage</span><b><HardDrive size={13}/> Local</b></div></div></>}
         </aside>
       </main>
 
