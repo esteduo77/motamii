@@ -489,3 +489,12 @@ test("validates data table and card blocks without treating them as sequential l
   assert.equal(result.warnings.length, 0);
   assert.throws(() => convertEditorBlocks([{ type: "data-table", sourceList: "invalid list", fields: "name=Nom" }]), /Nom de liste invalide/);
 });
+
+test("supports masked password keyboard input without numeric conversion", async () => {
+  let receivedKind = "";
+  const result = await runEditorProject([{ type: "text-input", value: "password", prompt: "Mot de passe", inputKind: "password" }], {
+    input: async (_prompt, details) => { receivedKind = details.kind; return "private-value"; },
+  });
+  assert.equal(receivedKind, "password");
+  assert.equal(result.variables.password, "private-value");
+});
