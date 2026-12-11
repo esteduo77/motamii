@@ -19,7 +19,8 @@ import { validateApiConnection, testPublicApiRequest } from "./engine/apiConnect
 import { getCameraOffset, getParallaxLayers, getParallaxOffset } from "./engine/gameCamera.js";
 import { parseLevelProject, serializeLevelProject } from "./engine/levelSerializer.js";
 import { renderDataViewHtml } from "./engine/dataViews.js";
-import { parseFormFields } from "./engine/formBuilder.js";\nimport { validateAuthConfig, getAuthProviderCatalog } from "./engine/authConfig.js";
+import { parseFormFields } from "./engine/formBuilder.js";
+import { validateAuthConfig, getAuthProviderCatalog } from "./engine/authConfig.js";
 
 const catalog = [
   { group: "Structure", color: "purple", items: [
