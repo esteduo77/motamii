@@ -370,3 +370,8 @@ La bibliothèque **Web & jeux** comprend maintenant des blocs de navigation et d
 Les URL de navigation doivent utiliser HTTP ou HTTPS ; les protocoles tels que `javascript:` sont refusés. Les textes et attributs des liens sont échappés lors de la génération HTML. Pour **Défiler vers un élément**, l’ID indiqué doit correspondre à un élément présent dans la page exportée.
 
 Dans l’interpréteur de l’aperçu, les opérations de navigation et de défilement passent par des callbacks fournis par l’environnement : elles ne déplacent pas la page de l’éditeur par défaut. L’ouverture d’un nouvel onglet peut être bloquée par les navigateurs si elle n’est pas déclenchée directement par une action utilisateur. Les blocs de navigation sont disponibles dans l’export web ; ils ne constituent pas encore une fonctionnalité du jeu 2D autonome.
+
+
+## Commandes tactiles dans l’aperçu mobile
+
+Lorsque le mode d’aperçu **Mobile** est sélectionné, Motamii affiche des commandes tactiles dans la zone de jeu : flèches gauche/droite et bouton **SAUT**. Maintenir une flèche maintient le déplacement ; relâcher le doigt arrête le mouvement. Le saut est déclenché une seule fois à l’appui et uniquement si le personnage est au sol. Les commandes utilisent les mêmes états de touches que le clavier et prennent en charge plusieurs contacts simultanés. Elles disparaissent en mode édition du niveau. Le jeu exporté conserve ses commandes clavier ; ces boutons tactiles sont pour le moment disponibles dans l’aperçu de l’éditeur.
