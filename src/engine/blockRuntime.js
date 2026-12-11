@@ -176,8 +176,12 @@ export async function runBlocks(blocks, options = {}) {
             throw new Error("Limites du terrain invalides.");
           }
           const radius = Math.max(0, Number(sprite.radius) || 0);
-          sprite.x = Math.max(minX + radius, Math.min(maxX - radius, sprite.x));
-          sprite.y = Math.max(minY + radius, Math.min(maxY - radius, sprite.y));
+          sprite.x = minX + radius > maxX - radius
+            ? (minX + maxX) / 2
+            : Math.max(minX + radius, Math.min(maxX - radius, sprite.x));
+          sprite.y = minY + radius > maxY - radius
+            ? (minY + maxY) / 2
+            : Math.max(minY + radius, Math.min(maxY - radius, sprite.y));
           options.onSpritesChange?.(cloneValue(context.sprites));
           break;
         }
