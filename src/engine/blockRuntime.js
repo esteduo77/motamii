@@ -123,7 +123,7 @@ export async function runBlocks(blocks, options = {}) {
           const x = Number(getValue(block.x ?? 80, context));
           const y = Number(getValue(block.y ?? 80, context));
           if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error("La position de l’objet doit être numérique.");
-          context.sprites[name] = { name, sceneId: context.activeSceneId, x: Math.max(-100000, Math.min(100000, x)), y: Math.max(-100000, Math.min(100000, y)), direction: 0, appearance: String(block.appearance || "⭐"), costumes: Array.isArray(block.costumes) ? block.costumes.map((item) => String(item)) : [], costumeIndex: 0 };
+          context.sprites[name] = { name, sceneId: context.activeSceneId, x: Math.max(-100000, Math.min(100000, x)), y: Math.max(-100000, Math.min(100000, y)), direction: 0, appearance: String(block.appearance || "⭐"), radius: Math.max(1, Math.min(500, Number(block.radius) || 20)), costumes: Array.isArray(block.costumes) ? block.costumes.map((item) => String(item)) : [], costumeIndex: 0 };
           break;
         }
         case "scene-create": {
@@ -149,6 +149,36 @@ export async function runBlocks(blocks, options = {}) {
           if (!background) throw new Error("L’arrière-plan de la scène est obligatoire.");
           context.scenes[context.activeSceneId].background = background;
           notifySceneChange();
+          break;
+        }
+        case "if-sprite-touching": {
+          const firstName = String(block.name || "").trim();
+          const secondName = String(block.other || "").trim();
+          const first = context.sprites[firstName];
+          const second = context.sprites[secondName];
+          if (!first) throw new Error("Objet introuvable : " + firstName);
+          if (!second) throw new Error("Objet introuvable : " + secondName);
+          const sameScene = (first.sceneId || "scene-1") === (second.sceneId || "scene-1");
+          const dx = first.x - second.x;
+          const dy = first.y - second.y;
+          const radius = (Number(first.radius) || 20) + (Number(second.radius) || 20);
+          const touching = sameScene && dx * dx + dy * dy <= radius * radius;
+          await execute(touching ? (block.then || []) : (block.else || []));
+          break;
+        }
+        case "keep-sprite-in-bounds": {
+          const name = String(block.name || "").trim();
+          const sprite = context.sprites[name];
+          if (!sprite) throw new Error("Objet introuvable : " + name);
+          const minX = Number(block.minX ?? 0), maxX = Number(block.maxX ?? 600);
+          const minY = Number(block.minY ?? 0), maxY = Number(block.maxY ?? 400);
+          if (![minX, maxX, minY, maxY].every(Number.isFinite) || minX > maxX || minY > maxY) {
+            throw new Error("Limites du terrain invalides.");
+          }
+          const radius = Math.max(0, Number(sprite.radius) || 0);
+          sprite.x = Math.max(minX + radius, Math.min(maxX - radius, sprite.x));
+          sprite.y = Math.max(minY + radius, Math.min(maxY - radius, sprite.y));
+          options.onSpritesChange?.(cloneValue(context.sprites));
           break;
         }
         case "move-sprite": {
