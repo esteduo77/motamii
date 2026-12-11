@@ -240,6 +240,7 @@ export function convertEditorBlocks(blocks = []) {
         const dataVideo = ["data:video/mp4;base64,", "data:video/webm;base64,", "data:video/ogg;base64,", "data:video/x-m4v;base64,"].some((prefix) => src.startsWith(prefix));
         const videoPath = src.split("?")[0].split("#")[0].toLowerCase();
         const relative = !src.includes("..") && !src.startsWith("/") && !src.includes(":") && [".mp4", ".webm", ".ogv", ".m4v"].some((extension) => videoPath.endsWith(extension));
+        const volume = Number(block.volume ?? 1);
         const name = String(block.name || "video").trim();
         if (!src || (!remote && !dataVideo && !relative)) throw new Error(where + " : indique une URL HTTP(S) ou un chemin vidéo relatif valide (MP4, WebM, OGV ou M4V).");
         if (!name || name.length > 80) throw new Error(where + " : nom vidéo invalide.");
