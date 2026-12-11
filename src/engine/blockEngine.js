@@ -370,7 +370,16 @@ export function generateWebProject({ name = "Mon projet Motamii", blocks = [] } 
     ".motamii-data-card{overflow:hidden;border:1px solid #e5e7ef;border-radius:12px;background:#fff}",
     ".motamii-data-card>img{display:block;width:100%;height:140px;object-fit:cover;background:#f3f4f8}",
     ".motamii-data-card-content{padding:13px}",
-    ".motamii-card-field{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid #eef0f4;font-size:.82rem}",\n    ".motamii-form-view{margin:22px 0;padding:22px;border:1px solid #e5e7ef;border-radius:14px;background:#fff}",\n    ".motamii-form{display:grid;gap:14px;max-width:640px}",\n    ".motamii-form-field{display:grid;gap:6px;font-weight:600}",\n    ".motamii-form-field input,.motamii-form-field textarea,.motamii-form-field select{width:100%;min-height:44px;padding:10px 12px;border:1px solid #cbd2df;border-radius:9px;font:inherit;font-weight:400}",\n    ".motamii-form-field textarea{min-height:110px;resize:vertical}",\n    ".motamii-form-check{display:flex;align-items:center;gap:10px}",\n    ".motamii-form-check input{width:18px;min-height:18px}",\n    ".motamii-form-submit{justify-self:start;border:0;border-radius:9px;padding:11px 18px;background:#7658ee;color:#fff;font:inherit;cursor:pointer}",\n    ".motamii-form-status{min-height:1.5em;color:#24734a}");
+    ".motamii-card-field{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid #eef0f4;font-size:.82rem}",
+    ".motamii-form-view{margin:22px 0;padding:22px;border:1px solid #e5e7ef;border-radius:14px;background:#fff}",
+    ".motamii-form{display:grid;gap:14px;max-width:640px}",
+    ".motamii-form-field{display:grid;gap:6px;font-weight:600}",
+    ".motamii-form-field input,.motamii-form-field textarea,.motamii-form-field select{width:100%;min-height:44px;padding:10px 12px;border:1px solid #cbd2df;border-radius:9px;font:inherit;font-weight:400}",
+    ".motamii-form-field textarea{min-height:110px;resize:vertical}",
+    ".motamii-form-check{display:flex;align-items:center;gap:10px}",
+    ".motamii-form-check input{width:18px;min-height:18px}",
+    ".motamii-form-submit{justify-self:start;border:0;border-radius:9px;padding:11px 18px;background:#7658ee;color:#fff;font:inherit;cursor:pointer}",
+    ".motamii-form-status{min-height:1.5em;color:#24734a}");
   ];
 
   blocks.forEach((block, index) => {
