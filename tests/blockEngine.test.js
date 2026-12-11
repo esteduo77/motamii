@@ -372,7 +372,7 @@ test("exports profile editing, password recovery and email verification", () => 
   assert.match(js, /auth\/v1\/user/);
   assert.match(js, /auth\/v1\/recover/);
   assert.match(result.files["index.html"], /motamii-recovery-root/);
-  assert.match(js, /auth\\/v1\\/verify/);
+  assert.ok(js.includes("auth/v1/verify"));
   assert.match(js, /handleRecoveryLink/);
   assert.match(js, /Choisir un nouveau mot de passe/);
   assert.match(js, /Confirmer le mot de passe/);
