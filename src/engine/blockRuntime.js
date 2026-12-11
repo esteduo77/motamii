@@ -337,6 +337,7 @@ export async function runBlocks(blocks, options = {}) {
           }
           const physics = sprite.physics;
           const dt = deltaMs / 1000;
+          const previousY = sprite.y;
           physics.grounded = false;
           physics.vy = Math.min(10000, physics.vy + physics.gravity * dt);
           sprite.x += physics.vx * dt;
@@ -349,7 +350,7 @@ export async function runBlocks(blocks, options = {}) {
           else if (sprite.x > right) { sprite.x = right; physics.vx = -Math.abs(physics.vx) * physics.bounce; }
           if (top > bottom) { sprite.y = (minY + maxY) / 2; physics.vy = 0; }
           else if (sprite.y < top) { sprite.y = top; physics.vy = Math.abs(physics.vy) * physics.bounce; }
-          else if (sprite.y > bottom) {
+          else if (!resolvePlatformLanding(sprite, previousY, Object.values(context.platforms), sprite.sceneId || "scene-1") && sprite.y > bottom) {
             sprite.y = bottom;
             physics.vy = -Math.abs(physics.vy) * physics.bounce;
             physics.grounded = physics.gravity > 0;
