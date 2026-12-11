@@ -45,7 +45,7 @@ function parseInitialValue(value) {
   return String(value);
 }
 
-const supported = new Set(["condition", "repeat", "variable", "change-variable", "list-create", "list-add", "list-remove", "text-input", "text-concat", "text-length", "text-replace", "text-split", "wait", "text", "heading", "event-key-down", "event-key-up", "event-click", "event-double-click", "event-pointer-down", "event-pointer-up", "sprite-create", "sprite-delete", "sprite-clone", "move-sprite", "set-sprite-position", "turn-sprite", "set-sprite-direction", "set-sprite-costume", "next-sprite-costume", "animate-sprite", "scene-create", "scene-switch", "scene-set-background", "if-sprite-touching", "if-sprite-grounded", "keep-sprite-in-bounds", "enable-sprite-physics", "physics-step", "jump-sprite", "platform-create", "set-sprite-horizontal-speed"]);
+const supported = new Set(["condition", "repeat", "variable", "change-variable", "list-create", "list-add", "list-remove", "text-input", "text-concat", "text-length", "text-replace", "text-split", "wait", "text", "heading", "event-key-down", "event-key-up", "event-click", "event-double-click", "event-pointer-down", "event-pointer-up", "sprite-create", "sprite-delete", "sprite-clone", "move-sprite", "set-sprite-position", "turn-sprite", "set-sprite-direction", "set-sprite-costume", "next-sprite-costume", "animate-sprite", "scene-create", "scene-switch", "scene-set-background", "if-sprite-touching", "if-sprite-grounded", "keep-sprite-in-bounds", "enable-sprite-physics", "physics-step", "jump-sprite", "platform-create", "set-sprite-horizontal-speed", "audio-play", "audio-stop", "audio-volume", "music-play", "music-stop"]);
 
 export function convertEditorBlocks(blocks = []) {
   if (!Array.isArray(blocks)) throw new Error("Les blocs du projet doivent être une liste.");
@@ -200,6 +200,31 @@ export function convertEditorBlocks(blocks = []) {
         if (!Number.isInteger(loops) || loops < 1 || loops > 100) throw new Error(where + " : nombre de cycles invalide (1 à 100).");
         return [{ type: "animate-sprite", name: String(block.name || "sprite").trim(), duration, loops }];
       }
+      case "audio-play":
+      case "music-play": {
+        const src = String(block.src || block.value || "").trim();
+        const isRemote = /^https?:\/\//i.test(src);
+        const isRelativeAudio = /^(?!.*\.\.)(?:\.\/)?[\w.-]+(?:\/[\w.-]+)*\.(?:mp3|wav|ogg|m4a|aac|webm)(?:[?#][^\s]*)?$/i.test(src);
+        if (!src || (!isRemote && !isRelativeAudio)) throw new Error(where + " : indique une URL HTTP(S) ou un chemin audio relatif valide (MP3, WAV, OGG, M4A, AAC ou WebM).");
+        const volume = Number(block.volume ?? 1);
+        if (!Number.isFinite(volume) || volume < 0 || volume > 1) throw new Error(where + " : le volume doit être compris entre 0 et 1.");
+        const name = block.type === "music-play" ? "music" : String(block.name || "son").trim();
+        if (!name || name.length > 80) throw new Error(where + " : nom audio invalide.");
+        return [{ type: block.type, name, src, volume, loop: block.type === "music-play" || Boolean(block.loop) }];
+      }
+      case "audio-stop": {
+        const name = String(block.name || "").trim();
+        return [{ type: "audio-stop", name }];
+      }
+      case "audio-volume": {
+        const channel = block.channel === "music" ? "music" : "sound";
+        const name = String(block.name || "son").trim();
+        const volume = Number(block.volume);
+        if (!Number.isFinite(volume) || volume < 0 || volume > 1) throw new Error(where + " : le volume doit être compris entre 0 et 1.");
+        return [{ type: "audio-volume", channel, name, volume }];
+      }
+      case "music-stop":
+        return [{ type: "music-stop" }];
       case "text-input":
         return [{ type: "input", name: String(block.value || "").trim(), prompt: String(block.prompt || ""), inputKind: block.inputKind === "number" ? "number" : "text" }];
       case "text-concat":
