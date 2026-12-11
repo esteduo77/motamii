@@ -294,7 +294,7 @@ export function convertEditorBlocks(blocks = []) {
         const elementId = String(block.elementId || "");
         const behavior = block.behavior || "smooth";
         const align = block.align || "start";
-        if (!/^[A-Za-z][A-Za-z0-9_:.\\-]{0,79}$/.test(elementId) || !["smooth", "instant"].includes(behavior) || !["start", "center", "end", "nearest"].includes(align)) throw new Error(where + " : identifiant ou alignement de défilement invalide.");
+        if (!/^[A-Za-z][A-Za-z0-9_:.-]{0,79}$/.test(elementId) || !["smooth", "instant"].includes(behavior) || !["start", "center", "end", "nearest"].includes(align)) throw new Error(where + " : identifiant ou alignement de défilement invalide.");
         return [{ type: "scroll-to-element", elementId, behavior, align }];
       }
       case "open-url":
@@ -306,13 +306,13 @@ export function convertEditorBlocks(blocks = []) {
       }
       case "get-current-url": {
         const targetVariable = String(block.targetVariable || "").trim();
-        if (!/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(targetVariable)) throw new Error(where + " : nom de variable invalide.");
+        if (!/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(targetVariable)) throw new Error(where + " : nom de variable invalide.");
         return [{ type: "get-current-url", targetVariable }];
       }
       case "get-url-parameter": {
         const targetVariable = String(block.targetVariable || "").trim();
         const parameter = String(block.parameter || "").trim();
-        if (!/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(targetVariable) || !parameter) throw new Error(where + " : paramètre URL invalide.");
+        if (!/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(targetVariable) || !parameter) throw new Error(where + " : paramètre URL invalide.");
         return [{ type: "get-url-parameter", targetVariable, parameter }];
       }
       case "api-request": {
