@@ -98,5 +98,6 @@ La première vue de **timeline globale multi-pistes** est ajoutée sous l’espa
 - [x] Déclencher les animations interpolées et changements de costumes selon leurs placements sur la même horloge que l’audio dans l’aperçu Motamii.
 - [x] Relier le bouton **Lire le projet** de la timeline à l’exécution réelle du programme dans l’aperçu et le bouton **Arrêter** à l’annulation du runtime.
 - [x] Ajouter une vraie pause/reprise sans redémarrer : l’horloge partagée suspend et reprend les attentes, animations, costumes et événements audio planifiés.
+- [x] Ajouter le réglage de vitesse de lecture (0,5× à 2×) sur l’horloge commune et les médias audio/vidéo actifs.
 - [ ] Faire du curseur global une véritable commande de seek et de reprise à la position choisie.
 - [ ] Porter cette planification dans les jeux exportés.
