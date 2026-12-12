@@ -1050,7 +1050,7 @@ export async function runBlocks(blocks, options = {}) {
               options.onAudioAction?.({
                 type: "play", channel, name, src: String(block.src), volume,
                 loop: channel === "music" || Boolean(block.loop),
-                ...(seekMs > 0 ? { seekMs } : {}),
+                ...(block.timelineStartMs !== undefined && seekMs > 0 ? { seekMs } : {}),
               });
             };
             if (startMs <= elapsedAtStart) playAtOffset();
