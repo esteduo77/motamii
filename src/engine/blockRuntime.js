@@ -530,7 +530,7 @@ export async function runBlocks(blocks, options = {}) {
           const y = Number(getValue(block.y ?? 80, context));
           const radius = Number(block.radius ?? 20);
           if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(radius) || radius < 1 || radius > 500) throw new Error("La position de l’objet doit être numérique et son rayon valide.");
-          context.sprites[name] = { name, sceneId: context.activeSceneId, x: Math.max(-100000, Math.min(100000, x)), y: Math.max(-100000, Math.min(100000, y)), direction: 0, appearance: String(block.appearance || "⭐"), radius, costumes: Array.isArray(block.costumes) ? block.costumes.map((item) => String(item)) : [], costumeIndex: 0 };
+          context.sprites[name] = { name, sceneId: context.activeSceneId, x: Math.max(-100000, Math.min(100000, x)), y: Math.max(-100000, Math.min(100000, y)), direction: 0, appearance: String(block.appearance || "⭐"), radius, costumes: Array.isArray(block.costumes) ? block.costumes.map((item) => String(item)) : [], costumeDurations: Array.isArray(block.costumeDurations) ? block.costumeDurations.map(Number) : [], costumeIndex: 0 };
           notifySpritesChange();
           break;
         }
@@ -806,7 +806,9 @@ export async function runBlocks(blocks, options = {}) {
               sprite.costumeIndex = index;
               sprite.appearance = sprite.costumes[index];
               options.onSpritesChange?.(cloneValue(context.sprites));
-              await sleep(duration, options.signal);
+              const frameDuration = Number(sprite.costumeDurations?.[index] ?? duration);
+              if (!Number.isFinite(frameDuration) || frameDuration < 40 || frameDuration > 5000) throw new Error("La durée du costume " + (index + 1) + " doit être comprise entre 40 et 5 000 ms.");
+              await sleep(frameDuration, options.signal);
             }
           }
           break;
