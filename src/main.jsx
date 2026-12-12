@@ -349,7 +349,7 @@ function App() {
   const [spriteName, setSpriteName] = useState("Nouveau sprite");
   const [spriteColor, setSpriteColor] = useState("#8b70ff");
   const [spriteTool, setSpriteTool] = useState("circle");
-  const [spriteCostumes, setSpriteCostumes] = useState([{ id: 1, name: "Costume 1", shapes: [] }]);
+  const [spriteCostumes, setSpriteCostumes] = useState([{ id: 1, name: "Costume 1", shapes: [], durationMs: 180 }]);
   const [activeCostume, setActiveCostume] = useState(1);
   const [spriteBackground, setSpriteBackground] = useState("grid");
   const [selectedShapeId, setSelectedShapeId] = useState(null);
@@ -826,7 +826,7 @@ function App() {
   };
   const stopMovingShape = () => { shapeDrag.current = null; };
   const resizeSelectedShape = (size) => updateCostumeShapes((shapes) => shapes.map((shape) => shape.id === selectedShapeId ? { ...shape, size: Number(size) } : shape));
-  const addCostume = () => { const next = { id: Date.now(), name: "Costume " + (spriteCostumes.length + 1), shapes: currentCostume ? currentCostume.shapes.map((shape) => ({ ...shape, id: Date.now() + Math.random() })) : [] }; setSpriteCostumes((old) => [...old, next]); setActiveCostume(next.id); setSelectedShapeId(null); };
+  const addCostume = () => { const next = { id: Date.now(), name: "Costume " + (spriteCostumes.length + 1), shapes: currentCostume ? currentCostume.shapes.map((shape) => ({ ...shape, id: Date.now() + Math.random() })) : [], durationMs: currentCostume?.durationMs || 180 }; setSpriteCostumes((old) => [...old, next]); setActiveCostume(next.id); setSelectedShapeId(null); };
   const addSpritePreset = (name, emoji) => { setSpriteName(name); const shape = { id: Date.now() + Math.random(), type: "emoji", emoji, x: 150, y: 110, color: spriteColor, size: 52 }; updateCostumeShapes((shapes) => [...shapes, shape]); setSelectedShapeId(shape.id); };
   const importSpriteImage = (event) => {
     const file = event.target.files?.[0]; if (!file) return;
@@ -871,8 +871,10 @@ function App() {
   const applyCostumesToBlock = () => {
     if (current?.type !== "sprite-create") { notify("Sélectionne d’abord un bloc « Créer un objet »."); return; }
     const costumes = spriteCostumes.map((costume) => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(buildCostumeSvg(costume.shapes || [])));
+    const costumeDurations = spriteCostumes.map((costume) => Math.min(5000, Math.max(40, Number(costume.durationMs) || 180)));
     if (costumes.length < 2) { notify("Crée au moins deux costumes pour préparer une animation."); return; }
     updateBlock("costumes", costumes);
+    updateBlock("costumeDurations", costumeDurations);
     updateBlock("appearance", costumes[0]);
     notify(costumes.length + " costumes associés au sprite.");
   };
@@ -889,6 +891,7 @@ function App() {
     <div className="sprite-board-actions"><label className="sprite-import-button"><Upload size={13}/> Importer une image<input type="file" accept="image/*" onChange={importSpriteImage}/></label><button onClick={exportCostume}><DownloadIcon size={13}/> Exporter SVG</button><button onClick={() => {updateCostumeShapes(() => []);setSelectedShapeId(null);}}><Trash2 size={13}/> Tout effacer</button><button onClick={addCostume}><Plus size={13}/> Nouveau costume</button></div>
     {selectedShape && <div className="sprite-size-control"><label>Taille : {selectedShape.size}px<input type="range" min="8" max="120" value={selectedShape.size} onChange={(e)=>resizeSelectedShape(e.target.value)}/></label><button onClick={()=>{updateCostumeShapes((shapes)=>shapes.filter((shape)=>shape.id!==selectedShapeId));setSelectedShapeId(null);}}>Supprimer la sélection</button></div>}
     <div className="sprite-costumes"><b>Costumes</b>{spriteCostumes.map((costume)=><button key={costume.id} className={activeCostume===costume.id?"active-costume":""} onClick={()=>{setActiveCostume(costume.id);setSelectedShapeId(null);}}>{costume.name}<small>{costume.shapes.length} forme(s)</small></button>)}</div>
+    {currentCostume && <label className="field-label">Durée de cette image (ms)<input type="number" min="40" max="5000" step="10" value={currentCostume.durationMs || 180} onChange={(event) => { const value = Math.min(5000, Math.max(40, Number(event.target.value) || 40)); setSpriteCostumes((old) => old.map((costume) => costume.id === activeCostume ? { ...costume, durationMs: value } : costume)); }}/><small>Chaque costume peut rester affiché de 40 à 5 000 ms. Cette durée sera utilisée dans les animations.</small></label>}
     <div className="sprite-library"><b>Sprites rapides</b><div>{[["Chat","🐱"],["Personnage","🧑"],["Fantôme","👻"],["Étoile","⭐"],["Fusée","🚀"],["Monstre","👾"]].map(([name,emoji])=><button key={name} onClick={()=>addSpritePreset(name,emoji)}><span>{emoji}</span><small>{name}</small></button>)}</div></div>
     <label className="field-label">Taille des nouvelles formes<input type="range" min="8" max="120" value={spriteToolSize} onChange={(e)=>setSpriteToolSize(Number(e.target.value))}/></label>
     <label className="field-label">Arrière-plan de l’atelier<select value={spriteBackground} onChange={(e)=>setSpriteBackground(e.target.value)}><option value="grid">Grille</option><option value="plain">Uni</option><option value="night">Nuit</option></select></label>
