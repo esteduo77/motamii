@@ -4,6 +4,34 @@ import { getJsonArrayItems, getJsonObjectKeys, getJsonPathValue, stringifyJsonPa
  * No eval(), Function(), or arbitrary source execution is used.
  */
 
+export function createPlaybackClock() {
+  let elapsedBeforePause = 0;
+  let activeSince = Date.now();
+  let paused = false;
+  const elapsed = () => elapsedBeforePause + (paused ? 0 : Date.now() - activeSince);
+  const pause = () => {
+    if (!paused) { elapsedBeforePause += Date.now() - activeSince; paused = true; }
+  };
+  const resume = () => {
+    if (paused) { activeSince = Date.now(); paused = false; }
+  };
+  const sleep = async (milliseconds, signal) => {
+    let remaining = Math.max(0, Number(milliseconds) || 0);
+    while (remaining > 0) {
+      if (signal?.aborted) throw new Error("Exécution interrompue.");
+      const before = elapsed();
+      await new Promise((resolve, reject) => {
+        const onAbort = () => { clearTimeout(timer); signal?.removeEventListener("abort", onAbort); reject(new Error("Exécution interrompue.")); };
+        const timer = setTimeout(() => { signal?.removeEventListener("abort", onAbort); resolve(); }, 20);
+        signal?.addEventListener("abort", onAbort, { once: true });
+      });
+      remaining -= Math.max(0, elapsed() - before);
+    }
+    if (signal?.aborted) throw new Error("Exécution interrompue.");
+  };
+  return { elapsed, pause, resume, sleep, isPaused: () => paused };
+}
+
 const DEFAULT_LIMITS = {
   maxSteps: 10000,
   maxLoopIterations: 1000,
