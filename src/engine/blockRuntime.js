@@ -220,7 +220,7 @@ export async function runBlocks(blocks, options = {}) {
   const resume = options.resumeSnapshot;
   if (resume !== undefined && (!resume || resume.version !== 1 || !Number.isInteger(resume.nextBlockIndex)
     || resume.nextBlockIndex < 0 || !resume.state || typeof resume.state !== "object"
-    || Array.isArray(resume.state))) {
+    || Array.isArray(resume.state) || (resume.continuation !== undefined && (!Array.isArray(resume.continuation.path) || !Number.isInteger(resume.continuation.nextBlockIndex) || resume.continuation.nextBlockIndex < 0)))) {
     throw new Error("Instantané d’exécution invalide ou incompatible.");
   }
   const restored = resume?.state || {};
@@ -281,7 +281,15 @@ export async function runBlocks(blocks, options = {}) {
     if (context.steps > limits.maxSteps) throw new Error("Limite d'instructions atteinte.");
   };
 
-  const execute = async (stack = [], isRoot = false, startIndex = 0) => {
+  const emitCheckpoint = (nextBlockIndex, path = []) => {
+    if (typeof options.onCheckpoint !== "function") return;
+    options.onCheckpoint({ version: 1, nextBlockIndex, ...(path.length ? { continuation: { path: cloneValue(path), nextBlockIndex } } : {}), state: {
+      variables: cloneValue(context.variables), lists: cloneValue(context.lists), sprites: cloneValue(context.sprites),
+      platforms: cloneValue(context.platforms), scenes: cloneValue(context.scenes), activeSceneId: context.activeSceneId,
+      events: cloneValue(context.events), output: cloneValue(context.output), steps: context.steps,
+    } });
+  };
+  const execute = async (stack = [], isRoot = false, startIndex = 0, path = [], checkpointable = true) => {
     if (!Array.isArray(stack)) throw new Error("Un groupe de blocs doit être une liste.");
     for (let blockIndex = startIndex; blockIndex < stack.length; blockIndex += 1) {
       const block = stack[blockIndex];
@@ -1119,15 +1127,18 @@ export async function runBlocks(blocks, options = {}) {
         case "text-split":
           context.variables[block.name] = String(getValue(block.source, context) ?? "").split(String(block.separator ?? ","));
           break;
-        case "if":
-          await execute(evaluate(block.condition, context) ? block.then : block.else || []);
+        case "if": {
+          const branch = evaluate(block.condition, context) ? "then" : "else";
+          const child = branch === "then" ? block.then || [] : block.else || [];
+          await execute(child, false, 0, checkpointable ? [...path, { blockIndex, branch }] : [], checkpointable);
           break;
+        }
         case "repeat": {
           const count = Math.max(0, Math.floor(Number(getValue(block.count, context)) || 0));
           if (count > limits.maxLoopIterations) throw new Error("Limite de répétitions atteinte.");
           for (let i = 0; i < count; i += 1) {
             checkExecution();
-            await execute(block.body || []);
+            await execute(block.body || [], false, 0, [], false);
           }
           break;
         }
@@ -1163,27 +1174,29 @@ export async function runBlocks(blocks, options = {}) {
           throw new Error("Type de bloc non pris en charge par le moteur : " + block.type);
       }
       if (context.stopped) return;
-      if (isRoot && typeof options.onCheckpoint === "function") {
-        options.onCheckpoint({
-          version: 1,
-          nextBlockIndex: blockIndex + 1,
-          state: {
-            variables: cloneValue(context.variables),
-            lists: cloneValue(context.lists),
-            sprites: cloneValue(context.sprites),
-            platforms: cloneValue(context.platforms),
-            scenes: cloneValue(context.scenes),
-            activeSceneId: context.activeSceneId,
-            events: cloneValue(context.events),
-            output: cloneValue(context.output),
-            steps: context.steps,
-          },
-        });
-      }
+      if (checkpointable) emitCheckpoint(blockIndex + 1, path);
     }
   };
 
-  await execute(blocks, true, resume?.nextBlockIndex ?? 0);
+  if (resume?.continuation?.path?.length) {
+    const path = resume.continuation.path;
+    let stack = blocks;
+    const resolved = [];
+    for (const step of path) {
+      const parent = stack[step.blockIndex];
+      if (!parent || parent.type !== "if" || !["then", "else"].includes(step.branch)) throw new Error("Chemin de reprise invalide.");
+      resolved.push({ parent, step });
+      stack = step.branch === "then" ? parent.then || [] : parent.else || [];
+    }
+    await execute(stack, false, resume.continuation.nextBlockIndex, path);
+    for (let i = resolved.length - 1; i >= 0; i -= 1) {
+      const { step } = resolved[i];
+      const parentStack = i === 0 ? blocks : (resolved[i - 1].step.branch === "then" ? resolved[i - 1].parent.then || [] : resolved[i - 1].parent.else || []);
+      await execute(parentStack, i === 0, step.blockIndex + 1, path.slice(0, i));
+    }
+  } else {
+    await execute(blocks, true, resume?.nextBlockIndex ?? 0);
+  }
   if (timelineTasks.length) await Promise.all(timelineTasks);
   if (options.waitForTimelineActions && timelineActionTasks.length) await Promise.all(timelineActionTasks);
   return {
