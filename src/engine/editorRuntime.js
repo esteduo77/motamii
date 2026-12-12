@@ -47,7 +47,7 @@ function parseInitialValue(value) {
   return String(value);
 }
 
-const supported = new Set(["condition", "repeat", "media-input", "cloud-variable", "cloud-save", "cloud-read", "cloud-delete", "room-create", "room-join", "room-leave", "variable", "change-variable", "list-create", "list-add", "list-remove", "text-input", "validate-email", "generate-phone-number", "text-concat", "text-length", "text-replace", "text-split", "wait", "text", "heading", "event-key-down", "event-key-up", "event-click", "event-double-click", "event-pointer-down", "event-pointer-up", "sprite-create", "sprite-delete", "sprite-clone", "set-sprite-image", "set-sprite-size", "show-sprite", "hide-sprite", "move-sprite", "set-sprite-position", "turn-sprite", "set-sprite-direction", "set-sprite-costume", "next-sprite-costume", "animate-sprite", "scene-create", "scene-switch", "scene-set-background", "if-sprite-touching", "if-sprite-grounded", "keep-sprite-in-bounds", "enable-sprite-physics", "physics-step", "jump-sprite", "platform-create", "set-sprite-horizontal-speed", "audio-play", "audio-stop", "audio-volume", "music-play", "music-stop", "video-play", "video-pause", "video-resume", "video-stop", "video-volume", "api-request", "api-json-value", "api-json-keys", "api-json-to-list", "api-json-stringify", "api-json-display", "auth-sign-up", "auth-sign-in", "auth-sign-out", "auth-get-profile", "auth-require-user", "auth-update-profile", "auth-update-email", "auth-reset-password", "auth-resend-verification", "data-table", "data-cards", "form-view", "scroll-page", "scroll-to-element", "open-url", "navigate-url", "get-current-url", "get-url-parameter"]);
+const supported = new Set(["condition", "repeat", "media-input", "cloud-variable", "cloud-save", "cloud-read", "cloud-delete", "room-create", "room-join", "room-leave", "room-get-players", "room-send-event", "room-listen", "variable", "change-variable", "list-create", "list-add", "list-remove", "text-input", "validate-email", "generate-phone-number", "text-concat", "text-length", "text-replace", "text-split", "wait", "text", "heading", "event-key-down", "event-key-up", "event-click", "event-double-click", "event-pointer-down", "event-pointer-up", "sprite-create", "sprite-delete", "sprite-clone", "set-sprite-image", "set-sprite-size", "show-sprite", "hide-sprite", "move-sprite", "set-sprite-position", "turn-sprite", "set-sprite-direction", "set-sprite-costume", "next-sprite-costume", "animate-sprite", "scene-create", "scene-switch", "scene-set-background", "if-sprite-touching", "if-sprite-grounded", "keep-sprite-in-bounds", "enable-sprite-physics", "physics-step", "jump-sprite", "platform-create", "set-sprite-horizontal-speed", "audio-play", "audio-stop", "audio-volume", "music-play", "music-stop", "video-play", "video-pause", "video-resume", "video-stop", "video-volume", "api-request", "api-json-value", "api-json-keys", "api-json-to-list", "api-json-stringify", "api-json-display", "auth-sign-up", "auth-sign-in", "auth-sign-out", "auth-get-profile", "auth-require-user", "auth-update-profile", "auth-update-email", "auth-reset-password", "auth-resend-verification", "data-table", "data-cards", "form-view", "scroll-page", "scroll-to-element", "open-url", "navigate-url", "get-current-url", "get-url-parameter"]);
 
 export function convertEditorBlocks(blocks = []) {
   if (!Array.isArray(blocks)) throw new Error("Les blocs du projet doivent être une liste.");
@@ -122,6 +122,31 @@ export function convertEditorBlocks(blocks = []) {
         const statusVariable = String(block.statusVariable || "roomStatus").trim();
         if (!roomId || !/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(statusVariable)) throw new Error(where + " : paramètres de sortie du salon invalides.");
         return [{ type: "room-leave", roomId, statusVariable }];
+      }
+      case "room-get-players": {
+        const roomId = parseTextValue(block.roomId ?? "$gameRoom.room_id");
+        const playersVariable = String(block.playersVariable || "roomPlayers").trim();
+        const statusVariable = String(block.statusVariable || "roomStatus").trim();
+        const validName = (name) => /^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(name);
+        if (!roomId || !validName(playersVariable) || !validName(statusVariable)) throw new Error(where + " : paramètres de lecture des joueurs invalides.");
+        return [{ type: "room-get-players", roomId, playersVariable, statusVariable }];
+      }
+      case "room-send-event": {
+        const roomId = parseTextValue(block.roomId ?? "$gameRoom.room_id");
+        const eventName = String(block.eventName || "").trim();
+        const payload = parseTextValue(block.payload ?? "{}");
+        const statusVariable = String(block.statusVariable || "roomStatus").trim();
+        if (!roomId || !/^[A-Za-z0-9_.:-]{1,64}$/.test(eventName) || !validJsonPayload(payload) || !/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(statusVariable)) throw new Error(where + " : paramètres d’événement invalides.");
+        return [{ type: "room-send-event", roomId, eventName, payload, statusVariable }];
+      }
+      case "room-listen": {
+        const roomId = parseTextValue(block.roomId ?? "$gameRoom.room_id");
+        const eventVariable = String(block.eventVariable || "lastRoomEvent").trim();
+        const playersVariable = String(block.playersVariable || "roomPlayers").trim();
+        const statusVariable = String(block.statusVariable || "roomStatus").trim();
+        const validName = (name) => /^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(name);
+        if (!roomId || !validName(eventVariable) || !validName(playersVariable) || !validName(statusVariable)) throw new Error(where + " : paramètres d’écoute invalides.");
+        return [{ type: "room-listen", roomId, eventVariable, playersVariable, statusVariable }];
       }
       case "variable":
         return [{ type: "set-variable", name: String(block.value || "").trim(), value: parseInitialValue(block.initial) }];
