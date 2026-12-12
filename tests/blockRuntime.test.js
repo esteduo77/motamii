@@ -1002,7 +1002,7 @@ test("captures and resumes from inside a while loop without restarting completed
     { type: "set-variable", name: "index", value: 0 },
     { type: "while", condition: { left: "$index", operator: "<", right: 3 }, body: [
       { type: "log", value: "$index" },
-      { type: "increment-variable", name: "index", amount: 1 },
+      { type: "change-variable", name: "index", value: 1 },
     ] },
     { type: "log", value: "terminé" },
   ];
