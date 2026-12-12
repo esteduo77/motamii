@@ -826,6 +826,7 @@ function App() {
       if (previous) { previous.pause(); previous.currentTime = 0; }
       const player = new window.Audio(action.src);
       player.preload = "auto";
+      player.playbackRate = globalPlaybackRate;
       player.loop = Boolean(action.loop);
       player.volume = Math.max(0, Math.min(1, action.volume));
       players.set(key, player);
@@ -856,6 +857,7 @@ function App() {
       player.controls = action.controls !== false;
       player.playsInline = true;
       player.preload = "metadata";
+      player.playbackRate = globalPlaybackRate;
       player.loop = Boolean(action.loop);
       player.volume = Math.max(0, Math.min(1, action.volume));
       player.className = "motamii-video-player";
