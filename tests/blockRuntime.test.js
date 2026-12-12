@@ -853,6 +853,26 @@ test("pauses and resumes the shared playback clock without consuming paused time
   assert.equal(finished, true);
 });
 
+test("supports playback speed changes without resetting elapsed timeline time", async () => {
+  const clock = createPlaybackClock(1);
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  const before = clock.elapsed();
+  clock.setRate(2);
+  assert.equal(clock.getRate(), 2);
+  await new Promise((resolve) => setTimeout(resolve, 35));
+  assert.ok(clock.elapsed() - before >= 55);
+  clock.pause();
+  const pausedAt = clock.elapsed();
+  clock.setRate(0.5);
+  await new Promise((resolve) => setTimeout(resolve, 35));
+  assert.equal(clock.elapsed(), pausedAt);
+  clock.resume();
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  assert.ok(clock.elapsed() - pausedAt >= 10);
+  assert.equal(clock.getRate(), 0.5);
+  assert.throws(() => clock.setRate(3), /0,5× et 2×/);
+});
+
 test("aborts a paused playback clock sleep immediately", async () => {
   const clock = createPlaybackClock();
   const controller = new AbortController();
