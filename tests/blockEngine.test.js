@@ -406,3 +406,15 @@ test("exports authenticated email changes and email-change verification callback
   assert.doesNotThrow(() => new vm.Script(js));
   assert.equal(validateBlocks([{ type: "auth-update-email", email: "not-an-email" }]).valid, false);
 });
+
+test("exports a fictional non-routable phone number generator", () => {
+  const result = generateWebProject({ blocks: [
+    { type: "generate-phone-number", value: "phoneNumber" },
+  ] });
+  const js = result.files["main.js"];
+  assert.match(js, /Array\.from\(\{ length: 9 \}/);
+  assert.match(js, /\+999/);
+  assert.match(js, /motamiiVars\["phoneNumber"\]/);
+  assert.doesNotThrow(() => new vm.Script(js));
+  assert.equal(validateBlocks([{ type: "generate-phone-number", value: "" }]).valid, false);
+});
