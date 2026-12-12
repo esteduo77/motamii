@@ -483,7 +483,18 @@ function App() {
     setBlocks((old) => update(old));
   };
 
-  const updateKeyframe = (index, key, value) => updateBlock("keyframes", (current?.keyframes || []).map((frame, frameIndex) => frameIndex === index ? { ...frame, [key]: value } : frame));\n  const addKeyframe = () => updateBlock("keyframes", [...(current?.keyframes || []), { x: "", y: "", width: "", height: "", degrees: "", duration: "600", easing: "ease-out" }]);\n  const removeKeyframe = (index) => updateBlock("keyframes", (current?.keyframes || []).filter((_, frameIndex) => frameIndex !== index));\n  const moveKeyframe = (index, offset) => { const frames = [...(current?.keyframes || [])]; const target = index + offset; if (target < 0 || target >= frames.length) return; [frames[index], frames[target]] = [frames[target], frames[index]]; updateBlock("keyframes", frames); };\n\n  const removeBlock = (id) => {
+  const updateKeyframe = (index, key, value) => updateBlock("keyframes", (current?.keyframes || []).map((frame, frameIndex) => frameIndex === index ? { ...frame, [key]: value } : frame));
+  const addKeyframe = () => updateBlock("keyframes", [...(current?.keyframes || []), { x: "", y: "", width: "", height: "", degrees: "", duration: "600", easing: "ease-out" }]);
+  const removeKeyframe = (index) => updateBlock("keyframes", (current?.keyframes || []).filter((_, frameIndex) => frameIndex !== index));
+  const moveKeyframe = (index, offset) => {
+    const frames = [...(current?.keyframes || [])];
+    const target = index + offset;
+    if (target < 0 || target >= frames.length) return;
+    [frames[index], frames[target]] = [frames[target], frames[index]];
+    updateBlock("keyframes", frames);
+  };
+
+  const removeBlock = (id) => {
     const remove = (items) => items.filter((b) => b.id !== id).map((b) => ({
       ...b, then: b.then ? remove(b.then) : b.then, else: b.else ? remove(b.else) : b.else, body: b.body ? remove(b.body) : b.body,
     }));
