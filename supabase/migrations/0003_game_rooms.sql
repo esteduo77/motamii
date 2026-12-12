@@ -38,13 +38,7 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
-  select (select auth.uid()) is not null
-    and exists (
-      select 1 from public.motamii_game_room_players p
-      where p.room_id = p_room_id and p.user_id = (select auth.uid())
-    );
-$;
+as 'select (select auth.uid()) is not null and exists (select 1 from public.motamii_game_room_players p where p.room_id = p_room_id and p.user_id = (select auth.uid()))';
 
 create or replace function private.is_motamii_room_owner(p_room_id uuid)
 returns boolean
@@ -52,13 +46,7 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
-  select (select auth.uid()) is not null
-    and exists (
-      select 1 from public.motamii_game_rooms r
-      where r.id = p_room_id and r.owner_id = (select auth.uid())
-    );
-$;
+as 'select (select auth.uid()) is not null and exists (select 1 from public.motamii_game_rooms r where r.id = p_room_id and r.owner_id = (select auth.uid()))';
 
 revoke all on function private.is_motamii_room_member(uuid) from public, anon;
 revoke all on function private.is_motamii_room_owner(uuid) from public, anon;
