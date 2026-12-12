@@ -245,6 +245,47 @@ export async function runBlocks(blocks, options = {}) {
           if (!/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(String(block.targetVariable || "")) || !String(block.parameter || "").trim()) throw new Error("Paramètre URL invalide.");
           context.variables[block.targetVariable] = new URL(String(options.currentUrl || "https://motamii.invalid/")).searchParams.get(String(block.parameter));
           break;
+        case "ai-generate": {
+          const endpoint = String(block.endpoint || "").trim();
+          const responseVariable = String(block.responseVariable || "aiResponse").trim();
+          const statusVariable = String(block.statusVariable || "aiStatus").trim();
+          const errorVariable = String(block.errorVariable || "aiError").trim();
+          const temperature = Number(block.temperature ?? 0.7);
+          if (!isSafeApiUrl(endpoint) || ![responseVariable, statusVariable, errorVariable].every((name) => /^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(name)) || !Number.isFinite(temperature) || temperature < 0 || temperature > 1) {
+            throw new Error("Configuration du bloc IA invalide.");
+          }
+          const fetcher = options.fetch || globalThis.fetch;
+          if (typeof fetcher !== "function") throw new Error("La fonction fetch n’est pas disponible dans cet environnement.");
+          try {
+            const response = await fetcher(endpoint, {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "Accept": "application/json" },
+              body: JSON.stringify({
+                prompt: String(getValue(block.prompt, context) ?? ""),
+                systemPrompt: String(block.systemPrompt || ""),
+                model: String(block.model || "default"),
+                temperature,
+              }),
+              ...(options.signal ? { signal: options.signal } : {}),
+            });
+            const raw = await response.text();
+            if (raw.length > 100000) throw new Error("La réponse du service IA dépasse la taille autorisée.");
+            let data;
+            try { data = raw ? JSON.parse(raw) : null; } catch { data = { text: raw }; }
+            if (!response.ok) throw new Error("HTTP " + response.status);
+            const answer = typeof data === "string" ? data : data?.text ?? data?.output ?? data?.response;
+            if (typeof answer !== "string") throw new Error("Le service IA doit renvoyer un champ texte : text, output ou response.");
+            context.variables[responseVariable] = answer.slice(0, 50000);
+            context.variables[statusVariable] = "success";
+            context.variables[errorVariable] = "";
+          } catch (error) {
+            if (options.signal?.aborted) throw error;
+            context.variables[responseVariable] = "";
+            context.variables[statusVariable] = "error";
+            context.variables[errorVariable] = String(error?.message || error).slice(0, 1000);
+          }
+          break;
+        }
         case "api-request": {
           const method = String(block.method || "GET").toUpperCase();
           const url = String(block.url || "").trim();
