@@ -143,9 +143,13 @@ export function convertEditorBlocks(blocks = []) {
       case "room-send-event": {
         const roomId = parseTextValue(block.roomId ?? "$gameRoom.room_id");
         const eventName = String(block.eventName || "").trim();
-        const payload = parseTextValue(block.payload ?? "{}");
+        const payloadSource = parseTextValue(block.payload ?? "{}");
+        let payload = payloadSource;
+        if (typeof payloadSource === "string") {
+          try { payload = JSON.parse(payloadSource); } catch { payload = payloadSource; }
+        }
         const statusVariable = String(block.statusVariable || "roomStatus").trim();
-        if (!roomId || !/^[A-Za-z0-9_.:-]{1,64}$/.test(eventName) || !isValidRoomPayload(payload) || !/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(statusVariable)) throw new Error(where + " : paramètres d’événement invalides.");
+        if (!roomId || !/^[A-Za-z0-9_.:-]{1,64}$/.test(eventName) || !isValidRoomPayload(payloadSource) || !/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(statusVariable)) throw new Error(where + " : paramètres d’événement invalides.");
         return [{ type: "room-send-event", roomId, eventName, payload, statusVariable }];
       }
       case "room-listen": {
