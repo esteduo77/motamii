@@ -749,3 +749,79 @@ body { background: #d3d3d3; }
   .preview-section{padding:0 10px 14px}
   .preview-stage{min-height:300px;max-height:60vh;padding:8px}
 }
+
+
+/* Visual refresh: a roomier canvas and a light preview matching Motamii's panels. */
+.block-canvas{
+  padding:28px 24px 36px;
+  gap:22px;
+  background-color:#f1f2f6;
+  background-image:radial-gradient(#d9dce6 1px,transparent 1px);
+  background-size:22px 22px;
+}
+.stack{gap:20px;padding:8px 0 24px}
+.workspace-block{
+  margin-bottom:18px;
+  padding:18px 20px;
+  border-radius:14px;
+  box-shadow:0 4px 14px rgba(37,42,61,.08);
+}
+.workspace-block .block-summary{padding-top:7px;padding-bottom:7px;line-height:1.55}
+.nested-slot{margin-top:12px;padding:12px;border-radius:10px}
+.nested-slot .workspace-block{margin-bottom:10px;padding:12px 14px}
+.preview-section{
+  background:#f3f4f7;
+  color:#252a3b;
+  padding:18px 24px 24px;
+  border-top:1px solid #e3e5ec;
+}
+.preview-head{min-height:56px;height:auto;gap:14px;padding:0 2px 12px}
+.preview-label{color:#34394b;font-size:13px;gap:10px}
+.preview-label svg{color:#7b69c8}
+.preview-live{color:#287b5b;background:#e1f4eb;border:1px solid #c8ead9;font-size:9px;padding:5px 9px}
+.preview-actions{gap:8px;flex-wrap:wrap}
+.device{color:#667085;border:1px solid #dfe3eb;background:#fff;border-radius:8px;width:34px;height:32px}
+.active-device{background:#eeeaff;border-color:#cfc4ff;color:#7256d8}
+.preview-actions .physics-toggle{border-color:#d9ddea;background:#fff;color:#50566b}
+.preview-actions .physics-toggle-active{border-color:#b9e3cf;background:#e5f6ed;color:#267b55}
+.preview-actions .physics-toggle:hover,.preview-actions .physics-toggle-active:hover{filter:brightness(.98)}
+.run-button{border-radius:8px;padding:9px 14px;font-size:11px;margin-left:0;box-shadow:0 2px 5px rgba(89,65,190,.15)}
+.preview-stage{
+  background:#e9ebf1;
+  border:1px solid #d9deea;
+  border-radius:14px;
+  padding:20px;
+  min-height:300px;
+  box-shadow:inset 0 1px 2px rgba(31,41,55,.03);
+}
+.preview-browser{box-shadow:0 8px 24px rgba(37,42,61,.12);border:1px solid #dfe3eb}
+.scene-toolbar{gap:10px;padding:2px 0 16px}
+.scene-toolbar label{color:#596176;font-size:11px}
+.scene-toolbar select{border:1px solid #d8ddea;background:#fff;color:#42495d;border-radius:8px;padding:8px 10px}
+.scene-toolbar input[type="color"]{border:1px solid #d8ddea;background:#fff;border-radius:7px}
+.scene-toolbar button{
+  border:1px solid #d8d1f3;
+  border-radius:8px;
+  background:#fff;
+  color:#6954ad;
+  padding:9px 12px;
+  font-size:10px;
+}
+.scene-toolbar button:hover{background:#f5f2ff;border-color:#c8baf2}
+.scene-toolbar .game-key-hint{color:#70778a}
+.global-timeline-panel{margin:20px 24px 24px;padding:20px 22px;border-radius:16px}
+.global-timeline-heading{margin-bottom:18px}
+.global-timeline-tracks{gap:11px}
+.global-timeline-row{min-height:38px;gap:12px}
+.global-timeline-lane{height:32px;border-radius:8px}
+.global-timeline-clip-wrap{top:4px;bottom:4px}
+@media(max-width:760px){
+  .block-canvas{padding:18px 14px 28px}
+  .stack{gap:16px}
+  .workspace-block{padding:14px 15px;margin-bottom:12px}
+  .preview-section{padding:12px 12px 18px}
+  .preview-head{align-items:flex-start;flex-direction:column;padding-bottom:12px}
+  .preview-actions{width:100%;justify-content:flex-start}
+  .preview-stage{padding:12px;min-height:260px}
+  .global-timeline-panel{margin:12px 10px 16px;padding:14px}
+}
