@@ -1029,11 +1029,14 @@ export async function runBlocks(blocks, options = {}) {
           const elapsedAtStart = timelineElapsed();
           const clipEnd = hasTimelineDuration ? startMs + durationMs : Infinity;
           if (elapsedAtStart < clipEnd) {
-            const playAtOffset = () => options.onAudioAction?.({
-              type: "play", channel, name, src: String(block.src), volume,
-              loop: channel === "music" || Boolean(block.loop),
-              seekMs: Math.max(0, timelineElapsed() - startMs),
-            });
+            const playAtOffset = () => {
+              const seekMs = Math.max(0, timelineElapsed() - startMs);
+              options.onAudioAction?.({
+                type: "play", channel, name, src: String(block.src), volume,
+                loop: channel === "music" || Boolean(block.loop),
+                ...(seekMs > 0 ? { seekMs } : {}),
+              });
+            };
             if (startMs <= elapsedAtStart) playAtOffset();
             else scheduleTimelineAction(startMs, playAtOffset);
             if (hasTimelineDuration && (channel === "sound" || !Boolean(block.loop))) {
