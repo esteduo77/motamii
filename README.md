@@ -523,3 +523,8 @@ Le bloc **Synchroniser l’état du jeu** envoie un instantané JSON (par exempl
 
 
 Le bloc **Synchroniser l’état du jeu** peut être placé dans la boucle principale du jeu pour publier des instantanés répétés. L’intervalle est configurable de 50 à 2 000 ms (100 ms par défaut, soit au plus 10 publications par seconde). Un limiteur évite les publications plus fréquentes que l’intervalle demandé. Les données reçues restent disponibles via la variable configurée du bloc **Écouter le salon**. Cette approche synchronise des instantanés ; elle ne fournit pas encore l’interpolation visuelle, la prédiction réseau ou une synchronisation spécialisée par type de jeu.
+
+
+### Affichage des personnages distants dans l’aperçu multijoueur
+
+Quand un bloc **Synchroniser l’état du jeu** publie un objet `state` contenant `sprites`, Motamii affiche les sprites des autres joueurs dans l’aperçu du jeu. Chaque entrée de `sprites` est un objet indexé par nom et peut contenir `x`, `y`, `width`, `height`, `radius`, `direction`, `appearance`, `visible` et `sceneId`. Le nom du joueur peut être fourni dans `playerName` ou `displayName`. Les mises à jour reçues sont animées par une transition visuelle courte. Les sprites distants sont limités à 32 par joueur et 8 joueurs affichés ; les images d’apparence acceptées sont les Data URL et URL HTTP(S). Cela concerne l’aperçu Motamii : l’export autonome multijoueur et l’interpolation/prédiction réseau avancée restent à développer.
