@@ -257,7 +257,13 @@ export function convertEditorBlocks(blocks = []) {
         const name = String(block.name || block.value || "sprite").trim();
         const x = Number(block.x ?? 80), y = Number(block.y ?? 80), radius = Number(block.radius ?? 20);
         if (!name || name.length > 80 || ![x, y, radius].every(Number.isFinite) || radius < 1 || radius > 500) throw new Error(where + " : nom, position ou rayon d’objet invalide.");
-        return [{ type: "sprite-create", name, x, y, appearance: String(block.appearance || "⭐"), costumes: Array.isArray(block.costumes) ? block.costumes.map(String) : [], radius }];
+        const costumes = Array.isArray(block.costumes) ? block.costumes.map(String) : [];
+        const result = { type: "sprite-create", name, x, y, appearance: String(block.appearance || "⭐"), costumes, radius };
+        if (Array.isArray(block.costumeDurations)) {
+          if (block.costumeDurations.length !== costumes.length || block.costumeDurations.some((value) => !Number.isFinite(Number(value)) || Number(value) < 40 || Number(value) > 5000)) throw new Error(where + " : chaque durée de costume doit être comprise entre 40 et 5 000 ms.");
+          result.costumeDurations = block.costumeDurations.map(Number);
+        }
+        return [result];
       }
       case "sprite-delete": {
         const name = String(block.name || "").trim();
