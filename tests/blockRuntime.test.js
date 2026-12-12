@@ -717,3 +717,16 @@ test("sends and receives synchronized multiplayer game state", async () => {
   assert.deepEqual(result.variables.sharedState, remote);
   assert.equal(result.variables.roomStatus, "listening");
 });
+
+
+test("throttles repeated continuous multiplayer state snapshots", async () => {
+  const calls = [];
+  const auth = { sendGameRoomEvent: async (...args) => calls.push(args) };
+  const state = { x: 10, y: 20 };
+  const result = await runBlocks([
+    { type: "room-sync-state", roomId: "room-1", state, intervalMs: 100 },
+    { type: "room-sync-state", roomId: "room-1", state: { x: 11, y: 20 }, intervalMs: 100 },
+  ], { auth });
+  assert.equal(calls.length, 1);
+  assert.equal(result.variables.roomStatus, "state-throttled");
+});
