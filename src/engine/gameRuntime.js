@@ -1107,6 +1107,7 @@ const EVENTS = ${safeJson(eventHandlers)};
     restoreCheckpoint: (index) => {
       const checkpoint = runtimeCheckpoints[Number(index)];
       if (!timelinePaused || !checkpoint) return false;
+      cancelTimelineTasks();
       timelineOffsetMs = checkpoint.atMs;
       timelineAnchor = performance.now();
       const restored = restoreRuntimeCheckpoint(checkpoint);
