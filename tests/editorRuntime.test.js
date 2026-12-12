@@ -657,6 +657,23 @@ test("converts and runs an AI generation block with a configured backend", async
   assert.equal(result.warnings.length, 0);
 });
 
+test("converts the dedicated AI summarization block to a configured AI request", async () => {
+  let requestBody;
+  const result = await runEditorProject([
+    { type: "variable", value: "texte", initial: "Motamii est un éditeur visuel en blocs." },
+    { type: "ai-summarize", endpoint: "https://ai.example.test/generate", prompt: "$texte", responseVariable: "resume" },
+  ], {
+    fetch: async (_url, init) => {
+      requestBody = JSON.parse(init.body);
+      return { ok: true, status: 200, text: async () => JSON.stringify({ text: "Motamii permet de créer avec des blocs." }) };
+    },
+  });
+  assert.equal(requestBody.prompt, "Motamii est un éditeur visuel en blocs.");
+  assert.match(requestBody.systemPrompt, /Résume fidèlement/);
+  assert.equal(result.variables.resume, "Motamii permet de créer avec des blocs.");
+  assert.equal(result.variables.aiStatus, "success");
+});
+
 test("rejects AI blocks without a valid backend URL or output variable", () => {
   assert.throws(() => convertEditorBlocks([
     { type: "ai-generate", endpoint: "file:///private", responseVariable: "answer" },
