@@ -196,6 +196,13 @@ test("rejects invalid per-costume animation durations", () => {
   assert.throws(() => convertEditorBlocks([{ type: "sprite-create", name: "hero", costumes: ["a", "b"], costumeDurations: [100] }]), /durée de costume/);
 });
 
+test("converts and validates sprite keyframe tween blocks", () => {
+  const converted = convertEditorBlocks([{ type: "tween-sprite", name: "hero", x: 240, y: 120, width: 90, degrees: 180, duration: 600, easing: "ease-in-out" }]);
+  assert.deepEqual(converted.blocks, [{ type: "tween-sprite", name: "hero", duration: 600, easing: "ease-in-out", x: 240, y: 120, width: 90, degrees: 180 }]);
+  assert.throws(() => convertEditorBlocks([{ type: "tween-sprite", name: "hero", duration: 600, easing: "bounce", x: 20 }]), /paramètres d’image clé invalides/);
+  assert.throws(() => convertEditorBlocks([{ type: "tween-sprite", name: "hero", duration: 600 }]), /paramètres d’image clé invalides/);
+});
+
 test("rejects invalid sprite costume indexes and animation cycles", () => {
   assert.throws(() => convertEditorBlocks([{ type: "set-sprite-costume", name: "hero", index: "-1" }]), /index de costume invalide/);
   assert.throws(() => convertEditorBlocks([{ type: "animate-sprite", name: "hero", duration: "20", loops: "2" }]), /durée d’image invalide/);
