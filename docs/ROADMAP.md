@@ -108,4 +108,5 @@ La première vue de **timeline globale multi-pistes** est ajoutée sous l’espa
 - [x] Ajouter la navigation vers le point de sauvegarde précédent/suivant dans le lecteur exporté et dans l’API `motamiiGame`.
 - [x] Garantir la navigation dans l’ordre réel d’exécution lorsque plusieurs checkpoints partagent le même horodatage.
 - [x] Enregistrer un journal de checkpoints avec séquence, type de bloc et indicateur de sûreté de relecture ; exposer `motamiiGame.getReplayJournal()` pour identifier les blocs réexécutables sans effet externe.
+- [x] Corriger les indices du journal pour qu’ils correspondent aux vrais checkpoints et exposer `getReplaySafetySummary()` avec le décompte des blocs sûrs/non sûrs et le dernier bloc non sûr.
 - [ ] Étendre le retour arrière aux effets externes (réseau, médias et autres actions non réversibles) et à une relecture déterministe des blocs.
