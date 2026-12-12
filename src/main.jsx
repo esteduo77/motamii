@@ -10,7 +10,7 @@ import {
 import "./style.css";
 import { generateWebProject } from "./engine/blockEngine.js";
 import { generateGameProject } from "./engine/gameRuntime.js";
-import { getEditorEventHandlers, runEditorProject } from "./engine/editorRuntime.js";
+import { convertEditorBlocks, getEditorEventHandlers, runEditorProject } from "./engine/editorRuntime.js";
 import { createPlaybackClock, runBlocks, stepPhysicsWorld } from "./engine/blockRuntime.js";
 import { findBlock as findBlockInTree, moveBlock } from "./engine/blockTree.js";
 import { estimateProjectCosts, getCostServiceCatalog } from "./engine/costEstimator.js";
@@ -307,6 +307,8 @@ function App() {
   const inputResolver = useRef(null);
   const runControllerRef = useRef(null);
   const playbackClockRef = useRef(null);
+  const checkpointHistoryRef = useRef([]);
+  useEffect(() => { checkpointHistoryRef.current = []; }, [blocks]);
   const [executionLog, setExecutionLog] = useState([]);
   const [onlineRoomPlayers, setOnlineRoomPlayers] = useState([]);
   const [remoteRoomSprites, setRemoteRoomSprites] = useState([]);
@@ -960,12 +962,13 @@ function App() {
     videoPlayersRef.current.forEach((player) => { try { player.playbackRate = rate; } catch {} });
   };
 
-  const runProject = async ({ timeline = false, startAtMs = 0 } = {}) => {
+  const runProject = async ({ timeline = false, startAtMs = 0, resumeSnapshot = null } = {}) => {
     if (runControllerRef.current) runControllerRef.current.abort();
     audioPlayersRef.current.forEach((player) => { player.pause(); try { player.currentTime = 0; } catch {} });
     audioPlayersRef.current.clear();
     videoPlayersRef.current.forEach((player) => { player.pause?.(); try { player.currentTime = 0; } catch {} });
     const offset = Math.max(0, Math.min(globalTimelineDuration, Number(startAtMs) || 0));
+    if (timeline && offset === 0 && !resumeSnapshot) checkpointHistoryRef.current = [];
     const controller = new AbortController();
     const playback = createPlaybackClock(globalPlaybackRate, offset);
     playbackClockRef.current = playback;
@@ -977,9 +980,10 @@ function App() {
     addExecutionLog("info", "Projet", "Démarrage de l’exécution.");
     try {
       const handlers = getEditorEventHandlers(blocks);
+      const executableBlocks = convertEditorBlocks(blocks).blocks;
       if (authConfig?.provider === "supabase" && !authClientRef.current) authClientRef.current = createSupabaseAuthClient(authConfig);
       setActiveEventHandlers(handlers);
-      const result = await runEditorProject(blocks, { scenes: previewScenes, activeSceneId, platforms: previewPlatforms, onPlatformsChange: (platforms) => setPreviewPlatforms(platforms), onSpritesChange: (sprites) => setPreviewSprites(sprites), onScenesChange: (scenes, activeId, sprites) => { setPreviewScenes(scenes); setActiveSceneId(activeId); if (sprites) setPreviewSprites(sprites); }, onAudioAction: performAudioAction, onVideoAction: performVideoAction, input: requestProjectInput, mediaInput: requestMediaInput, onMediaSelected: setMediaPreview, onRoomSubscription: (unsubscribe) => { roomSubscriptionsRef.current.add(unsubscribe); }, onRoomEvent: handleRoomEvent, onRoomPlayersChange: (players) => addExecutionLog("info", "Multijoueur", players.length + " participant(s) dans le salon."), onRoomPresenceChange: (players) => { const online = Array.isArray(players) ? players : []; setOnlineRoomPlayers(online); const ids = new Set(online.map((player) => String(player.user_id || player.presence_key || ""))); setRemoteRoomSprites((current) => current.filter((player) => ids.has(player.id))); addExecutionLog("info", "Présence", players.length + " joueur(s) actuellement en ligne."); }, onRoomError: (error) => addExecutionLog("error", "Multijoueur", error.message), onRoomStatus: (status, error) => { if (status === "RECONNECTING") addExecutionLog("warning", "Multijoueur", "Connexion perdue, reconnexion automatique…"); else if (status === "RECONNECTED") addExecutionLog("success", "Multijoueur", "Connexion rétablie."); else if (status === "DISCONNECTED") addExecutionLog("warning", "Multijoueur", "Connexion au salon interrompue."); else if (status === "PRESENCE_ERROR") addExecutionLog("warning", "Multijoueur", error?.message || "Présence momentanément indisponible."); }, auth: authClientRef.current || undefined, signal: controller.signal, playback, waitForTimelineActions: true });
+      const result = await runEditorProject(blocks, { scenes: previewScenes, activeSceneId, platforms: previewPlatforms, onPlatformsChange: (platforms) => setPreviewPlatforms(platforms), onSpritesChange: (sprites) => setPreviewSprites(sprites), onScenesChange: (scenes, activeId, sprites) => { setPreviewScenes(scenes); setActiveSceneId(activeId); if (sprites) setPreviewSprites(sprites); }, onAudioAction: performAudioAction, onVideoAction: performVideoAction, input: requestProjectInput, mediaInput: requestMediaInput, onMediaSelected: setMediaPreview, onRoomSubscription: (unsubscribe) => { roomSubscriptionsRef.current.add(unsubscribe); }, onRoomEvent: handleRoomEvent, onRoomPlayersChange: (players) => addExecutionLog("info", "Multijoueur", players.length + " participant(s) dans le salon."), onRoomPresenceChange: (players) => { const online = Array.isArray(players) ? players : []; setOnlineRoomPlayers(online); const ids = new Set(online.map((player) => String(player.user_id || player.presence_key || ""))); setRemoteRoomSprites((current) => current.filter((player) => ids.has(player.id))); addExecutionLog("info", "Présence", players.length + " joueur(s) actuellement en ligne."); }, onRoomError: (error) => addExecutionLog("error", "Multijoueur", error.message), onRoomStatus: (status, error) => { if (status === "RECONNECTING") addExecutionLog("warning", "Multijoueur", "Connexion perdue, reconnexion automatique…"); else if (status === "RECONNECTED") addExecutionLog("success", "Multijoueur", "Connexion rétablie."); else if (status === "DISCONNECTED") addExecutionLog("warning", "Multijoueur", "Connexion au salon interrompue."); else if (status === "PRESENCE_ERROR") addExecutionLog("warning", "Multijoueur", error?.message || "Présence momentanément indisponible."); }, auth: authClientRef.current || undefined, signal: controller.signal, playback, resumeSnapshot: resumeSnapshot || undefined, onCheckpoint: (snapshot) => { const hasScheduledTrack = (items) => (items || []).some((item) => item && (["tween-sprite", "animate-sprite", "audio-play", "music-play"].includes(item.type) || hasScheduledTrack(item.then) || hasScheduledTrack(item.else) || hasScheduledTrack(item.body))); if (hasScheduledTrack(executableBlocks.slice(0, snapshot.nextBlockIndex))) return; const entry = { atMs: playback.elapsed(), snapshot }; const history = checkpointHistoryRef.current.filter((item) => item.atMs < entry.atMs - 1); history.push(entry); checkpointHistoryRef.current = history.slice(-200); }, waitForTimelineActions: true });
       setPreviewSprites(result.sprites || {});
       setPreviewLists(result.lists || {});
       setPreviewPlatforms(result.platforms || {});
@@ -1014,7 +1018,8 @@ function App() {
       if (projectPaused) {
         const currentTime = playbackClockRef.current?.elapsed?.() ?? globalTimelineTime;
         if (Math.abs(globalTimelineTime - currentTime) > 30) {
-          runProject({ timeline: true, startAtMs: globalTimelineTime });
+          const checkpoint = [...checkpointHistoryRef.current].reverse().find((item) => item.atMs <= globalTimelineTime);
+          runProject({ timeline: true, startAtMs: globalTimelineTime, resumeSnapshot: checkpoint?.snapshot || null });
           return;
         }
       }
