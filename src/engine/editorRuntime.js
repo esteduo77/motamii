@@ -263,6 +263,10 @@ export function convertEditorBlocks(blocks = []) {
           if (block.costumeDurations.length !== costumes.length || block.costumeDurations.some((value) => !Number.isFinite(Number(value)) || Number(value) < 40 || Number(value) > 5000)) throw new Error(where + " : chaque durée de costume doit être comprise entre 40 et 5 000 ms.");
           result.costumeDurations = block.costumeDurations.map(Number);
         }
+        if (Array.isArray(block.costumeTimelineStarts)) {
+          if (block.costumeTimelineStarts.length !== costumes.length || block.costumeTimelineStarts.some((value) => !Number.isFinite(Number(value)) || Number(value) < 0 || Number(value) > 600000)) throw new Error(where + " : chaque placement de costume doit être compris entre 0 et 600 000 ms.");
+          result.costumeTimelineStarts = block.costumeTimelineStarts.map(Number);
+        }
         return [result];
       }
       case "sprite-delete": {
@@ -334,6 +338,11 @@ export function convertEditorBlocks(blocks = []) {
           const duration = Number(frame.duration ?? block.duration);
           const easing = String(frame.easing || block.easing || "linear");
           const result = { type: "tween-sprite", name, duration, easing };
+          if (frame.timelineStartMs !== undefined) {
+            const timelineStartMs = Number(frame.timelineStartMs);
+            if (!Number.isFinite(timelineStartMs) || timelineStartMs < 0 || timelineStartMs > 600000) throw new Error(where + " : placement d’image clé invalide.");
+            result.timelineStartMs = timelineStartMs;
+          }
           let targets = 0;
           for (const field of ["x", "y", "width", "height", "degrees"]) {
             if (frame[field] === undefined || frame[field] === null || frame[field] === "") continue;
