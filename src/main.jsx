@@ -73,6 +73,7 @@ const catalog = [
   ]},
   { group: "Texte & clavier", color: "yellow", items: [
     ["text-input", "Saisir du texte", "Demander une saisie au clavier", Type],
+    ["generate-phone-number", "Générer un numéro fictif", "Créer un numéro de test non joignable", Type],
     ["media-input", "Importer un média", "Lire une image, un son ou une vidéo depuis cet appareil", Upload],
     ["text-concat", "Assembler du texte", "Concaténer deux valeurs", Type],
     ["text-length", "Longueur du texte", "Compter les caractères", Type],
@@ -203,6 +204,7 @@ const templates = {
   repeat: { label: "Répéter", value: "3", body: [] },
   wait: { label: "Attendre", value: "1" },
   "text-input": { label: "Saisir du texte", value: "pseudo", prompt: "Quel est ton pseudo ?", inputKind: "text" },
+  "generate-phone-number": { label: "Générer un numéro fictif", value: "phoneNumber" },
   "media-input": { label: "Importer un média", value: "media", mediaKind: "all" },
   "text-concat": { label: "Assembler du texte", value: "message", first: "Bonjour ", second: "$pseudo" },
   "text-length": { label: "Longueur du texte", value: "taille", source: "$message" },
@@ -1186,7 +1188,7 @@ function App() {
           {current.type === "change-variable" && <label className="field-label">Quantité à ajouter / retirer<input value={current.amount || ""} onChange={(e) => updateBlock("amount", e.target.value)}/></label>}
           {current.type === "list-add" && <label className="field-label">Élément à ajouter<input value={current.item || ""} onChange={(e) => updateBlock("item", e.target.value)}/><small>Écris $nomVariable pour utiliser la valeur d’une variable.</small></label>}
           {current.type === "list-remove" && <label className="field-label">Index de l’élément (commence à 0)<input type="number" min="0" value={current.index ?? "0"} onChange={(e) => updateBlock("index", e.target.value)}/></label>}
-          {current.type === "text-input" && <><label className="field-label">Question affichée<input value={current.prompt || ""} onChange={(e) => updateBlock("prompt", e.target.value)}/></label><label className="field-label">Type de saisie<select value={current.inputKind || "text"} onChange={(e) => updateBlock("inputKind", e.target.value)}><option value="text">Texte</option><option value="number">Nombre</option><option value="password">Mot de passe</option></select></label></>}
+          {current.type === "generate-phone-number" && <small>Crée un numéro de démonstration au format +999 XXX XXX XXX. Il est fictif et ne peut pas recevoir d’appels ou de SMS.</small>}{current.type === "text-input" && <><label className="field-label">Question affichée<input value={current.prompt || ""} onChange={(e) => updateBlock("prompt", e.target.value)}/></label><label className="field-label">Type de saisie<select value={current.inputKind || "text"} onChange={(e) => updateBlock("inputKind", e.target.value)}><option value="text">Texte</option><option value="number">Nombre</option><option value="password">Mot de passe</option></select></label></>}
           {current.type === "text-concat" && <><label className="field-label">Première valeur<input value={current.first || ""} onChange={(e) => updateBlock("first", e.target.value)}/></label><label className="field-label">Deuxième valeur<input value={current.second || ""} onChange={(e) => updateBlock("second", e.target.value)}/></label></>}
           {["text-length","text-replace","text-split"].includes(current.type) && <label className="field-label">Texte source<input value={current.source || ""} onChange={(e) => updateBlock("source", e.target.value)}/></label>}
           {current.type === "text-replace" && <><label className="field-label">Texte à rechercher<input value={current.search || ""} onChange={(e) => updateBlock("search", e.target.value)}/></label><label className="field-label">Remplacement<input value={current.replacement || ""} onChange={(e) => updateBlock("replacement", e.target.value)}/></label></>}
