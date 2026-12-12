@@ -924,3 +924,35 @@ test("can keep editor playback active until scheduled audio actions finish", asy
   assert.ok(calls[0].elapsed >= 10);
   assert.ok(calls[1].elapsed >= 100);
 });
+
+test("captures a runtime checkpoint and resumes after the completed top-level block", async () => {
+  const blocks = [
+    { type: "set-variable", name: "score", value: 7 },
+    { type: "list-create", name: "items" },
+    { type: "list-add", name: "items", value: "repris" },
+    { type: "log", value: "fin" },
+  ];
+  let checkpoint;
+  await runBlocks(blocks.slice(0, 2), {
+    onCheckpoint: (snapshot) => { checkpoint = snapshot; },
+  });
+  assert.equal(checkpoint.version, 1);
+  assert.equal(checkpoint.nextBlockIndex, 2);
+  const resumed = await runBlocks(blocks, {
+    resumeSnapshot: checkpoint,
+  });
+  assert.equal(resumed.variables.score, 7);
+  assert.deepEqual(resumed.lists.items, ["repris"]);
+  assert.deepEqual(resumed.output, ["fin"]);
+});
+
+test("rejects malformed or unsupported runtime checkpoints", async () => {
+  await assert.rejects(
+    runBlocks([], { resumeSnapshot: { version: 99, nextBlockIndex: 0, state: {} } }),
+    /Instantané d’exécution invalide/,
+  );
+  await assert.rejects(
+    runBlocks([], { resumeSnapshot: { version: 1, nextBlockIndex: -1, state: {} } }),
+    /Instantané d’exécution invalide/,
+  );
+});
