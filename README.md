@@ -571,3 +571,8 @@ La catégorie « IA & assistants » contient **Demander à l’IA** et **Résume
 ### Édition directe des clips de la timeline globale
 
 Les clips de la timeline globale peuvent être déplacés par glisser-déposer dans leur piste. Les boutons − et + raccourcissent ou allongent chaque clip par pas de 100 ms. Les placements et durées sont enregistrés dans les données du bloc (durées des costumes, images clés et métadonnées des clips audio) afin de rester présents dans le projet. Cette édition règle pour l’instant l’arrangement visuel ; elle ne transforme pas encore l’ordre d’exécution des blocs ni ne déclenche les sons et animations selon le curseur global.
+
+
+### Déclenchement des clips audio depuis la timeline
+
+Les blocs **Lire un son** et **Lire une musique** prennent maintenant en compte leur placement `timelineStartMs` sur l’horloge commune de l’exécution. Les clips audio sont programmés sans bloquer les autres blocs ; un son ponctuel s’arrête automatiquement après `timelineDurationMs` (700 ms par défaut). Les placements et durées acceptés sont bornés pour éviter les temporisations excessives. Cette première connexion rend les repères audio réellement exécutables dans l’aperçu ; le démarrage décalé des animations de sprites et la lecture pilotée directement par le curseur de la timeline restent à terminer.
