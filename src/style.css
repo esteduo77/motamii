@@ -825,3 +825,102 @@ body { background: #d3d3d3; }
   .preview-stage{padding:12px;min-height:260px}
   .global-timeline-panel{margin:12px 10px 16px;padding:14px}
 }
+
+
+/* Scratch-inspired visual language: solid colored puzzle blocks, no connector wires. */
+.block-canvas{
+  background:#f4f5f8;
+  background-image:radial-gradient(#dfe2e9 1px,transparent 1px);
+  background-size:20px 20px;
+}
+.canvas-grid{display:none}
+.stack{gap:0;align-items:flex-start}
+.workspace-block{
+  --block:#8b6ce8;
+  --tint:#8b6ce8;
+  width:min(100%,520px);
+  margin:0 0 0 14px;
+  padding:13px 15px 14px;
+  border:0;
+  border-radius:11px 11px 12px 12px;
+  background:var(--tint);
+  color:#fff;
+  box-shadow:0 2px 0 rgba(0,0,0,.12),0 4px 9px rgba(37,42,61,.10);
+  clip-path:polygon(0 0,18px 0,22px 5px,40px 5px,44px 0,100% 0,100% 100%,36px 100%,32px calc(100% - 5px),14px calc(100% - 5px),10px 100%,0 100%);
+}
+.workspace-block.purple{--tint:#8659d9}
+.workspace-block.yellow{--tint:#e7ad35}
+.workspace-block.blue{--tint:#398bdc}
+.workspace-block.green{--tint:#28a879}
+.workspace-block.pink{--tint:#dc609f}
+.workspace-block.selected{outline:3px solid rgba(54,65,91,.2);outline-offset:2px;box-shadow:0 3px 0 rgba(0,0,0,.12),0 8px 18px rgba(37,42,61,.16)}
+.workspace-block:active{cursor:grabbing}
+.block-topline{min-height:22px;gap:9px}
+.drag-grip{color:rgba(255,255,255,.72);font-size:17px}
+.block-type-icon{color:#fff}
+.block-topline b{font-size:12px;color:#fff}
+.block-index{color:rgba(255,255,255,.72);font-size:10px}
+.delete-block{opacity:1;color:rgba(255,255,255,.78)}
+.delete-block:hover{color:#fff}
+.block-summary{padding:10px 0 0 28px;color:#fff;font-size:11px;line-height:1.55}
+.block-action{color:#fff;text-decoration:underline;text-decoration-color:rgba(255,255,255,.55)}
+.block-connector,.end-connector{display:none!important}
+.nested-slots{margin:12px 0 0 12px;gap:9px}
+.nested-slot{
+  border:2px solid rgba(255,255,255,.55);
+  border-radius:10px;
+  background:rgba(40,35,75,.14);
+  padding:11px;
+  gap:8px;
+}
+.nested-slot>b{color:#fff;font-size:9px}
+.nested-stack{gap:8px}
+.nested-slot .workspace-block{
+  width:100%;
+  margin:0;
+  padding:11px 12px;
+  clip-path:none;
+  border-radius:9px;
+  box-shadow:0 2px 0 rgba(0,0,0,.12);
+}
+.nested-slot .workspace-block .block-summary{padding-left:26px}
+.nested-slot .nested-slot{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.65)}
+.nested-slot button{
+  border:1px solid rgba(255,255,255,.55);
+  background:rgba(255,255,255,.18);
+  color:#fff;
+  border-radius:7px;
+  padding:7px 10px;
+}
+.add-here{margin:12px 14px;border:1px dashed #a8adbb;background:#fff;color:#5e6474;border-radius:9px;padding:10px 14px}
+.block-variable-socket{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:23px;
+  padding:2px 11px;
+  margin:0 3px;
+  border-radius:999px;
+  background:#f6c94b;
+  color:#49350a;
+  border:2px solid rgba(105,75,12,.2);
+  box-shadow:inset 0 1px 2px rgba(255,255,255,.55),0 1px 1px rgba(0,0,0,.12);
+  font-weight:800;
+  font-size:10px;
+  vertical-align:middle;
+}
+.block-order-controls{display:inline-flex;gap:3px;margin-left:auto}
+.block-order-controls button{
+  width:22px;height:22px;padding:0;
+  display:grid;place-items:center;
+  border:1px solid rgba(255,255,255,.35);
+  border-radius:6px;
+  background:rgba(255,255,255,.16);
+  color:#fff;font-size:13px;line-height:1;
+}
+.block-order-controls button:hover{background:rgba(255,255,255,.3)}
+@media(max-width:760px){
+  .workspace-block{width:calc(100% - 8px);margin-left:4px;padding:12px 12px 13px}
+  .block-order-controls button{width:28px;height:28px}
+  .block-summary{padding-left:8px}
+}
