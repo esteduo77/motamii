@@ -554,3 +554,10 @@ La timeline des images clés inclut aussi une **prévisualisation temporelle** d
 ### Timeline globale multi-pistes
 
 Sous l’espace de travail, la timeline globale rassemble les séquences d’images clés de chaque sprite, les suites de costumes associées aux blocs de création de sprite et les blocs de lecture audio/musique. Les pistes partagent une même échelle de temps et un curseur de lecture commun ; les clips sont sélectionnables pour revenir au bloc correspondant dans l’inspecteur. Les durées des costumes et des séquences de mouvement proviennent des réglages du projet. Les repères audio sont volontairement indicatifs (700 ms par repère) : cette vue ne remplace pas encore le déclenchement audio du programme ni une timeline d’arrangement audio éditable.
+
+
+### Blocs IA
+
+Le premier bloc **Demander à l’IA** est disponible dans la catégorie « IA & assistants ». Il envoie une requête POST JSON à un endpoint HTTPS/HTTP configuré par le créateur, avec `prompt`, `systemPrompt`, `model` et `temperature`. Le service doit répondre avec un champ texte `text`, `output` ou `response`. La réponse, le statut (`success` / `error`) et le message d’erreur sont enregistrés dans trois variables configurables.
+
+Le bloc utilise un endpoint backend fourni par le créateur. Les clés API privées doivent rester côté serveur ; Motamii ne demande ni ne stocke de clé secrète dans le projet. Le service doit autoriser les requêtes CORS depuis l’application. Les prochains blocs prévus sont Résumer, Traduire, Classer/Analyser, Conversation IA et Réponse IA pour personnages de jeu. Pour l’instant, le bloc IA est pris en charge dans l’interpréteur de l’aperçu ; la génération autonome des projets exportés et un service IA Motamii intégré restent à réaliser.
