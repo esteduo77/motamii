@@ -78,7 +78,7 @@ export function convertEditorBlocks(blocks = []) {
         const appId = String(block.appId || "").trim();
         const key = String(block.key || block.value || "").trim();
         const statusVariable = String(block.statusVariable || "cloudStatus").trim();
-        if (!appId || appId.length > 120 || !key || key.length > 120 || !/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(statusVariable)) throw new Error(where + " : identifiant d’application, clé cloud ou variable de statut invalide.");
+        if (!appId || appId.length > 120 || !key || key.length > 120 || !/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(statusVariable)) throw new Error(where + " : identifiant d’application, clé cloud ou variable de statut invalide.");
         const source = String(block.data ?? block.initial ?? "");
         const data = source.startsWith("$") ? { kind: "variable", name: source.slice(1) } : parseInitialValue(source);
         return [{ type: block.type, appId, key, data, statusVariable }];
@@ -88,14 +88,14 @@ export function convertEditorBlocks(blocks = []) {
         const key = String(block.key || "").trim();
         const targetVariable = String(block.targetVariable || "cloudValue").trim();
         const statusVariable = String(block.statusVariable || "cloudStatus").trim();
-        if (!appId || appId.length > 120 || !key || key.length > 120 || !/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(targetVariable) || !/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(statusVariable)) throw new Error(where + " : paramètres de lecture cloud invalides.");
+        if (!appId || appId.length > 120 || !key || key.length > 120 || !/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(targetVariable) || !/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(statusVariable)) throw new Error(where + " : paramètres de lecture cloud invalides.");
         return [{ type: "cloud-read", appId, key, targetVariable, statusVariable }];
       }
       case "cloud-delete": {
         const appId = String(block.appId || "").trim();
         const key = String(block.key || "").trim();
         const statusVariable = String(block.statusVariable || "cloudStatus").trim();
-        if (!appId || appId.length > 120 || !key || key.length > 120 || !/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(statusVariable)) throw new Error(where + " : paramètres de suppression cloud invalides.");
+        if (!appId || appId.length > 120 || !key || key.length > 120 || !/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(statusVariable)) throw new Error(where + " : paramètres de suppression cloud invalides.");
         return [{ type: "cloud-delete", appId, key, statusVariable }];
       }
       case "variable":
