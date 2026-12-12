@@ -645,3 +645,30 @@ test("creates, joins and leaves multiplayer rooms through authenticated actions"
 test("requires Supabase Auth for multiplayer room actions", async () => {
   await assert.rejects(runBlocks([{ type: "room-create", appId: "game" }]), /Configure Supabase Auth/);
 });
+
+
+test("sends room events, reads participants and listens for live updates", async () => {
+  const calls = [];
+  let callbacks;
+  const auth = {
+    listGameRoomPlayers: async (id) => { calls.push(["players", id]); return [{ user_id: "u1", player_role: "owner" }]; },
+    sendGameRoomEvent: async (...args) => { calls.push(["send", ...args]); },
+    subscribeToGameRoom: async (id, handlers) => { callbacks = handlers; calls.push(["listen", id]); return () => calls.push(["unsubscribe"]); },
+  };
+  const events = [];
+  const result = await runBlocks([
+    { type: "room-get-players", roomId: "room-1", playersVariable: "players" },
+    { type: "room-send-event", roomId: "room-1", eventName: "score-updated", payload: { score: 12 } },
+    { type: "room-listen", roomId: "room-1", eventVariable: "lastEvent", playersVariable: "livePlayers" },
+  ], { auth, onRoomEvent: (event) => events.push(event) });
+  callbacks.onEvent({ new: { event_name: "score-updated", payload: { score: 13 } } });
+  assert.equal(result.variables.players[0].user_id, "u1");
+  assert.equal(result.variables.roomStatus, "listening");
+  assert.equal(result.variables.lastEvent.payload.score, 13);
+  assert.deepEqual(events, [{ event_name: "score-updated", payload: { score: 13 } }]);
+  assert.deepEqual(calls, [
+    ["players", "room-1"],
+    ["send", "room-1", "score-updated", { score: 12 }],
+    ["listen", "room-1"],
+  ]);
+});
