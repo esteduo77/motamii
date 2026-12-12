@@ -259,6 +259,8 @@ test("exports synchronized timeline scheduling for sprite and audio clips", () =
   assert.match(output, /cancelTimelineTasks\(\);\s*timelineOffsetMs = target/);
   assert.match(output, /generation === timelineGeneration/);
   assert.match(output, /timelineSleep\(Math\.min\(16, remaining \/ steps\), generation\)/);
+  assert.match(output, /async function runScript\(script\) \{\s*const generation = timelineGeneration/);
+  assert.match(output, /stoppedHere \|\| generation !== timelineGeneration/);
 });
 
 test("exports sound effects and background music controls", () => {
