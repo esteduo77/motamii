@@ -318,6 +318,7 @@ const EVENTS = ${safeJson(eventHandlers)};
   }
 
   async function runScript(script) {
+    const generation = timelineGeneration;
     let steps = 0;
     let stoppedHere = false;
     async function execute(stack) {
@@ -325,7 +326,7 @@ const EVENTS = ${safeJson(eventHandlers)};
         steps += 1;
         instructionCount += 1;
         if (steps > 10000 || instructionCount > 100000) throw new Error("Limite d’instructions atteinte.");
-        if (stoppedHere) return;
+        if (stoppedHere || generation !== timelineGeneration) return;
         switch (block.type) {
           case "set-variable": variables[block.name] = valueOf(block.value); break;
           case "change-variable": variables[block.name] = (Number(variables[block.name]) || 0) + (Number(valueOf(block.value)) || 0); break;
