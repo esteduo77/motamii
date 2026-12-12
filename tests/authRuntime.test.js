@@ -88,7 +88,7 @@ test("retracks room presence after a Realtime reconnect", async () => {
       return this;
     },
     async track() { trackCount += 1; },
-    presenceState() { return { player-1: [{ user_id: "u1" }] }; },
+    presenceState() { return { "player-1": [{ user_id: "u1" }] }; },
   };
   const realtimeClient = {
     realtime: { setAuth(token) { this.token = token; } },
