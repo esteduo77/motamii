@@ -838,10 +838,12 @@ const EVENTS = ${safeJson(eventHandlers)};
     if (runtimeCheckpoints.length > 500) runtimeCheckpoints.splice(1, runtimeCheckpoints.length - 500);
   }
 
-  function restoreRuntimeCheckpoint(targetMs) {
-    let selected = runtimeCheckpoints[0];
-    for (const checkpoint of runtimeCheckpoints) {
-      if (checkpoint.atMs <= targetMs && (!selected || checkpoint.atMs >= selected.atMs)) selected = checkpoint;
+  function restoreRuntimeCheckpoint(target) {
+    let selected = target && typeof target === "object" ? target : runtimeCheckpoints[0];
+    if (!target || typeof target !== "object") {
+      for (const checkpoint of runtimeCheckpoints) {
+        if (checkpoint.atMs <= target && (!selected || checkpoint.atMs > selected.atMs)) selected = checkpoint;
+      }
     }
     if (!selected) return false;
 
@@ -1083,7 +1085,7 @@ const EVENTS = ${safeJson(eventHandlers)};
       if (!timelinePaused || !checkpoint) return false;
       timelineOffsetMs = checkpoint.atMs;
       timelineAnchor = performance.now();
-      const restored = restoreRuntimeCheckpoint(checkpoint.atMs);
+      const restored = restoreRuntimeCheckpoint(checkpoint);
       updatePlaybackControls();
       return restored;
     },
