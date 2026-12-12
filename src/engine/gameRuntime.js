@@ -1178,7 +1178,7 @@ const EVENTS = ${safeJson(eventHandlers)};
       const entries = runtimeCheckpoints.filter((checkpoint) => checkpoint.blockType);
       const safeCount = entries.filter((checkpoint) => checkpoint.replaySafe).length;
       const unsafeCount = entries.length - safeCount;
-      const latestUnsafe = entries.findLast((checkpoint) => !checkpoint.replaySafe) || null;
+      const latestUnsafe = [...entries].reverse().find((checkpoint) => !checkpoint.replaySafe) || null;
       return {
         total: entries.length,
         safe: safeCount,
