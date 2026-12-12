@@ -991,11 +991,12 @@ const EVENTS = ${safeJson(eventHandlers)};
 
   if (playbackToggle) playbackToggle.addEventListener("click", () => timelinePaused ? resumeTimeline() : pauseTimeline());
   if (timelineSeek) timelineSeek.addEventListener("input", () => {
+    const target = Number(timelineSeek.value);
     if (!timelinePaused) pauseTimeline();
-    seekTimeline(Number(timelineSeek.value));
+    seekTimeline(target);
   });
   window.addEventListener("resize", updateCamera);
-  window.setInterval(updatePlaybackControls, 100);
+  const playbackUiTimer = window.setInterval(updatePlaybackControls, 100);
   switchScene(activeSceneId);
   runScript(PROGRAM).catch((error) => console.error("Erreur dans le programme Motamii :", error));
   viewport.focus({ preventScroll: true });
@@ -1011,7 +1012,7 @@ const EVENTS = ${safeJson(eventHandlers)};
     resume: resumeTimeline,
     seek: seekTimeline,
     run: () => runScript(PROGRAM),
-    stop: () => { stopped = true; if (animationFrame) window.cancelAnimationFrame(animationFrame); for (const [timer, resolve] of timelineTimers) { window.clearTimeout(timer); resolve(); } timelineTimers.clear(); keys.clear(); for (const player of audioPlayers.values()) player.pause(); audioPlayers.clear(); for (const player of videoPlayers.values()) { player.pause(); player.remove(); } videoPlayers.clear(); mediaPlayingBeforePause.clear(); },
+    stop: () => { stopped = true; window.clearInterval(playbackUiTimer); if (animationFrame) window.cancelAnimationFrame(animationFrame); for (const [timer, resolve] of timelineTimers) { window.clearTimeout(timer); resolve(); } timelineTimers.clear(); keys.clear(); for (const player of audioPlayers.values()) player.pause(); audioPlayers.clear(); for (const player of videoPlayers.values()) { player.pause(); player.remove(); } videoPlayers.clear(); mediaPlayingBeforePause.clear(); },
   };
 })();`;
 
