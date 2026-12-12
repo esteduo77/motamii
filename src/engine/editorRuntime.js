@@ -32,6 +32,15 @@ export function parseEditorCondition(source) {
   };
 }
 
+function isValidRoomPayload(value) {
+  try {
+    const parsed = typeof value === "string" ? JSON.parse(value) : value;
+    return parsed !== undefined && JSON.stringify(parsed).length <= 16000;
+  } catch {
+    return false;
+  }
+}
+
 function parseTextValue(value) {
   const text = String(value ?? "");
   if (text.startsWith("$")) return { kind: "variable", name: text.slice(1) };
@@ -136,7 +145,7 @@ export function convertEditorBlocks(blocks = []) {
         const eventName = String(block.eventName || "").trim();
         const payload = parseTextValue(block.payload ?? "{}");
         const statusVariable = String(block.statusVariable || "roomStatus").trim();
-        if (!roomId || !/^[A-Za-z0-9_.:-]{1,64}$/.test(eventName) || !validJsonPayload(payload) || !/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(statusVariable)) throw new Error(where + " : paramètres d’événement invalides.");
+        if (!roomId || !/^[A-Za-z0-9_.:-]{1,64}$/.test(eventName) || !isValidRoomPayload(payload) || !/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(statusVariable)) throw new Error(where + " : paramètres d’événement invalides.");
         return [{ type: "room-send-event", roomId, eventName, payload, statusVariable }];
       }
       case "room-listen": {
