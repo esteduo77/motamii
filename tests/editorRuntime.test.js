@@ -688,7 +688,7 @@ test("preserves validated costume and keyframe timeline offsets during compilati
       { x: 100, duration: 200, easing: "linear", timelineStartMs: 300 },
       { y: 80, duration: 250, easing: "ease-out", timelineStartMs: 500 },
     ] },
-  ]);
+  ]).blocks;
   assert.deepEqual(compiled[0].costumeTimelineStarts, [0, 250]);
   assert.equal(compiled[1].timelineStartMs, 300);
   assert.equal(compiled[2].timelineStartMs, 500);
