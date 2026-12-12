@@ -20,8 +20,8 @@ export function createSupabaseAuthClient(config, options = {}) {
   if (typeof fetcher !== "function") throw new Error("Fetch n’est pas disponible.");
   let session = null;
 
-  const request = async (path, { method = "GET", body, authenticated = false } = {}) => {
-    const headers = { apikey: publicKey, Accept: "application/json" };
+  const request = async (path, { method = "GET", body, authenticated = false, headers: extraHeaders = {} } = {}) => {
+    const headers = { apikey: publicKey, Accept: "application/json", ...extraHeaders };
     if (body !== undefined) headers["Content-Type"] = "application/json";
     if (authenticated && session?.access_token) headers.Authorization = "Bearer " + session.access_token;
     const response = await fetcher(endpoint + path, { method, headers, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) });
@@ -87,6 +87,36 @@ export function createSupabaseAuthClient(config, options = {}) {
       if (!session?.access_token) return null;
       const data = await request("/auth/v1/user", { authenticated: true });
       return data?.user || data;
+    },
+    async setCloudVariable(appId, key, value) {
+      if (!session?.access_token) throw new Error("Connecte un utilisateur avant d’enregistrer une variable cloud.");
+      const application = String(appId || "").trim();
+      const variableKey = String(key ?? "").trim();
+      if (!application || application.length > 120 || !variableKey || variableKey.length > 120) throw new Error("Identifiant d’application ou nom de variable cloud invalide (1 à 120 caractères).");
+      await request("/rest/v1/motamii_user_variables?on_conflict=user_id%2Capp_id%2Cvariable_key", {
+        method: "POST", authenticated: true,
+        headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+        body: { app_id: application, variable_key: variableKey, value, updated_at: new Date().toISOString() },
+      });
+      return true;
+    },
+    async getCloudVariable(appId, key) {
+      if (!session?.access_token) throw new Error("Connecte un utilisateur avant de lire une variable cloud.");
+      const application = String(appId || "").trim();
+      const variableKey = String(key ?? "").trim();
+      if (!application || application.length > 120 || !variableKey || variableKey.length > 120) throw new Error("Identifiant d’application ou nom de variable cloud invalide (1 à 120 caractères).");
+      const query = new URLSearchParams({ select: "value", app_id: "eq." + application, variable_key: "eq." + variableKey, limit: "1" });
+      const rows = await request("/rest/v1/motamii_user_variables?" + query.toString(), { authenticated: true });
+      return Array.isArray(rows) && rows.length ? rows[0].value : null;
+    },
+    async deleteCloudVariable(appId, key) {
+      if (!session?.access_token) throw new Error("Connecte un utilisateur avant de supprimer une variable cloud.");
+      const application = String(appId || "").trim();
+      const variableKey = String(key ?? "").trim();
+      if (!application || application.length > 120 || !variableKey || variableKey.length > 120) throw new Error("Identifiant d’application ou nom de variable cloud invalide (1 à 120 caractères).");
+      const query = new URLSearchParams({ app_id: "eq." + application, variable_key: "eq." + variableKey });
+      await request("/rest/v1/motamii_user_variables?" + query.toString(), { method: "DELETE", authenticated: true });
+      return true;
     },
     getSession() {
       if (!session) return null;
