@@ -805,3 +805,29 @@ test("schedules audio clips at their global timeline offsets and stops timed cli
   assert.ok(calls[1].elapsed >= 15);
   assert.ok(calls[2].elapsed >= 100);
 });
+
+
+test("starts interpolated sprite motion at its global timeline offset", async () => {
+  const startedAt = Date.now();
+  const updates = [];
+  const result = await runBlocks([
+    { type: "sprite-create", name: "hero", x: 0, y: 0 },
+    { type: "tween-sprite", name: "hero", x: 80, duration: 40, easing: "linear", timelineStartMs: 60 },
+    { type: "set-variable", name: "afterMotion", value: true },
+  ], { onSpritesChange: (sprites) => updates.push({ x: sprites.hero.x, elapsed: Date.now() - startedAt }) });
+  assert.equal(result.sprites.hero.x, 80);
+  assert.equal(result.variables.afterMotion, true);
+  assert.ok(updates.some((frame) => frame.x > 0 && frame.elapsed >= 45));
+});
+
+test("plays costume clips at their saved timeline offsets on the shared clock", async () => {
+  const startedAt = Date.now();
+  const frames = [];
+  const result = await runBlocks([
+    { type: "sprite-create", name: "hero", costumes: ["frame-a", "frame-b"], costumeDurations: [50, 50], costumeTimelineStarts: [20, 100] },
+    { type: "animate-sprite", name: "hero", duration: 50, loops: 1 },
+  ], { onSpritesChange: (sprites) => frames.push({ appearance: sprites.hero?.appearance, elapsed: Date.now() - startedAt }) });
+  assert.equal(result.sprites.hero.appearance, "frame-b");
+  assert.ok(frames.some((frame) => frame.appearance === "frame-a" && frame.elapsed >= 10));
+  assert.ok(frames.some((frame) => frame.appearance === "frame-b" && frame.elapsed >= 85));
+});
