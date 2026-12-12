@@ -235,7 +235,7 @@ const templates = {
   "room-leave": { label: "Quitter un salon", roomId: "$gameRoom", statusVariable: "roomStatus" },
   "room-get-players": { label: "Lire les joueurs", roomId: "$gameRoom", playersVariable: "roomPlayers", statusVariable: "roomStatus" },
   "room-send-event": { label: "Envoyer un événement", roomId: "$gameRoom", eventName: "score-updated", payload: "{}", statusVariable: "roomStatus" },
-  "room-sync-state": { label: "Synchroniser l’état du jeu", roomId: "$gameRoom", state: "$gameState", statusVariable: "roomStatus" },
+  "room-sync-state": { label: "Synchroniser l’état du jeu", roomId: "$gameRoom", state: "$gameState", intervalMs: 100, statusVariable: "roomStatus" },
   "room-listen": { label: "Écouter le salon", roomId: "$gameRoom", eventVariable: "lastRoomEvent", playersVariable: "roomPlayers", presenceVariable: "roomPresence", stateVariable: "remoteGameState", statusVariable: "roomStatus" },
   api: { label: "Appeler une API", value: "https://api.example.com" },
   "api-request": { label: "Requête API HTTP", connectionName: "", url: "https://jsonplaceholder.typicode.com/todos/1", method: "GET", headers: "{}", body: "", responseVariable: "apiResponse", statusVariable: "apiStatus", errorVariable: "apiError" },
@@ -1171,6 +1171,8 @@ function App() {
             {current.type === "room-sync-state" && <>
               <label className="field-label">Salon concerné<input value={current.roomId || "$gameRoom"} onChange={(e) => updateBlock("roomId", e.target.value)}/></label>
               <label className="field-label">État à partager (objet JSON ou variable)<input value={current.state || "$gameState"} onChange={(e) => updateBlock("state", e.target.value)}/></label>
+              <label className="field-label">Intervalle de synchronisation (ms)<input type="number" min="50" max="2000" step="10" value={current.intervalMs ?? 100} onChange={(e) => updateBlock("intervalMs", Number(e.target.value))}/></label>
+              <small>Place ce bloc dans la boucle de jeu. Il envoie au maximum un instantané toutes les 100 ms par défaut (10 fois par seconde). Intervalle autorisé : 50 à 2 000 ms.</small>
               <small>Envoie un instantané de l’état du jeu : positions, scores, niveau, objets collectés… Les autres joueurs le reçoivent avec le bloc « Écouter le salon » dans la variable remoteGameState.</small>
             </>}
             {current.type === "room-send-event" && <>
