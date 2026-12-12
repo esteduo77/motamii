@@ -706,6 +706,13 @@ function App() {
     setBlocks((old) => moveBlock(old, blockId, { parentId: location.parentId, slot: location.slot, index: targetIndex }));
   };
 
+  const renderBlockValue = (value) => {
+    const parts = String(value || "Configurer ce bloc").split(/(\$[\wÀ-ÿ-]+)/g);
+    return parts.map((part, index) => part.startsWith("$")
+      ? <span className="block-variable-socket" key={index}>{part.slice(1)}</span>
+      : part);
+  };
+
   const renderBlock = (block, index, parentId = null, slot = null) => {
     const meta = catalog.flatMap((category) => category.items).find((item) => item[0] === block.type);
     const Icon = meta?.[3] || Blocks;
@@ -724,7 +731,7 @@ function App() {
         onClick={() => setSelected(block.id)}
         className={`workspace-block ${selected === block.id ? "selected" : ""} ${color}`}>
         <div className="block-topline"><span className="drag-grip">⠿</span><span className="block-type-icon"><Icon size={15}/></span><b>{block.label}</b><span className="block-index">#{index + 1}</span><span className="block-order-controls"><button type="button" aria-label="Monter le bloc" onClick={(event) => { event.stopPropagation(); moveBlockByStep(block.id, -1); }}>↑</button><button type="button" aria-label="Descendre le bloc" onClick={(event) => { event.stopPropagation(); moveBlockByStep(block.id, 1); }}>↓</button></span><button className="delete-block" onClick={(event) => { event.stopPropagation(); removeBlock(block.id); }} title="Supprimer"><X size={14}/></button></div>
-        <div className="block-summary">{block.type === "auth-require-user" ? "Si un utilisateur est connecté, exécuter CONNECTÉ ; sinon NON CONNECTÉ" : block.value || "Configurer ce bloc"}{block.action ? <span className="block-action"> → {block.action}</span> : null}</div>
+        <div className="block-summary">{block.type === "auth-require-user" ? "Si un utilisateur est connecté, exécuter CONNECTÉ ; sinon NON CONNECTÉ" : renderBlockValue(block.value)}{block.action ? <span className="block-action"> → {block.action}</span> : null}</div>
         {slots.length > 0 && <div className="nested-slots">{slots.map((nested) =>
           <div className="nested-slot" key={nested.key} onDragOver={(event) => event.preventDefault()} onDrop={(event) => onDrop(event, { parentId: block.id, slot: nested.key })}>
             <b>{nested.label}</b>
