@@ -88,6 +88,26 @@ export function createSupabaseAuthClient(config, options = {}) {
       const data = await request("/auth/v1/user", { authenticated: true });
       return data?.user || data;
     },
+    async createGameRoom(appId, roomName = "Salon de jeu", maxPlayers = 8) {
+      if (!session?.access_token) throw new Error("Connecte un utilisateur avant de créer un salon.");
+      const application = String(appId || "").trim();
+      const name = String(roomName || "Salon de jeu").trim();
+      const capacity = Number(maxPlayers);
+      if (!application || application.length > 120 || !name || name.length > 80 || !Number.isInteger(capacity) || capacity < 2 || capacity > 16) throw new Error("Paramètres du salon invalides.");
+      return request("/rest/v1/rpc/motamii_create_game_room", { method: "POST", authenticated: true, body: { p_app_id: application, p_room_name: name, p_max_players: capacity } });
+    },
+    async joinGameRoom(roomCode) {
+      if (!session?.access_token) throw new Error("Connecte un utilisateur avant de rejoindre un salon.");
+      const code = String(roomCode || "").trim();
+      if (!/^[A-Za-z0-9-]{6,20}$/.test(code)) throw new Error("Code de salon invalide.");
+      return request("/rest/v1/rpc/motamii_join_game_room", { method: "POST", authenticated: true, body: { p_room_code: code } });
+    },
+    async leaveGameRoom(roomId) {
+      if (!session?.access_token) throw new Error("Connecte un utilisateur avant de quitter un salon.");
+      const id = String(roomId || "").trim();
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) throw new Error("Identifiant de salon invalide.");
+      return request("/rest/v1/rpc/motamii_leave_game_room", { method: "POST", authenticated: true, body: { p_room_id: id } });
+    },
     async setCloudVariable(appId, key, value) {
       if (!session?.access_token) throw new Error("Connecte un utilisateur avant d’enregistrer une variable cloud.");
       const application = String(appId || "").trim();
