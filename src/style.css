@@ -703,3 +703,14 @@ body { background: #d3d3d3; }
 .ai-block-intro code{font-size:9px}
 .ai-block-settings textarea{width:100%;min-height:64px;resize:vertical}
 .ai-block-settings>small{color:#8a829c;font-size:9px;line-height:1.55}
+
+/* Direct editing controls for global timeline clips */
+.global-timeline-clip-wrap{position:absolute;top:3px;bottom:3px;min-width:16px;display:flex;align-items:stretch}
+.global-timeline-clip-wrap>.global-timeline-clip{position:relative;inset:auto;flex:1;min-width:0;width:100%;height:100%;padding-right:34px;cursor:grab}
+.global-timeline-clip-wrap>.global-timeline-clip:active{cursor:grabbing}
+.global-timeline-clip-tools{position:absolute;right:2px;top:2px;bottom:2px;display:flex;align-items:center;gap:1px}
+.global-timeline-clip-tools button{width:13px;min-width:13px;padding:0;border:0;border-radius:3px;background:#ffffffd9;color:#3e4050;font-size:10px;line-height:1;cursor:pointer}
+.global-timeline-clip-tools button:disabled{opacity:.35;cursor:not-allowed}
+.global-timeline-clip-tools button:hover:not(:disabled){background:#fff}
+.global-timeline-lane{min-width:420px}
+.global-timeline-panel .global-timeline-note{margin-top:10px}
