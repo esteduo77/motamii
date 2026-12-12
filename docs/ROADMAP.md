@@ -96,4 +96,6 @@ La première vue de **timeline globale multi-pistes** est ajoutée sous l’espa
 - [x] Conserver les placements et durées dans les données du projet.
 - [x] Déclencher les blocs de lecture audio/musique selon leur placement `timelineStartMs`, sans bloquer l’exécution des autres blocs ; arrêter les clips sonores selon `timelineDurationMs`.
 - [x] Déclencher les animations interpolées et changements de costumes selon leurs placements sur la même horloge que l’audio dans l’aperçu Motamii.
-- [ ] Porter cette planification dans les jeux exportés et relier le curseur global à une lecture/pause/position réelle du projet.
+- [x] Relier le bouton **Lire le projet** de la timeline à l’exécution réelle du programme dans l’aperçu et le bouton **Arrêter** à l’annulation du runtime.
+- [ ] Faire du curseur global une véritable commande de seek et de reprise à la position choisie ; ajouter une pause/reprise sans redémarrage.
+- [ ] Porter cette planification dans les jeux exportés.
