@@ -573,6 +573,13 @@ La catégorie « IA & assistants » contient **Demander à l’IA** et **Résume
 Les clips de la timeline globale peuvent être déplacés par glisser-déposer dans leur piste. Les boutons − et + raccourcissent ou allongent chaque clip par pas de 100 ms. Les placements et durées sont enregistrés dans les données du bloc (durées des costumes, images clés et métadonnées des clips audio) afin de rester présents dans le projet. Cette édition règle pour l’instant l’arrangement visuel ; elle ne transforme pas encore l’ordre d’exécution des blocs ni ne déclenche les sons et animations selon le curseur global.
 
 
+
+### Instantanés et reprise du runtime
+
+L’interpréteur sait maintenant capturer un instantané versionné après chaque bloc de premier niveau terminé. Il conserve les variables, listes, sprites, plateformes, scènes, scène active, événements, journal de sortie et compteur d’instructions. Un appel ultérieur à `runBlocks` peut recevoir cet instantané via `resumeSnapshot` et reprendre au prochain bloc de premier niveau, sans réexécuter les blocs déjà terminés. Les instantanés sont également transmis au callback `onCheckpoint`.
+
+Cette première étape est volontairement limitée aux frontières entre blocs de premier niveau : elle ne capture pas encore la position à l’intérieur d’une boucle ou d’une branche, les attentes en cours, les connexions réseau, ni l’état des médias. Le lecteur de la timeline de l’interface n’utilise pas encore ces instantanés ; le repositionnement actuel conserve donc sa limitation de rejouer les blocs ordinaires depuis le début. L’intégration des checkpoints dans l’interface et la gestion des points de reprise imbriqués restent à faire.
+
 ### Déclenchement des clips audio depuis la timeline
 
 Les blocs **Lire un son** et **Lire une musique** prennent maintenant en compte leur placement `timelineStartMs` sur l’horloge commune de l’exécution. Les clips audio sont programmés sans bloquer les autres blocs ; un son ponctuel s’arrête automatiquement après `timelineDurationMs` lorsqu’une durée de clip a été définie. Sans durée explicite, le son conserve sa lecture naturelle jusqu’à la fin du fichier. Les placements et durées acceptés sont bornés pour éviter les temporisations excessives. Cette première connexion rend les repères audio réellement exécutables dans l’aperçu ; le démarrage décalé des animations de sprites et la lecture pilotée directement par le curseur de la timeline restent à terminer.
