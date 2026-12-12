@@ -56,6 +56,10 @@ L'estimation est mensuelle et repose sur deux éléments à renseigner : une hyp
 
 Le panneau « Coûts » du volet droit détecte automatiquement les services présents dans les blocs, permet de renseigner la consommation mensuelle et le tarif du fournisseur, puis calcule le total estimé. Le bouton « Publier » ouvre ce panneau pour effectuer la vérification préalable. Les paramètres restent dans la session de l'éditeur et ne sont pas envoyés dans le cloud.
 
+## Intelligence artificielle — feuille de route
+
+Une famille complète de blocs IA est prévue dans la catégorie **Intelligence artificielle** : conversation et génération de texte, résumé, reformulation, traduction, classification, extraction JSON, analyse d’image, génération d’image, transcription audio, synthèse vocale et assistants capables d’appeler des outils explicitement autorisés. Ces blocs ne sont pas encore exécutables : ils nécessiteront un fournisseur configuré et un relais serveur sécurisé pour protéger les clés privées. La liste détaillée et les règles de conception sont dans [docs/ROADMAP.md](docs/ROADMAP.md).
+
 ## Formats ciblés
 
 - HTML, CSS et JavaScript
