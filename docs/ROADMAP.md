@@ -69,4 +69,6 @@ Le bloc **Synchroniser l’état du jeu** peut être placé dans la boucle princ
 Dans l’aperçu Motamii, les instantanés contenant une propriété `sprites` affichent maintenant les personnages distants. Chaque sprite peut fournir `x`, `y`, `width`, `height`, `radius`, `direction`, `appearance`, `visible` et `sceneId`. Les positions et orientations bénéficient d’une transition visuelle courte. L’aperçu limite l’affichage à 8 joueurs et 32 sprites par joueur ; les joueurs sont retirés de la scène lorsqu’ils quittent la présence. La synchronisation des personnages dans les exports autonomes, l’interpolation temporelle avancée et la prédiction réseau restent à réaliser.
 
 
-Les sprites distants de l’aperçu prennent également en charge quatre états visuels simples (`idle`, `walk`, `run`, `jump`) via la propriété `animation` ou `animationState`, avec respect de la préférence système de réduction des animations. Le système avancé de costumes et d’images clés reste à construire.
+Les sprites distants de l’aperçu prennent également en charge quatre états visuels simples (`idle`, `walk`, `run`, `jump`) via la propriété `animation` ou `animationState`, avec respect de la préférence système de réduction des animations.
+
+L’Atelier graphique permet maintenant de définir une durée individuelle (40 à 5 000 ms) pour chaque costume. Les durées sont transférées au sprite par `costumeDurations` et respectées par le bloc **Animer un objet** dans l’aperçu et l’export 2D. Une timeline complète avec images clés, interpolation et synchronisation distante reste à construire.
