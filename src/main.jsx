@@ -11,7 +11,7 @@ import "./style.css";
 import { generateWebProject } from "./engine/blockEngine.js";
 import { generateGameProject } from "./engine/gameRuntime.js";
 import { getEditorEventHandlers, runEditorProject } from "./engine/editorRuntime.js";
-import { runBlocks, stepPhysicsWorld } from "./engine/blockRuntime.js";
+import { createPlaybackClock, runBlocks, stepPhysicsWorld } from "./engine/blockRuntime.js";
 import { findBlock as findBlockInTree, moveBlock } from "./engine/blockTree.js";
 import { estimateProjectCosts, getCostServiceCatalog } from "./engine/costEstimator.js";
 import { getHorizontalSpeed, isJumpKey } from "./engine/gameControls.js";
@@ -950,28 +950,7 @@ function App() {
   const runProject = async ({ timeline = false } = {}) => {
     if (runControllerRef.current) runControllerRef.current.abort();
     const controller = new AbortController();
-    let elapsedBeforePause = 0;
-    let activeSince = Date.now();
-    let paused = false;
-    const playback = {
-      elapsed: () => elapsedBeforePause + (paused ? 0 : Date.now() - activeSince),
-      pause: () => { if (!paused) { elapsedBeforePause += Date.now() - activeSince; paused = true; } },
-      resume: () => { if (paused) { activeSince = Date.now(); paused = false; } },
-      sleep: async (milliseconds, signal) => {
-        let remaining = Math.max(0, milliseconds);
-        while (remaining > 0) {
-          if (signal?.aborted) throw new Error("Exécution interrompue.");
-          if (paused) { await new Promise((resolve) => setTimeout(resolve, 20)); continue; }
-          const slice = Math.min(20, remaining);
-          const started = Date.now();
-          await new Promise((resolve, reject) => {
-            const timer = setTimeout(resolve, slice);
-            signal?.addEventListener("abort", () => { clearTimeout(timer); reject(new Error("Exécution interrompue.")); }, { once: true });
-          });
-          remaining -= Math.min(slice, Date.now() - started);
-        }
-      },
-    };
+    const playback = createPlaybackClock();
     playbackClockRef.current = playback;
     runControllerRef.current = controller;
     setProjectPaused(false);
