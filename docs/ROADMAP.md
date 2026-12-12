@@ -71,4 +71,4 @@ Dans l’aperçu Motamii, les instantanés contenant une propriété `sprites` a
 
 Les sprites distants de l’aperçu prennent également en charge quatre états visuels simples (`idle`, `walk`, `run`, `jump`) via la propriété `animation` ou `animationState`, avec respect de la préférence système de réduction des animations.
 
-L’Atelier graphique permet maintenant de définir une durée individuelle (40 à 5 000 ms) pour chaque costume. Les durées sont transférées au sprite par `costumeDurations` et respectées par le bloc **Animer un objet** dans l’aperçu et l’export 2D. Une timeline complète avec images clés, interpolation et synchronisation distante reste à construire.
+L’Atelier graphique propose maintenant une timeline horizontale : sélection, renommage, réorganisation, suppression sécurisée des images et prévisualisation en boucle. La lecture respecte la durée individuelle (40 à 5 000 ms) de chaque costume. Les durées sont transférées au sprite par `costumeDurations` et respectées par le bloc **Animer un objet** dans l’aperçu et l’export 2D. Une timeline complète avec images clés, interpolation et synchronisation distante reste à construire.
