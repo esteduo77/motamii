@@ -56,6 +56,12 @@ L'estimation est mensuelle et repose sur deux éléments à renseigner : une hyp
 
 Le panneau « Coûts » du volet droit détecte automatiquement les services présents dans les blocs, permet de renseigner la consommation mensuelle et le tarif du fournisseur, puis calcule le total estimé. Le bouton « Publier » ouvre ce panneau pour effectuer la vérification préalable. Les paramètres restent dans la session de l'éditeur et ne sont pas envoyés dans le cloud.
 
+## Multijoueur temps réel
+
+Les salons peuvent maintenant échanger des événements JSON et notifier les changements de participants dans l’aperçu Motamii. La migration `0005_game_room_realtime.sql` ajoute une table d’événements protégée par RLS et l’active dans la publication Realtime. Les blocs disponibles dans l’éditeur sont **Lire les joueurs**, **Envoyer un événement** et **Écouter le salon**. Les RPC privilégiées de gestion des salons sont isolées dans le schéma privé par `0006_secure_room_rpc_schema.sql`.
+
+La présence en ligne, la reconnexion automatique, la synchronisation complète de l’état du jeu et les exports autonomes restent à développer. Voir [docs/ROADMAP.md](docs/ROADMAP.md).
+
 ## Intelligence artificielle — feuille de route
 
 Une famille complète de blocs IA est prévue dans la catégorie **Intelligence artificielle** : conversation et génération de texte, résumé, reformulation, traduction, classification, extraction JSON, analyse d’image, génération d’image, transcription audio, synthèse vocale et assistants capables d’appeler des outils explicitement autorisés. Ces blocs ne sont pas encore exécutables : ils nécessiteront un fournisseur configuré et un relais serveur sécurisé pour protéger les clés privées. La liste détaillée et les règles de conception sont dans [docs/ROADMAP.md](docs/ROADMAP.md).
