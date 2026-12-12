@@ -375,7 +375,14 @@ export async function runBlocks(blocks, options = {}) {
                 options.onRoomError?.(error);
               }
             },
-            onStatus: (status, error) => options.onRoomStatus?.(status, error),
+            onStatus: (status, error) => {
+              const state = status === "RECONNECTING" ? "reconnecting"
+                : status === "RECONNECTED" || status === "CONNECTED" ? "connected"
+                : status === "DISCONNECTED" || status === "CLOSED" ? "disconnected"
+                : status === "PRESENCE_ERROR" ? "presence-error" : null;
+              if (state) context.variables[block.statusVariable || "roomStatus"] = state;
+              options.onRoomStatus?.(status, error, cloneValue(context.variables));
+            },
           });
           context.variables[block.statusVariable || "roomStatus"] = "listening";
           options.onRoomSubscription?.(unsubscribe, roomId);
