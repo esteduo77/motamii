@@ -592,3 +592,30 @@ test("validates email address syntax without claiming mailbox existence", async 
 test("rejects an invalid result variable for email validation", async () => {
   await assert.rejects(runBlocks([{ type: "validate-email", name: "", address: "a@b.co" }]), /validation e-mail/);
 });
+
+
+test("writes, reads and deletes cloud variables through the authenticated adapter", async () => {
+  const calls = [];
+  const auth = {
+    setCloudVariable: async (...args) => { calls.push(["set", ...args]); return true; },
+    getCloudVariable: async (...args) => { calls.push(["get", ...args]); return { score: 42 }; },
+    deleteCloudVariable: async (...args) => { calls.push(["delete", ...args]); return true; },
+  };
+  const result = await runBlocks([
+    { type: "set-variable", name: "payload", value: { score: 42 } },
+    { type: "cloud-variable", appId: "game-one", key: "best-score", data: { kind: "variable", name: "payload" } },
+    { type: "cloud-read", appId: "game-one", key: "best-score", targetVariable: "cloudScore" },
+    { type: "cloud-delete", appId: "game-one", key: "best-score" },
+  ], { auth });
+  assert.deepEqual(calls, [
+    ["set", "game-one", "best-score", { score: 42 }],
+    ["get", "game-one", "best-score"],
+    ["delete", "game-one", "best-score"],
+  ]);
+  assert.deepEqual(result.variables.cloudScore, { score: 42 });
+  assert.equal(result.variables.cloudStatus, "deleted");
+});
+
+test("requires an authenticated cloud adapter before using cloud blocks", async () => {
+  await assert.rejects(runBlocks([{ type: "cloud-read", appId: "game", key: "x", targetVariable: "value" }]), /Configure Supabase Auth/);
+});
