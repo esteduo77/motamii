@@ -420,7 +420,8 @@ export function convertEditorBlocks(blocks = []) {
         const temperature = Number(block.temperature ?? 0.7);
         let parsed;
         try { parsed = new URL(endpoint); } catch { throw new Error(where + " : adresse du service IA invalide."); }
-        if (!["http:", "https:"].includes(parsed.protocol) || ![responseVariable, statusVariable, errorVariable].every((name) => /^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(name)) || !model || model.length > 80 || systemPrompt.length > 4000 || !Number.isFinite(temperature) || temperature < 0 || temperature > 1 || String(block.prompt || "").length > 12000) {
+        if (!["http:", "https:"].includes(parsed.protocol)) throw new Error(where + " : adresse du service IA invalide.");
+        if ( ![responseVariable, statusVariable, errorVariable].every((name) => /^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(name)) || !model || model.length > 80 || systemPrompt.length > 4000 || !Number.isFinite(temperature) || temperature < 0 || temperature > 1 || String(block.prompt || "").length > 12000) {
           throw new Error(where + " : paramètres du bloc IA invalides.");
         }
         return [{ type: "ai-generate", endpoint: parsed.href, prompt: parseTextValue(block.prompt || ""), systemPrompt, model, temperature, responseVariable, statusVariable, errorVariable }];
