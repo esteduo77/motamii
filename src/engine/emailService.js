@@ -1,4 +1,4 @@
-const EMAIL_PATTERN = /^[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]+$/u;
+const EMAIL_PATTERN = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/u;
 
 export function validateEmailServiceEndpoint(value) {
   let url;
@@ -16,7 +16,7 @@ export function normalizeEmailMessage(message = {}) {
   if (!EMAIL_PATTERN.test(to) || to.length > 320) {
     throw new Error("Adresse du destinataire invalide.");
   }
-  if (!subject || subject.length > 200 || /[\\r\\n]/.test(subject)) {
+  if (!subject || subject.length > 200 || /[\r\n]/.test(subject)) {
     throw new Error("Objet du message invalide (1 à 200 caractères, une seule ligne).");
   }
   if (!text.trim() || text.length > 10000) {
