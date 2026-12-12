@@ -56,7 +56,7 @@ function parseInitialValue(value) {
   return String(value);
 }
 
-const supported = new Set(["condition", "repeat", "media-input", "cloud-variable", "cloud-save", "cloud-read", "cloud-delete", "room-create", "room-join", "room-leave", "room-get-players", "room-send-event", "room-sync-state", "room-listen", "variable", "change-variable", "list-create", "list-add", "list-remove", "text-input", "validate-email", "generate-phone-number", "text-concat", "text-length", "text-replace", "text-split", "wait", "text", "heading", "event-key-down", "event-key-up", "event-click", "event-double-click", "event-pointer-down", "event-pointer-up", "sprite-create", "sprite-delete", "sprite-clone", "set-sprite-image", "set-sprite-size", "show-sprite", "hide-sprite", "move-sprite", "set-sprite-position", "turn-sprite", "set-sprite-direction", "set-sprite-costume", "next-sprite-costume", "animate-sprite", "scene-create", "scene-switch", "scene-set-background", "if-sprite-touching", "if-sprite-grounded", "keep-sprite-in-bounds", "enable-sprite-physics", "physics-step", "jump-sprite", "platform-create", "set-sprite-horizontal-speed", "audio-play", "audio-stop", "audio-volume", "music-play", "music-stop", "video-play", "video-pause", "video-resume", "video-stop", "video-volume", "api-request", "api-json-value", "api-json-keys", "api-json-to-list", "api-json-stringify", "api-json-display", "auth-sign-up", "auth-sign-in", "auth-sign-out", "auth-get-profile", "auth-require-user", "auth-update-profile", "auth-update-email", "auth-reset-password", "auth-resend-verification", "data-table", "data-cards", "form-view", "scroll-page", "scroll-to-element", "open-url", "navigate-url", "get-current-url", "get-url-parameter"]);
+const supported = new Set(["condition", "repeat", "media-input", "cloud-variable", "cloud-save", "cloud-read", "cloud-delete", "room-create", "room-join", "room-leave", "room-get-players", "room-send-event", "room-sync-state", "room-listen", "variable", "change-variable", "list-create", "list-add", "list-remove", "text-input", "validate-email", "generate-phone-number", "text-concat", "text-length", "text-replace", "text-split", "wait", "text", "heading", "event-key-down", "event-key-up", "event-click", "event-double-click", "event-pointer-down", "event-pointer-up", "sprite-create", "sprite-delete", "sprite-clone", "set-sprite-image", "set-sprite-size", "show-sprite", "hide-sprite", "move-sprite", "set-sprite-position", "turn-sprite", "set-sprite-direction", "set-sprite-costume", "next-sprite-costume", "animate-sprite", "tween-sprite", "scene-create", "scene-switch", "scene-set-background", "if-sprite-touching", "if-sprite-grounded", "keep-sprite-in-bounds", "enable-sprite-physics", "physics-step", "jump-sprite", "platform-create", "set-sprite-horizontal-speed", "audio-play", "audio-stop", "audio-volume", "music-play", "music-stop", "video-play", "video-pause", "video-resume", "video-stop", "video-volume", "api-request", "api-json-value", "api-json-keys", "api-json-to-list", "api-json-stringify", "api-json-display", "auth-sign-up", "auth-sign-in", "auth-sign-out", "auth-get-profile", "auth-require-user", "auth-update-profile", "auth-update-email", "auth-reset-password", "auth-resend-verification", "data-table", "data-cards", "form-view", "scroll-page", "scroll-to-element", "open-url", "navigate-url", "get-current-url", "get-url-parameter"]);
 
 export function convertEditorBlocks(blocks = []) {
   if (!Array.isArray(blocks)) throw new Error("Les blocs du projet doivent être une liste.");
@@ -327,6 +327,21 @@ export function convertEditorBlocks(blocks = []) {
         if (!Number.isFinite(duration) || duration < 40 || duration > 5000) throw new Error(where + " : durée d’image invalide (40 à 5000 ms).");
         if (!Number.isInteger(loops) || loops < 1 || loops > 100) throw new Error(where + " : nombre de cycles invalide (1 à 100).");
         return [{ type: "animate-sprite", name: String(block.name || "sprite").trim(), duration, loops }];
+      }
+      case "tween-sprite": {
+        const name = String(block.name || "sprite").trim(), duration = Number(block.duration);
+        const result = { type: "tween-sprite", name, duration, easing: String(block.easing || "linear") };
+        let targets = 0;
+        for (const field of ["x", "y", "width", "height", "degrees"]) {
+          if (block[field] === undefined || block[field] === null || block[field] === "") continue;
+          const value = Number(block[field]);
+          const max = field === "width" || field === "height" ? 2000 : 100000;
+          const min = field === "width" || field === "height" ? 1 : -100000;
+          if (!Number.isFinite(value) || value < min || value > max) throw new Error(where + " : valeur cible invalide pour " + field + ".");
+          result[field] = value; targets += 1;
+        }
+        if (!name || !Number.isFinite(duration) || duration < 40 || duration > 10000 || targets === 0 || !["linear", "ease-in", "ease-out", "ease-in-out"].includes(result.easing)) throw new Error(where + " : paramètres d’image clé invalides (durée 40 à 10 000 ms, au moins une cible et accélération reconnue).");
+        return [result];
       }
       case "audio-play":
       case "music-play": {
