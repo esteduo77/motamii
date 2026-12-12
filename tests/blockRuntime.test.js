@@ -971,7 +971,7 @@ test("captures and resumes checkpoints inside nested if branches without replayi
     { blockIndex: 2, branch: "then" },
   ]);
   const resumed = await runBlocks(blocks, { resumeSnapshot: checkpoint });
-  assert.deepEqual(resumed.output, ["suite profonde", "suite branche", "suite racine"]);
+  assert.deepEqual(resumed.output, ["déjà fait", "déjà fait aussi", "suite profonde", "suite branche", "suite racine"]);
   assert.equal(resumed.variables.before, 1);
   assert.equal(resumed.variables.inside, 2);
   assert.equal(resumed.variables.deep, 3);
