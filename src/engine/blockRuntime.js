@@ -759,7 +759,7 @@ export async function runBlocks(blocks, options = {}) {
         }
         case "generate-phone-number": {
           const name = String(block.name || "").trim();
-          if (!/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(name)) throw new Error("Nom de variable de numéro invalide.");
+          if (!/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(name)) throw new Error("Nom de variable de numéro invalide.");
           const random = typeof options.random === "function" ? options.random : Math.random;
           const digits = Array.from({ length: 9 }, () => Math.floor(Math.max(0, Math.min(0.999999999, Number(random()) || 0)) * 10)).join("");
           context.variables[name] = "+999 " + digits.slice(0, 3) + " " + digits.slice(3, 6) + " " + digits.slice(6);
