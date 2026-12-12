@@ -576,3 +576,8 @@ Les clips de la timeline globale peuvent être déplacés par glisser-déposer d
 ### Déclenchement des clips audio depuis la timeline
 
 Les blocs **Lire un son** et **Lire une musique** prennent maintenant en compte leur placement `timelineStartMs` sur l’horloge commune de l’exécution. Les clips audio sont programmés sans bloquer les autres blocs ; un son ponctuel s’arrête automatiquement après `timelineDurationMs` lorsqu’une durée de clip a été définie. Sans durée explicite, le son conserve sa lecture naturelle jusqu’à la fin du fichier. Les placements et durées acceptés sont bornés pour éviter les temporisations excessives. Cette première connexion rend les repères audio réellement exécutables dans l’aperçu ; le démarrage décalé des animations de sprites et la lecture pilotée directement par le curseur de la timeline restent à terminer.
+
+
+### Animations et costumes sur l’horloge de la timeline
+
+Le moteur de prévisualisation prend maintenant en compte les placements des clips de mouvement (`timelineStartMs`) et les placements individuels des costumes (`costumeTimelineStarts`). Les mouvements interpolés et les changements d’image sont programmés sur la même horloge que les clips audio, et les autres blocs peuvent continuer pendant l’attente d’un clip planifié. Les placements sont validés et conservés lors de la compilation des blocs de l’éditeur. Cette synchronisation est disponible dans l’aperçu Motamii ; le runtime des jeux exportés et le pilotage direct de lecture/pause/curseur par la timeline restent à relier.
