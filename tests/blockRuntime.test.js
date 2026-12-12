@@ -694,3 +694,26 @@ test("stores live room presence updates in a project variable", async () => {
   handlers.onStatus("RECONNECTED", null);
   assert.equal(result.variables.roomStatus, "connected");
 });
+
+
+test("sends and receives synchronized multiplayer game state", async () => {
+  const calls = [];
+  let handlers;
+  const auth = {
+    getSession: () => ({ user: { id: "player-1" } }),
+    sendGameRoomEvent: async (...args) => calls.push(args),
+    subscribeToGameRoom: async (_roomId, nextHandlers) => { handlers = nextHandlers; return () => {}; },
+  };
+  const state = { players: { p1: { x: 120, y: 80 } }, score: 25, level: 2 };
+  const result = await runBlocks([
+    { type: "room-sync-state", roomId: "room-1", state },
+    { type: "room-listen", roomId: "room-1", stateVariable: "sharedState" },
+  ], { auth });
+  assert.equal(calls[0][0], "room-1");
+  assert.equal(calls[0][1], "motamii-state");
+  assert.deepEqual(calls[0][2].state, state);
+  const remote = { players: { p1: { x: 130, y: 80 } }, score: 30, level: 2 };
+  handlers.onEvent({ new: { event_name: "motamii-state", payload: { state: remote } } });
+  assert.deepEqual(result.variables.sharedState, remote);
+  assert.equal(result.variables.roomStatus, "listening");
+});
