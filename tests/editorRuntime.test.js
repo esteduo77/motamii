@@ -512,3 +512,16 @@ test("converts and runs the fictional phone number generator", async () => {
   assert.equal(result.variables.telephoneTest, "+999 444 444 444");
   assert.throws(() => convertEditorBlocks([{ type: "generate-phone-number", value: "" }]), /nom de variable de numéro/);
 });
+
+
+test("converts and runs the email address format validation block", async () => {
+  const result = await runEditorProject([
+    { type: "validate-email", value: "isValid", address: "$candidate" },
+  ], { variables: { candidate: "hello@example.com" } });
+  assert.equal(result.variables.isValid, true);
+  const invalid = await runEditorProject([
+    { type: "validate-email", value: "isValid", address: "bad-address" },
+  ]);
+  assert.equal(invalid.variables.isValid, false);
+  assert.throws(() => convertEditorBlocks([{ type: "validate-email", value: "", address: "x@y.fr" }]), /adresse e-mail/);
+});
