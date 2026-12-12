@@ -530,4 +530,10 @@ Le bloc **Synchroniser l’état du jeu** peut être placé dans la boucle princ
 Quand un bloc **Synchroniser l’état du jeu** publie un objet `state` contenant `sprites`, Motamii affiche les sprites des autres joueurs dans l’aperçu du jeu. Chaque entrée de `sprites` est un objet indexé par nom et peut contenir `x`, `y`, `width`, `height`, `radius`, `direction`, `appearance`, `visible` et `sceneId`. Le nom du joueur peut être fourni dans `playerName` ou `displayName`. Les mises à jour reçues sont animées par une transition visuelle courte. Les sprites distants sont limités à 32 par joueur et 8 joueurs affichés ; les images d’apparence acceptées sont les Data URL et URL HTTP(S). Cela concerne l’aperçu Motamii : l’export autonome multijoueur et l’interpolation/prédiction réseau avancée restent à développer.
 
 
-Les sprites distants peuvent aussi transmettre `animation` (ou `animationState`) avec l’une des valeurs `idle`, `walk`, `run` ou `jump`. L’aperçu applique alors une animation CSS légère. Les animations sont visuelles et génériques : elles ne remplacent pas encore un système d’animation par costumes/images clés dans les exports autonomes.
+Les sprites distants peuvent aussi transmettre `animation` (ou `animationState`) avec l’une des valeurs `idle`, `walk`, `run` ou `jump`. L’aperçu applique alors une animation CSS légère.
+
+### Durée individuelle des images d’animation
+
+Dans l’Atelier graphique, chaque costume dispose maintenant de sa propre durée d’affichage (40 à 5 000 ms). Règle cette durée après avoir sélectionné un costume, puis associe les costumes au bloc **Créer un objet** : Motamii enregistre les durées dans `costumeDurations`, dans le même ordre que `costumes`. Le bloc **Animer un objet** utilise ces durées image par image dans l’aperçu et dans le jeu 2D exporté ; si aucune durée individuelle n’est fournie, il conserve la durée générale du bloc. Les clones et les données de niveau conservent aussi cette propriété lorsqu’ils copient l’objet.
+
+Les états CSS `idle`, `walk`, `run` et `jump` restent des animations génériques ; l’éditeur ne propose pas encore de timeline avec images clés interpolées ni de synchronisation automatique des animations distantes.
