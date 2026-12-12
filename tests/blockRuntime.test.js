@@ -967,8 +967,8 @@ test("captures and resumes checkpoints inside nested if branches without replayi
   });
   assert.ok(checkpoint);
   assert.deepEqual(checkpoint.continuation.path, [
-    { blockIndex: 1, branch: "then" },
-    { blockIndex: 2, branch: "then" },
+    { kind: "if", blockIndex: 1, branch: "then" },
+    { kind: "if", blockIndex: 2, branch: "then" },
   ]);
   const resumed = await runBlocks(blocks, { resumeSnapshot: checkpoint });
   assert.deepEqual(resumed.output, ["déjà fait", "déjà fait aussi", "suite profonde", "suite branche", "suite racine"]);
@@ -1000,8 +1000,8 @@ test("captures and resumes from inside a repeat loop at the saved iteration", as
 test("captures and resumes from inside a while loop without restarting completed iterations", async () => {
   const blocks = [
     { type: "set-variable", name: "index", value: 0 },
-    { type: "while", condition: { left: "$index", operator: "<", right: 3 }, body: [
-      { type: "log", value: "$index" },
+    { type: "while", condition: { left: { kind: "variable", name: "index" }, operator: "<", right: 3 }, body: [
+      { type: "log", value: { kind: "variable", name: "index" } },
       { type: "change-variable", name: "index", value: 1 },
     ] },
     { type: "log", value: "terminé" },
