@@ -646,3 +646,17 @@ body { background: #d3d3d3; }
 .keyframe-add:hover{border-color:#9c85ff;color:#fff}
 .keyframe-card-actions .danger{color:#e59aa8;border-color:#583b45}
 .keyframe-editor>small{font-size:8px;line-height:1.5;color:#85899d}
+
+
+/* Playback controls and scrubber for the keyframe sequence editor */
+.keyframe-preview{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid #34394a;border-radius:10px;background:#171b28}
+.keyframe-preview-stage{position:relative;overflow:hidden;height:118px;border:1px solid #353b50;border-radius:7px;background-color:#202638;background-image:linear-gradient(#ffffff0b 1px,transparent 1px),linear-gradient(90deg,#ffffff0b 1px,transparent 1px);background-size:20px 20px}
+.keyframe-preview-grid{position:absolute;inset:0;background:radial-gradient(ellipse at center,#ffffff08,transparent 72%);pointer-events:none}
+.keyframe-preview-sprite{position:absolute;display:grid;place-items:center;width:22px;height:22px;border-radius:7px;background:#8b70ff;color:#fff;font-size:13px;line-height:1;box-shadow:0 3px 12px #0008;will-change:left,top,transform}
+.keyframe-preview-controls{display:flex;align-items:center;gap:6px}
+.keyframe-preview-controls .mini-control{display:inline-flex;align-items:center;gap:4px;padding:5px 8px}
+.keyframe-preview-controls>span{margin-left:auto;color:#a6abc0;font-size:9px;font-variant-numeric:tabular-nums}
+.keyframe-preview-scrubber{width:100%;margin:0;accent-color:#9b83ff;cursor:pointer}
+.keyframe-ruler{position:relative;height:19px;margin:0 5px}
+.keyframe-ruler button{position:absolute;top:0;transform:translateX(-50%);width:18px;height:18px;padding:0;border:1px solid #7968bb;border-radius:50%;background:#30284a;color:#e3dcff;font-size:8px;cursor:pointer}
+.keyframe-ruler button:hover{background:#57468b}
