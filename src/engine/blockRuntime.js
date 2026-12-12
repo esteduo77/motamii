@@ -1130,7 +1130,7 @@ export async function runBlocks(blocks, options = {}) {
         case "if": {
           const branch = evaluate(block.condition, context) ? "then" : "else";
           const child = branch === "then" ? block.then || [] : block.else || [];
-          await execute(child, false, 0, checkpointable ? [...path, { blockIndex, branch }] : [], checkpointable);
+          await execute(child, false, 0, checkpointable ? [...path, { kind: "if", blockIndex, branch }] : [], checkpointable);
           break;
         }
         case "repeat": {
@@ -1138,7 +1138,7 @@ export async function runBlocks(blocks, options = {}) {
           if (count > limits.maxLoopIterations) throw new Error("Limite de répétitions atteinte.");
           for (let i = 0; i < count; i += 1) {
             checkExecution();
-            await execute(block.body || [], false, 0, [], false);
+            await execute(block.body || [], false, 0, [...path, { kind: "repeat", blockIndex, iterationIndex: i }], checkpointable);
           }
           break;
         }
@@ -1148,7 +1148,7 @@ export async function runBlocks(blocks, options = {}) {
             checkExecution();
             iterations += 1;
             if (iterations > limits.maxLoopIterations) throw new Error("Limite de répétitions atteinte.");
-            await execute(block.body || []);
+            await execute(block.body || [], false, 0, [...path, { kind: "while", blockIndex, iterationIndex: iterations - 1 }], checkpointable);
           }
           break;
         }
@@ -1184,15 +1184,39 @@ export async function runBlocks(blocks, options = {}) {
     const resolved = [];
     for (const step of path) {
       const parent = stack[step.blockIndex];
-      if (!parent || parent.type !== "if" || !["then", "else"].includes(step.branch)) throw new Error("Chemin de reprise invalide.");
-      resolved.push({ parent, step });
-      stack = step.branch === "then" ? parent.then || [] : parent.else || [];
+      if (!parent || !Number.isInteger(step.blockIndex)) throw new Error("Chemin de reprise invalide.");
+      let child;
+      if (step.kind === "if" && parent.type === "if" && ["then", "else"].includes(step.branch)) {
+        child = step.branch === "then" ? parent.then || [] : parent.else || [];
+      } else if (step.kind === "repeat" && parent.type === "repeat" && Number.isInteger(step.iterationIndex)
+        && step.iterationIndex >= 0 && step.iterationIndex < Math.max(0, Math.floor(Number(parent.count) || 0))) {
+        child = parent.body || [];
+      } else if (step.kind === "while" && parent.type === "while" && Number.isInteger(step.iterationIndex) && step.iterationIndex >= 0) {
+        child = parent.body || [];
+      } else throw new Error("Chemin de reprise invalide.");
+      resolved.push({ parent, parentStack: stack, step });
+      stack = child;
     }
     await execute(stack, false, resume.continuation.nextBlockIndex, path);
     for (let i = resolved.length - 1; i >= 0; i -= 1) {
-      const { step } = resolved[i];
-      const parentStack = i === 0 ? blocks : (resolved[i - 1].step.branch === "then" ? resolved[i - 1].parent.then || [] : resolved[i - 1].parent.else || []);
-      await execute(parentStack, i === 0, step.blockIndex + 1, path.slice(0, i));
+      const { parent, parentStack, step } = resolved[i];
+      const parentPath = path.slice(0, i);
+      if (step.kind === "repeat") {
+        const count = Math.max(0, Math.floor(Number(parent.count) || 0));
+        for (let iteration = step.iterationIndex + 1; iteration < count; iteration += 1) {
+          checkExecution();
+          await execute(parent.body || [], false, 0, [...parentPath, { ...step, iterationIndex: iteration }]);
+        }
+      } else if (step.kind === "while") {
+        let iterations = step.iterationIndex + 1;
+        while (evaluate(parent.condition, context)) {
+          checkExecution();
+          iterations += 1;
+          if (iterations > limits.maxLoopIterations) throw new Error("Limite de répétitions atteinte.");
+          await execute(parent.body || [], false, 0, [...parentPath, { ...step, iterationIndex: iterations - 1 }]);
+        }
+      }
+      await execute(parentStack, i === 0, step.blockIndex + 1, parentPath);
     }
   } else {
     await execute(blocks, true, resume?.nextBlockIndex ?? 0);
