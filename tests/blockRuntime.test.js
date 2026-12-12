@@ -946,6 +946,47 @@ test("captures a runtime checkpoint and resumes after the completed top-level bl
   assert.deepEqual(resumed.output, ["fin"]);
 });
 
+test("captures and resumes checkpoints inside nested if branches without replaying prior branch blocks", async () => {
+  const blocks = [
+    { type: "set-variable", name: "before", value: 1 },
+    { type: "if", condition: true, then: [
+      { type: "log", value: "déjà fait" },
+      { type: "set-variable", name: "inside", value: 2 },
+      { type: "if", condition: true, then: [
+        { type: "log", value: "déjà fait aussi" },
+        { type: "set-variable", name: "deep", value: 3 },
+        { type: "log", value: "suite profonde" },
+      ] },
+      { type: "log", value: "suite branche" },
+    ] },
+    { type: "log", value: "suite racine" },
+  ];
+  let checkpoint;
+  await runBlocks(blocks.slice(0, 2), {
+    onCheckpoint: (snapshot) => { if (snapshot.continuation?.path.length === 2) checkpoint = snapshot; },
+  });
+  assert.ok(checkpoint);
+  assert.deepEqual(checkpoint.continuation.path, [
+    { blockIndex: 1, branch: "then" },
+    { blockIndex: 2, branch: "then" },
+  ]);
+  const resumed = await runBlocks(blocks, { resumeSnapshot: checkpoint });
+  assert.deepEqual(resumed.output, ["suite profonde", "suite branche", "suite racine"]);
+  assert.equal(resumed.variables.before, 1);
+  assert.equal(resumed.variables.inside, 2);
+  assert.equal(resumed.variables.deep, 3);
+});
+
+test("does not create nested checkpoints from inside loops", async () => {
+  let nestedCheckpoint = false;
+  await runBlocks([
+    { type: "repeat", count: 1, body: [
+      { type: "if", condition: true, then: [{ type: "log", value: "dans boucle" }] },
+    ] },
+  ], { onCheckpoint: (snapshot) => { if (snapshot.continuation) nestedCheckpoint = true; } });
+  assert.equal(nestedCheckpoint, false);
+});
+
 test("rejects malformed or unsupported runtime checkpoints", async () => {
   await assert.rejects(
     runBlocks([], { resumeSnapshot: { version: 99, nextBlockIndex: 0, state: {} } }),
