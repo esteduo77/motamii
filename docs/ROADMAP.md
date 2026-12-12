@@ -100,5 +100,5 @@ La première vue de **timeline globale multi-pistes** est ajoutée sous l’espa
 - [x] Ajouter une vraie pause/reprise sans redémarrer : l’horloge partagée suspend et reprend les attentes, animations, costumes et événements audio planifiés.
 - [x] Ajouter le réglage de vitesse de lecture (0,5× à 2×) sur l’horloge commune et les médias audio/vidéo actifs.
 - [x] Autoriser le repositionnement du curseur en pause et relancer les pistes temporelles à l’offset choisi (progression des interpolations, état des costumes et décalage des clips audio).
-- [ ] Ajouter des instantanés d’exécution pour éviter de rejouer les blocs ordinaires lors d’un repositionnement.
+- [~] Base des instantanés d’exécution : capture/restauration versionnée de l’état (variables, listes, sprites, plateformes, scènes, événements et sortie) et reprise après un bloc de premier niveau terminée. Reste à intégrer ces checkpoints au lecteur de timeline et à prendre en charge les points de reprise dans les boucles/branches.
 - [ ] Porter cette planification dans les jeux exportés.
