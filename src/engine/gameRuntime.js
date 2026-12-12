@@ -83,7 +83,7 @@ const EVENTS = ${safeJson(eventHandlers)};
   let instructionCount = 0;
   let stopped = false;
   const timelineStartedAt = performance.now();
-  const timelineTimers = new Set();
+  const timelineTimers = new Map();
   const timelineTasks = [];
 
   function timelineElapsed() { return Math.max(0, performance.now() - timelineStartedAt); }
@@ -92,7 +92,7 @@ const EVENTS = ${safeJson(eventHandlers)};
     return new Promise((resolve) => {
       if (stopped || ms <= 0) { resolve(); return; }
       const timer = window.setTimeout(() => { timelineTimers.delete(timer); resolve(); }, ms);
-      timelineTimers.add(timer);
+      timelineTimers.set(timer, resolve);
     });
   }
 
@@ -919,7 +919,7 @@ const EVENTS = ${safeJson(eventHandlers)};
     getVariables: () => ({ ...variables }),
     getLists: () => ({ ...lists }),
     run: () => runScript(PROGRAM),
-    stop: () => { stopped = true; if (animationFrame) window.cancelAnimationFrame(animationFrame); for (const timer of timelineTimers) window.clearTimeout(timer); timelineTimers.clear(); keys.clear(); for (const player of audioPlayers.values()) player.pause(); audioPlayers.clear(); for (const player of videoPlayers.values()) { player.pause(); player.remove(); } videoPlayers.clear(); },
+    stop: () => { stopped = true; if (animationFrame) window.cancelAnimationFrame(animationFrame); for (const [timer, resolve] of timelineTimers) { window.clearTimeout(timer); resolve(); } timelineTimers.clear(); keys.clear(); for (const player of audioPlayers.values()) player.pause(); audioPlayers.clear(); for (const player of videoPlayers.values()) { player.pause(); player.remove(); } videoPlayers.clear(); },
   };
 })();`;
 
