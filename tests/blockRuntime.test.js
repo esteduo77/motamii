@@ -788,3 +788,20 @@ test("AI generation stores backend errors without exposing credentials", async (
   assert.equal(result.variables.status, "error");
   assert.match(result.variables.error, /HTTP 503/);
 });
+
+
+test("schedules audio clips at their global timeline offsets and stops timed clips", async () => {
+  const calls = [];
+  const startedAt = Date.now();
+  await runBlocks([
+    { type: "audio-play", name: "impact", src: "impact.mp3", timelineStartMs: 25, timelineDurationMs: 100 },
+    { type: "music-play", src: "theme.mp3", timelineStartMs: 0, timelineDurationMs: 500 },
+  ], { onAudioAction: (action) => calls.push({ ...action, elapsed: Date.now() - startedAt }) });
+  assert.deepEqual(calls.map(({ type, channel }) => [type, channel]), [["play", "music"]]);
+  await new Promise((resolve) => setTimeout(resolve, 55));
+  assert.deepEqual(calls.slice(1).map(({ type, channel }) => [type, channel]), [["play", "sound"]]);
+  await new Promise((resolve) => setTimeout(resolve, 90));
+  assert.deepEqual(calls.slice(2).map(({ type, channel }) => [type, channel]), [["stop", "sound"]]);
+  assert.ok(calls[1].elapsed >= 15);
+  assert.ok(calls[2].elapsed >= 100);
+});
