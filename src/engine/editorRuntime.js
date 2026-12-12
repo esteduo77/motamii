@@ -286,7 +286,7 @@ export function convertEditorBlocks(blocks = []) {
         return [{ type: "input", name: String(block.value || "").trim(), prompt: String(block.prompt || ""), inputKind: ["number", "password"].includes(block.inputKind) ? block.inputKind : "text" }];
       case "generate-phone-number": {
         const name = String(block.value || "").trim();
-        if (!/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(name)) throw new Error(where + " : nom de variable de numéro invalide.");
+        if (!/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(name)) throw new Error(where + " : nom de variable de numéro invalide.");
         return [{ type: "generate-phone-number", name }];
       }
       case "text-concat":
