@@ -1,5 +1,9 @@
 import { createClient } from "@supabase/supabase-js";
 
+const realtimePresenceState = (state) => Object.entries(state || {}).flatMap(([key, entries]) =>
+  (Array.isArray(entries) ? entries : []).map((entry) => ({ ...entry, presence_key: key }))
+);
+
 const safeEmail = (value) => {
   const email = String(value ?? "").trim();
   if (email.length > 320 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Adresse e-mail invalide.");
@@ -138,13 +142,21 @@ export function createSupabaseAuthClient(config, options = {}) {
       const id = String(roomId || "").trim();
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) throw new Error("Identifiant de salon invalide.");
       realtime.realtime.setAuth(session.access_token);
-      const channel = realtime.channel("motamii-room:" + id);
+      const channel = realtime.channel("motamii-room:" + id, { config: { private: true, presence: { key: String(session.user.id) } } });
       channel
         .on("postgres_changes", { event: "*", schema: "public", table: "motamii_game_room_events", filter: "room_id=eq." + id }, (change) => handlers.onEvent?.(change))
-        .on("postgres_changes", { event: "*", schema: "public", table: "motamii_game_room_players", filter: "room_id=eq." + id }, (change) => handlers.onPlayersChange?.(change));
+        .on("postgres_changes", { event: "*", schema: "public", table: "motamii_game_room_players", filter: "room_id=eq." + id }, (change) => handlers.onPlayersChange?.(change))
+        .on("presence", { event: "sync" }, () => handlers.onPresenceChange?.(realtimePresenceState(channel.presenceState())))
+        .on("presence", { event: "join" }, () => handlers.onPresenceChange?.(realtimePresenceState(channel.presenceState())))
+        .on("presence", { event: "leave" }, () => handlers.onPresenceChange?.(realtimePresenceState(channel.presenceState())));
       return new Promise((resolve, reject) => {
         channel.subscribe((status, error) => {
-          if (status === "SUBSCRIBED") resolve(() => realtime.removeChannel(channel));
+          if (status === "SUBSCRIBED") {
+            channel.track({ user_id: session.user.id, online_at: new Date().toISOString() })
+              .then(() => handlers.onPresenceChange?.(realtimePresenceState(channel.presenceState())))
+              .catch((trackError) => handlers.onStatus?.("PRESENCE_ERROR", trackError));
+            resolve(() => realtime.removeChannel(channel));
+          }
           else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
             handlers.onStatus?.(status, error || null);
             reject(error || new Error("Connexion temps réel au salon impossible : " + status));
