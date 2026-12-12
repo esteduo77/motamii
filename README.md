@@ -546,3 +546,6 @@ Les états CSS `idle`, `walk`, `run` et `jump` restent des animations génériqu
 ### Séquences d’images clés dans l’éditeur
 
 Le bloc **Séquence d’animation** permet maintenant de construire une trajectoire en plusieurs étapes depuis son inspecteur : ajouter jusqu’à 30 images clés, modifier les coordonnées, la taille et la rotation, régler la durée et la courbe de transition de chaque étape, puis réordonner ou supprimer les images. Les champs laissés vides conservent la valeur précédente. À l’exécution, l’éditeur compile la séquence en mouvements interpolés joués dans l’ordre ; les jeux 2D exportés utilisent le même runtime de mouvements.
+
+
+La timeline des images clés inclut aussi une **prévisualisation temporelle** dans l’inspecteur : lecture/pause, retour au début, curseur de lecture réglable et repères cliquables pour atteindre chaque étape. Le sprite de démonstration suit les coordonnées et la rotation interpolées selon la courbe de transition de chaque image clé. Cette prévisualisation est indépendante de l’exécution du projet.
