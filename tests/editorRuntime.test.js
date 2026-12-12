@@ -177,18 +177,23 @@ test("converts touch and pointer event declarations", () => {
 
 test("converts sprite costume and animation blocks", async () => {
   const converted = convertEditorBlocks([
-    { type: "sprite-create", name: "hero", appearance: "a", costumes: ["a", "b"] },
+    { type: "sprite-create", name: "hero", appearance: "a", costumes: ["a", "b"], costumeDurations: [90, 160] },
     { type: "set-sprite-costume", name: "hero", index: "1" },
     { type: "next-sprite-costume", name: "hero" },
     { type: "animate-sprite", name: "hero", duration: "80", loops: "2" },
   ]);
   assert.deepEqual(converted.blocks, [
-    { type: "sprite-create", name: "hero", x: 80, y: 80, appearance: "a", costumes: ["a", "b"], radius: 20 },
+    { type: "sprite-create", name: "hero", x: 80, y: 80, appearance: "a", costumes: ["a", "b"], radius: 20, costumeDurations: [90, 160] },
     { type: "set-sprite-costume", name: "hero", index: 1 },
     { type: "next-sprite-costume", name: "hero" },
     { type: "animate-sprite", name: "hero", duration: 80, loops: 2 },
   ]);
   assert.equal(converted.warnings.length, 0);
+});
+
+test("rejects invalid per-costume animation durations", () => {
+  assert.throws(() => convertEditorBlocks([{ type: "sprite-create", name: "hero", costumes: ["a", "b"], costumeDurations: [30, 100] }]), /durée de costume/);
+  assert.throws(() => convertEditorBlocks([{ type: "sprite-create", name: "hero", costumes: ["a", "b"], costumeDurations: [100] }]), /durée de costume/);
 });
 
 test("rejects invalid sprite costume indexes and animation cycles", () => {
