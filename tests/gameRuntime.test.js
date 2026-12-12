@@ -247,6 +247,11 @@ test("exports synchronized timeline scheduling for sprite and audio clips", () =
   assert.match(output, /if \(delta > 0 && !timelinePaused\)/);
   assert.match(output, /seek: seekTimeline/);
   assert.match(output, /function seekTimeline/);
+  assert.match(output, /function recordRuntimeCheckpoint/);
+  assert.match(output, /function restoreRuntimeCheckpoint/);
+  assert.match(output, /runtimeCheckpoints\.length > 500/);
+  assert.match(output, /getCheckpoints/);
+  assert.match(output, /restoreCheckpoint/);
 });
 
 test("exports sound effects and background music controls", () => {
