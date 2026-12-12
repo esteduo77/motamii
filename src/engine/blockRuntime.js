@@ -4,17 +4,27 @@ import { getJsonArrayItems, getJsonObjectKeys, getJsonPathValue, stringifyJsonPa
  * No eval(), Function(), or arbitrary source execution is used.
  */
 
-export function createPlaybackClock() {
+export function createPlaybackClock(initialRate = 1) {
   let elapsedBeforePause = 0;
   let activeSince = Date.now();
   let paused = false;
-  const elapsed = () => elapsedBeforePause + (paused ? 0 : Date.now() - activeSince);
+  let rate = Number.isFinite(Number(initialRate)) ? Math.min(2, Math.max(0.5, Number(initialRate))) : 1;
+  const elapsed = () => elapsedBeforePause + (paused ? 0 : (Date.now() - activeSince) * rate);
   const pause = () => {
-    if (!paused) { elapsedBeforePause += Date.now() - activeSince; paused = true; }
+    if (!paused) { elapsedBeforePause += (Date.now() - activeSince) * rate; paused = true; }
   };
   const resume = () => {
     if (paused) { activeSince = Date.now(); paused = false; }
   };
+  const setRate = (nextRate) => {
+    const next = Number(nextRate);
+    if (!Number.isFinite(next) || next < 0.5 || next > 2) throw new Error("La vitesse doit être comprise entre 0,5× et 2×.");
+    if (!paused) elapsedBeforePause += (Date.now() - activeSince) * rate;
+    rate = next;
+    activeSince = Date.now();
+    return rate;
+  };
+  const getRate = () => rate;
   const sleep = async (milliseconds, signal) => {
     let remaining = Math.max(0, Number(milliseconds) || 0);
     while (remaining > 0) {
@@ -29,7 +39,7 @@ export function createPlaybackClock() {
     }
     if (signal?.aborted) throw new Error("Exécution interrompue.");
   };
-  return { elapsed, pause, resume, sleep, isPaused: () => paused };
+  return { elapsed, pause, resume, sleep, setRate, getRate, isPaused: () => paused };
 }
 
 const DEFAULT_LIMITS = {
