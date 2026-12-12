@@ -977,14 +977,46 @@ test("captures and resumes checkpoints inside nested if branches without replayi
   assert.equal(resumed.variables.deep, 3);
 });
 
-test("does not create nested checkpoints from inside loops", async () => {
-  let nestedCheckpoint = false;
-  await runBlocks([
-    { type: "repeat", count: 1, body: [
-      { type: "if", condition: true, then: [{ type: "log", value: "dans boucle" }] },
+test("captures and resumes from inside a repeat loop at the saved iteration", async () => {
+  const blocks = [
+    { type: "repeat", count: 3, body: [
+      { type: "log", value: "début" },
+      { type: "log", value: "fin" },
     ] },
-  ], { onCheckpoint: (snapshot) => { if (snapshot.continuation) nestedCheckpoint = true; } });
-  assert.equal(nestedCheckpoint, false);
+    { type: "log", value: "après" },
+  ];
+  let checkpoint;
+  await runBlocks(blocks, {
+    onCheckpoint: (snapshot) => {
+      const frame = snapshot.continuation?.path?.[0];
+      if (frame?.kind === "repeat" && frame.iterationIndex === 1 && snapshot.continuation.nextBlockIndex === 1) checkpoint = snapshot;
+    },
+  });
+  assert.ok(checkpoint);
+  const resumed = await runBlocks(blocks, { resumeSnapshot: checkpoint });
+  assert.deepEqual(resumed.output, ["début", "fin", "début", "fin", "début", "fin", "après"]);
+});
+
+test("captures and resumes from inside a while loop without restarting completed iterations", async () => {
+  const blocks = [
+    { type: "set-variable", name: "index", value: 0 },
+    { type: "while", condition: { left: "$index", operator: "<", right: 3 }, body: [
+      { type: "log", value: "$index" },
+      { type: "increment-variable", name: "index", amount: 1 },
+    ] },
+    { type: "log", value: "terminé" },
+  ];
+  let checkpoint;
+  await runBlocks(blocks, {
+    onCheckpoint: (snapshot) => {
+      const frame = snapshot.continuation?.path?.[0];
+      if (frame?.kind === "while" && frame.iterationIndex === 1 && snapshot.continuation.nextBlockIndex === 1) checkpoint = snapshot;
+    },
+  });
+  assert.ok(checkpoint);
+  const resumed = await runBlocks(blocks, { resumeSnapshot: checkpoint });
+  assert.deepEqual(resumed.output, ["0", "1", "2", "terminé"]);
+  assert.equal(resumed.variables.index, 3);
 });
 
 test("rejects malformed or unsupported runtime checkpoints", async () => {
