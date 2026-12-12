@@ -602,3 +602,14 @@ test("converts multiplayer game state synchronization block", () => {
   assert.equal(converted.blocks[0].statusVariable, "etatReseau");
   assert.equal(converted.blocks[1].stateVariable, "etatDistant");
 });
+
+
+test("converts and validates continuous multiplayer sync interval", () => {
+  const converted = convertEditorBlocks([
+    { type: "room-sync-state", roomId: "$gameRoom", state: "$gameState", intervalMs: 250 },
+  ]);
+  assert.equal(converted.blocks[0].intervalMs, 250);
+  assert.throws(() => convertEditorBlocks([
+    { type: "room-sync-state", roomId: "$gameRoom", state: "$gameState", intervalMs: 20 },
+  ]), /paramètres de synchronisation invalides/);
+});
