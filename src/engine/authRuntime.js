@@ -40,7 +40,7 @@ export function createSupabaseAuthClient(config, options = {}) {
     }
     const refreshed = await request("/auth/v1/token?grant_type=refresh_token", { method: "POST", body: { refresh_token: session.refresh_token } });
     if (!refreshed?.access_token) throw new Error("Le fournisseur n’a pas renouvelé la session.");
-    session = { ...session, ...refreshed };
+    session = { ...session, ...refreshed, expires_at: refreshed.expires_at || Math.floor(Date.now() / 1000 + Number(refreshed.expires_in || 3600)) };
     realtime.realtime.setAuth(session.access_token);
     return session;
   };
