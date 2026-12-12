@@ -758,3 +758,33 @@ test("plays sprite animation with an individual duration for each costume", asyn
   assert.ok(updates.includes("frame-b"));
   assert.equal(result.sprites.hero.appearance, "frame-b");
 });
+
+
+test("AI generation sends a prompt to the configured backend and stores its response", async () => {
+  let request;
+  const result = await runBlocks([
+    { type: "ai-generate", endpoint: "https://ai.example.test/generate", prompt: "Bonjour", systemPrompt: "Sois bref", model: "test-model", temperature: 0.4, responseVariable: "answer", statusVariable: "aiStatus", errorVariable: "aiError" },
+  ], {
+    fetch: async (url, init) => {
+      request = { url, init, body: JSON.parse(init.body) };
+      return { ok: true, status: 200, text: async () => JSON.stringify({ text: "Salut !" }) };
+    },
+  });
+  assert.equal(request.url, "https://ai.example.test/generate");
+  assert.equal(request.init.method, "POST");
+  assert.deepEqual(request.body, { prompt: "Bonjour", systemPrompt: "Sois bref", model: "test-model", temperature: 0.4 });
+  assert.equal(result.variables.answer, "Salut !");
+  assert.equal(result.variables.aiStatus, "success");
+  assert.equal(result.variables.aiError, "");
+});
+
+test("AI generation stores backend errors without exposing credentials", async () => {
+  const result = await runBlocks([
+    { type: "ai-generate", endpoint: "https://ai.example.test/generate", prompt: "test", responseVariable: "answer", statusVariable: "status", errorVariable: "error" },
+  ], {
+    fetch: async () => ({ ok: false, status: 503, text: async () => "Service unavailable" }),
+  });
+  assert.equal(result.variables.answer, "");
+  assert.equal(result.variables.status, "error");
+  assert.match(result.variables.error, /HTTP 503/);
+});
