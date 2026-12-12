@@ -47,7 +47,7 @@ function parseInitialValue(value) {
   return String(value);
 }
 
-const supported = new Set(["condition", "repeat", "media-input", "cloud-variable", "cloud-save", "cloud-read", "cloud-delete", "variable", "change-variable", "list-create", "list-add", "list-remove", "text-input", "validate-email", "generate-phone-number", "text-concat", "text-length", "text-replace", "text-split", "wait", "text", "heading", "event-key-down", "event-key-up", "event-click", "event-double-click", "event-pointer-down", "event-pointer-up", "sprite-create", "sprite-delete", "sprite-clone", "set-sprite-image", "set-sprite-size", "show-sprite", "hide-sprite", "move-sprite", "set-sprite-position", "turn-sprite", "set-sprite-direction", "set-sprite-costume", "next-sprite-costume", "animate-sprite", "scene-create", "scene-switch", "scene-set-background", "if-sprite-touching", "if-sprite-grounded", "keep-sprite-in-bounds", "enable-sprite-physics", "physics-step", "jump-sprite", "platform-create", "set-sprite-horizontal-speed", "audio-play", "audio-stop", "audio-volume", "music-play", "music-stop", "video-play", "video-pause", "video-resume", "video-stop", "video-volume", "api-request", "api-json-value", "api-json-keys", "api-json-to-list", "api-json-stringify", "api-json-display", "auth-sign-up", "auth-sign-in", "auth-sign-out", "auth-get-profile", "auth-require-user", "auth-update-profile", "auth-update-email", "auth-reset-password", "auth-resend-verification", "data-table", "data-cards", "form-view", "scroll-page", "scroll-to-element", "open-url", "navigate-url", "get-current-url", "get-url-parameter"]);
+const supported = new Set(["condition", "repeat", "media-input", "cloud-variable", "cloud-save", "cloud-read", "cloud-delete", "room-create", "room-join", "room-leave", "variable", "change-variable", "list-create", "list-add", "list-remove", "text-input", "validate-email", "generate-phone-number", "text-concat", "text-length", "text-replace", "text-split", "wait", "text", "heading", "event-key-down", "event-key-up", "event-click", "event-double-click", "event-pointer-down", "event-pointer-up", "sprite-create", "sprite-delete", "sprite-clone", "set-sprite-image", "set-sprite-size", "show-sprite", "hide-sprite", "move-sprite", "set-sprite-position", "turn-sprite", "set-sprite-direction", "set-sprite-costume", "next-sprite-costume", "animate-sprite", "scene-create", "scene-switch", "scene-set-background", "if-sprite-touching", "if-sprite-grounded", "keep-sprite-in-bounds", "enable-sprite-physics", "physics-step", "jump-sprite", "platform-create", "set-sprite-horizontal-speed", "audio-play", "audio-stop", "audio-volume", "music-play", "music-stop", "video-play", "video-pause", "video-resume", "video-stop", "video-volume", "api-request", "api-json-value", "api-json-keys", "api-json-to-list", "api-json-stringify", "api-json-display", "auth-sign-up", "auth-sign-in", "auth-sign-out", "auth-get-profile", "auth-require-user", "auth-update-profile", "auth-update-email", "auth-reset-password", "auth-resend-verification", "data-table", "data-cards", "form-view", "scroll-page", "scroll-to-element", "open-url", "navigate-url", "get-current-url", "get-url-parameter"]);
 
 export function convertEditorBlocks(blocks = []) {
   if (!Array.isArray(blocks)) throw new Error("Les blocs du projet doivent être une liste.");
@@ -97,6 +97,31 @@ export function convertEditorBlocks(blocks = []) {
         const statusVariable = String(block.statusVariable || "cloudStatus").trim();
         if (!appId || appId.length > 120 || !key || key.length > 120 || !/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(statusVariable)) throw new Error(where + " : paramètres de suppression cloud invalides.");
         return [{ type: "cloud-delete", appId, key, statusVariable }];
+      }
+      case "room-create": {
+        const appId = String(block.appId || "").trim();
+        const roomName = parseTextValue(block.roomName ?? "Salon de jeu");
+        const maxPlayers = Number(block.maxPlayers ?? 8);
+        const roomVariable = String(block.roomVariable || "gameRoom").trim();
+        const codeVariable = String(block.codeVariable || "roomCode").trim();
+        const statusVariable = String(block.statusVariable || "roomStatus").trim();
+        const validName = (name) => /^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(name);
+        if (!appId || appId.length > 120 || !Number.isInteger(maxPlayers) || maxPlayers < 2 || maxPlayers > 16 || !validName(roomVariable) || !validName(codeVariable) || !validName(statusVariable)) throw new Error(where + " : paramètres de création de salon invalides.");
+        return [{ type: "room-create", appId, roomName, maxPlayers, roomVariable, codeVariable, statusVariable }];
+      }
+      case "room-join": {
+        const roomCode = parseTextValue(block.roomCode ?? block.value ?? "");
+        const roomVariable = String(block.roomVariable || "gameRoom").trim();
+        const statusVariable = String(block.statusVariable || "roomStatus").trim();
+        const validName = (name) => /^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(name);
+        if (!roomCode || !validName(roomVariable) || !validName(statusVariable)) throw new Error(where + " : paramètres de connexion au salon invalides.");
+        return [{ type: "room-join", roomCode, roomVariable, statusVariable }];
+      }
+      case "room-leave": {
+        const roomId = parseTextValue(block.roomId ?? "$gameRoom.room_id");
+        const statusVariable = String(block.statusVariable || "roomStatus").trim();
+        if (!roomId || !/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(statusVariable)) throw new Error(where + " : paramètres de sortie du salon invalides.");
+        return [{ type: "room-leave", roomId, statusVariable }];
       }
       case "variable":
         return [{ type: "set-variable", name: String(block.value || "").trim(), value: parseInitialValue(block.initial) }];
