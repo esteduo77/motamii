@@ -710,7 +710,7 @@ const EVENTS = ${safeJson(eventHandlers)};
           case "stop": stoppedHere = true; break;
           default: break;
         }
-        recordRuntimeCheckpoint();
+        recordRuntimeCheckpoint(block.type);
       }
     }
     await execute(script);
@@ -850,6 +850,18 @@ const EVENTS = ${safeJson(eventHandlers)};
 
   const runtimeCheckpoints = [];
   let activeCheckpointIndex = -1;
+  let executionSequence = 0;
+  const replaySafeBlockTypes = new Set([
+    "set-variable", "change-variable", "list-create", "list-add", "list-remove",
+    "text-concat", "text-length", "text-replace", "text-split",
+    "sprite-create", "sprite-delete", "sprite-clone", "set-sprite-image",
+    "set-sprite-size", "show-sprite", "hide-sprite", "move-sprite",
+    "set-sprite-position", "turn-sprite", "set-sprite-direction",
+    "set-sprite-costume", "next-sprite-costume", "keep-sprite-in-bounds",
+    "enable-sprite-physics", "jump-sprite", "set-sprite-horizontal-speed",
+    "scene-create", "scene-switch", "scene-set-background", "platform-create",
+    "if", "if-sprite-touching", "if-sprite-grounded", "repeat", "stop",
+  ]);
 
   function getCurrentCheckpointIndex() {
     if (timelinePaused && activeCheckpointIndex >= 0) return activeCheckpointIndex;
@@ -861,8 +873,12 @@ const EVENTS = ${safeJson(eventHandlers)};
     return JSON.parse(JSON.stringify(value === undefined ? null : value));
   }
 
-  function recordRuntimeCheckpoint() {
+  function recordRuntimeCheckpoint(blockType = null) {
+    const sequence = blockType ? ++executionSequence : executionSequence;
     const snapshot = {
+      sequence,
+      blockType,
+      replaySafe: blockType === null || replaySafeBlockTypes.has(blockType),
       atMs: timelineElapsed(),
       variables: cloneRuntimeValue(variables),
       lists: cloneRuntimeValue(lists),
@@ -1145,7 +1161,8 @@ const EVENTS = ${safeJson(eventHandlers)};
     getVariables: () => ({ ...variables }),
     getLists: () => ({ ...lists }),
     getPlaybackState: () => ({ paused: timelinePaused, elapsedMs: timelineElapsed() }),
-    getCheckpoints: () => runtimeCheckpoints.map(({ atMs }, index) => ({ index, atMs })),
+    getCheckpoints: () => runtimeCheckpoints.map(({ atMs, sequence, blockType, replaySafe }, index) => ({ index, atMs, sequence, blockType, replaySafe })),
+    getReplayJournal: () => runtimeCheckpoints.filter((checkpoint) => checkpoint.blockType).map(({ atMs, sequence, blockType, replaySafe }, index) => ({ index, atMs, sequence, blockType, replaySafe })) ,
     restoreCheckpoint: (index) => jumpToCheckpoint(Number(index)),
     previousCheckpoint: () => {
       const currentIndex = getCurrentCheckpointIndex();
