@@ -59,3 +59,6 @@ Restent à réaliser : synchronisation des états de jeu et support complet dans
 ## Principe général
 
 Motamii conserve un éditeur et un format de blocs communs. Chaque famille de blocs doit être implémentée et testée dans les runtimes et générateurs qui la prennent en charge. Les projets de l'éditeur restent exportés/importés sous forme de fichiers ; les services cloud servent aux applications créées, pas à sauvegarder l'éditeur.
+
+
+Le bloc **Synchroniser l’état du jeu** envoie un instantané JSON (par exemple positions, scores et niveau) sous l’événement `motamii-state`. Le bloc **Écouter le salon** reçoit cet instantané dans sa variable `remoteGameState` (personnalisable). Cette première synchronisation est événementielle : elle transmet les instantanés au moment où le bloc est exécuté ; elle ne calcule pas automatiquement les mouvements et ne remplace pas une boucle de synchronisation adaptée au jeu.
