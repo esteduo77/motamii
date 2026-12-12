@@ -60,7 +60,7 @@ Le panneau « Coûts » du volet droit détecte automatiquement les services pr�
 
 Les salons peuvent maintenant échanger des événements JSON et notifier les changements de participants dans l’aperçu Motamii. La migration `0005_game_room_realtime.sql` ajoute une table d’événements protégée par RLS et l’active dans la publication Realtime. Les blocs disponibles dans l’éditeur sont **Lire les joueurs**, **Envoyer un événement** et **Écouter le salon**. Les RPC privilégiées de gestion des salons sont isolées dans le schéma privé par `0006_secure_room_rpc_schema.sql`.
 
-La présence en ligne, la reconnexion automatique, la synchronisation complète de l’état du jeu et les exports autonomes restent à développer. Voir [docs/ROADMAP.md](docs/ROADMAP.md).
+La présence en ligne utilise maintenant Supabase Realtime Presence sur des canaux privés réservés aux membres du salon ; le bloc « Écouter le salon » renseigne une variable de présence et la met à jour lors des arrivées et départs. La reconnexion automatique, l'affichage visuel dédié, la synchronisation complète de l’état du jeu et les exports autonomes restent à développer. Voir [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Intelligence artificielle — feuille de route
 
