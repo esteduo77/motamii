@@ -29,6 +29,8 @@ export function generateGameProject({ name = "Jeu Motamii", level, blocks = [] }
       <div id="game-world" class="game-world"></div>
       <div class="game-playback-controls" aria-label="Commandes de lecture">
         <button type="button" id="game-playback-toggle" aria-pressed="false">Pause</button>
+        <button type="button" id="game-checkpoint-previous" aria-label="Point de sauvegarde précédent" disabled>Précédent</button>
+        <button type="button" id="game-checkpoint-next" aria-label="Point de sauvegarde suivant" disabled>Suivant</button>
         <label for="game-timeline-seek">Position</label>
         <input id="game-timeline-seek" type="range" min="0" max="60000" step="50" value="0">
         <output id="game-timeline-position">0,0 s</output>
@@ -101,6 +103,8 @@ const EVENTS = ${safeJson(eventHandlers)};
   const playbackToggle = document.getElementById("game-playback-toggle");
   const timelineSeek = document.getElementById("game-timeline-seek");
   const timelinePosition = document.getElementById("game-timeline-position");
+  const previousCheckpointButton = document.getElementById("game-checkpoint-previous");
+  const nextCheckpointButton = document.getElementById("game-checkpoint-next");
   const mediaPlayingBeforePause = new Set();
 
   function timelineElapsed() {
@@ -114,6 +118,10 @@ const EVENTS = ${safeJson(eventHandlers)};
     }
     if (timelineSeek) timelineSeek.value = String(Math.min(Number(timelineSeek.max) || 60000, timelineElapsed()));
     if (timelinePosition) timelinePosition.textContent = (timelineElapsed() / 1000).toFixed(1).replace(".", ",") + " s";
+    const currentIndex = runtimeCheckpoints.reduce((found, checkpoint, index) =>
+      checkpoint.atMs <= timelineElapsed() ? index : found, -1);
+    if (previousCheckpointButton) previousCheckpointButton.disabled = !timelinePaused || currentIndex <= 0;
+    if (nextCheckpointButton) nextCheckpointButton.disabled = !timelinePaused || currentIndex < 0 || currentIndex >= runtimeCheckpoints.length - 1;
   }
 
   function pauseTimeline() {
@@ -862,6 +870,18 @@ const EVENTS = ${safeJson(eventHandlers)};
     if (runtimeCheckpoints.length > 500) runtimeCheckpoints.splice(1, runtimeCheckpoints.length - 500);
   }
 
+  function jumpToCheckpoint(index) {
+    if (!timelinePaused || stopped) return false;
+    const checkpoint = runtimeCheckpoints[index];
+    if (!checkpoint) return false;
+    cancelTimelineTasks();
+    timelineOffsetMs = checkpoint.atMs;
+    timelineAnchor = performance.now();
+    const restored = restoreRuntimeCheckpoint(checkpoint);
+    updatePlaybackControls();
+    return restored;
+  }
+
   function restoreRuntimeCheckpoint(target) {
     let selected = target && typeof target === "object" ? target : runtimeCheckpoints[0];
     if (!target || typeof target !== "object") {
@@ -1084,6 +1104,16 @@ const EVENTS = ${safeJson(eventHandlers)};
   }
 
   if (playbackToggle) playbackToggle.addEventListener("click", () => timelinePaused ? resumeTimeline() : pauseTimeline());
+  if (previousCheckpointButton) previousCheckpointButton.addEventListener("click", () => {
+    const currentIndex = runtimeCheckpoints.reduce((found, checkpoint, index) =>
+      checkpoint.atMs <= timelineElapsed() ? index : found, -1);
+    if (currentIndex > 0) jumpToCheckpoint(currentIndex - 1);
+  });
+  if (nextCheckpointButton) nextCheckpointButton.addEventListener("click", () => {
+    const currentIndex = runtimeCheckpoints.reduce((found, checkpoint, index) =>
+      checkpoint.atMs <= timelineElapsed() ? index : found, -1);
+    if (currentIndex >= 0 && currentIndex < runtimeCheckpoints.length - 1) jumpToCheckpoint(currentIndex + 1);
+  });
   if (timelineSeek) timelineSeek.addEventListener("input", () => {
     const target = Number(timelineSeek.value);
     if (!timelinePaused) pauseTimeline();
@@ -1104,15 +1134,17 @@ const EVENTS = ${safeJson(eventHandlers)};
     getLists: () => ({ ...lists }),
     getPlaybackState: () => ({ paused: timelinePaused, elapsedMs: timelineElapsed() }),
     getCheckpoints: () => runtimeCheckpoints.map(({ atMs }, index) => ({ index, atMs })),
-    restoreCheckpoint: (index) => {
-      const checkpoint = runtimeCheckpoints[Number(index)];
-      if (!timelinePaused || !checkpoint) return false;
-      cancelTimelineTasks();
-      timelineOffsetMs = checkpoint.atMs;
-      timelineAnchor = performance.now();
-      const restored = restoreRuntimeCheckpoint(checkpoint);
-      updatePlaybackControls();
-      return restored;
+    restoreCheckpoint: (index) => jumpToCheckpoint(Number(index)),
+    previousCheckpoint: () => {
+      const currentIndex = runtimeCheckpoints.reduce((found, checkpoint, index) =>
+        checkpoint.atMs <= timelineElapsed() ? index : found, -1);
+      return currentIndex > 0 ? jumpToCheckpoint(currentIndex - 1) : false;
+    },
+    nextCheckpoint: () => {
+      const currentIndex = runtimeCheckpoints.reduce((found, checkpoint, index) =>
+        checkpoint.atMs <= timelineElapsed() ? index : found, -1);
+      return currentIndex >= 0 && currentIndex < runtimeCheckpoints.length - 1
+        ? jumpToCheckpoint(currentIndex + 1) : false;
     },
     pause: pauseTimeline,
     resume: resumeTimeline,
