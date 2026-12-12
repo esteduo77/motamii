@@ -95,6 +95,7 @@ const EVENTS = ${safeJson(eventHandlers)};
   let timelineOffsetMs = 0;
   let timelineAnchor = performance.now();
   let timelinePaused = false;
+  let timelineGeneration = 0;
   const timelineTimers = new Map();
   const timelineTasks = [];
   const playbackToggle = document.getElementById("game-playback-toggle");
@@ -150,10 +151,26 @@ const EVENTS = ${safeJson(eventHandlers)};
     updatePlaybackControls();
   }
 
+  function cancelTimelineTasks() {
+    timelineGeneration += 1;
+    for (const [timer, resolve] of timelineTimers) {
+      window.clearTimeout(timer);
+      resolve();
+    }
+    timelineTimers.clear();
+    mediaPlayingBeforePause.clear();
+    for (const player of audioPlayers.values()) { player.pause(); try { player.currentTime = 0; } catch {} }
+    audioPlayers.clear();
+    for (const player of videoPlayers.values()) { player.pause(); player.remove(); }
+    videoPlayers.clear();
+    return timelineGeneration;
+  }
+
   function seekTimeline(milliseconds) {
     if (!timelinePaused || stopped) return false;
     const target = Number(milliseconds);
     if (!Number.isFinite(target) || target < 0 || target > 60000) return false;
+    cancelTimelineTasks();
     timelineOffsetMs = target;
     timelineAnchor = performance.now();
     restoreRuntimeCheckpoint(target);
@@ -161,14 +178,14 @@ const EVENTS = ${safeJson(eventHandlers)};
     return true;
   }
 
-  function timelineSleep(ms) {
+  function timelineSleep(ms, generation = timelineGeneration) {
     return new Promise((resolve) => {
-      if (stopped || ms <= 0) { resolve(); return; }
+      if (stopped || generation !== timelineGeneration || ms <= 0) { resolve(); return; }
       const target = timelineElapsed() + ms;
       let timer;
       const check = () => {
         if (timer !== undefined) timelineTimers.delete(timer);
-        if (stopped || timelineElapsed() >= target) {
+        if (stopped || generation !== timelineGeneration || timelineElapsed() >= target) {
           if (timer !== undefined) { window.clearTimeout(timer); timelineTimers.delete(timer); }
           resolve();
           return;
@@ -181,10 +198,11 @@ const EVENTS = ${safeJson(eventHandlers)};
   }
 
   function scheduleTimelineTask(startAtMs, action) {
+    const generation = timelineGeneration;
     const task = (async () => {
       const delay = Math.max(0, Number(startAtMs) - timelineElapsed());
-      if (delay > 0) await timelineSleep(delay);
-      if (!stopped) await action();
+      if (delay > 0) await timelineSleep(delay, generation);
+      if (!stopped && generation === timelineGeneration) await action();
     })();
     timelineTasks.push(task);
     return task;
@@ -508,7 +526,9 @@ const EVENTS = ${safeJson(eventHandlers)};
             const starts = Object.fromEntries(targets.map((field) => [field, field === "degrees" ? Number(entry.sprite.direction) || 0 : Number(entry.sprite[field] ?? (field === "width" || field === "height" ? entry.sprite.radius * 2 : 0))]));
             const ends = Object.fromEntries(targets.map((field) => [field, Number(block[field])]));
             if (targets.some((field) => !Number.isFinite(ends[field]) || (["width", "height"].includes(field) && (ends[field] < 1 || ends[field] > 2000)))) throw new Error("Valeurs cibles d’image clé invalides.");
+            const generation = timelineGeneration;
             const animate = async () => {
+              if (generation !== timelineGeneration) return;
               const elapsed = block.timelineStartMs === undefined ? 0 : Math.max(0, timelineElapsed() - Number(block.timelineStartMs));
               if (elapsed >= duration) {
                 for (const field of targets) { if (field === "degrees") entry.sprite.direction = ((ends[field] % 360) + 360) % 360; else entry.sprite[field] = ends[field]; }
@@ -518,14 +538,15 @@ const EVENTS = ${safeJson(eventHandlers)};
               const steps = Math.max(1, Math.ceil(remaining / 16));
               const ease = (t) => block.easing === "ease-in" ? t * t : block.easing === "ease-out" ? 1 - (1 - t) * (1 - t) : block.easing === "ease-in-out" ? t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2 : t;
               const initialProgress = elapsed / duration;
-              for (let step = 1; step <= steps && !stopped; step += 1) {
+              for (let step = 1; step <= steps && !stopped && generation === timelineGeneration; step += 1) {
                 const progress = ease(initialProgress + (1 - initialProgress) * step / steps);
                 for (const field of targets) {
                   const value = starts[field] + (ends[field] - starts[field]) * progress;
                   if (field === "degrees") entry.sprite.direction = ((value % 360) + 360) % 360; else entry.sprite[field] = value;
                 }
                 renderSprite(entry);
-                await timelineSleep(Math.min(16, remaining / steps));
+                await timelineSleep(Math.min(16, remaining / steps), generation);
+                if (generation !== timelineGeneration) return;
               }
             };
             if (block.timelineStartMs !== undefined) scheduleTimelineTask(block.timelineStartMs, animate);
@@ -540,12 +561,14 @@ const EVENTS = ${safeJson(eventHandlers)};
             if (!Array.isArray(costumes) || costumes.length < 2) throw new Error("Ajoute au moins deux costumes à cet objet pour l’animer.");
             if (!Number.isFinite(duration) || duration < 40 || duration > 5000 || !Number.isInteger(loops) || loops < 1 || loops > 100) throw new Error("Paramètres d’animation invalides.");
             costumeControlled.add(entry.sprite.name);
+            const generation = timelineGeneration;
             const playCostumes = async () => {
+              if (generation !== timelineGeneration) return;
               const frameStarts = entry.sprite.costumeTimelineStarts;
               if (Array.isArray(frameStarts) && frameStarts.length === costumes.length) {
                 const cycleDuration = costumes.reduce((sum, _costume, frame) => sum + Number(entry.sprite.costumeDurations?.[frame] ?? duration), 0);
-                for (let cycle = 0; cycle < loops; cycle += 1) {
-                  for (let index = 0; index < costumes.length; index += 1) {
+                for (let cycle = 0; cycle < loops && generation === timelineGeneration; cycle += 1) {
+                  for (let index = 0; index < costumes.length && generation === timelineGeneration; index += 1) {
                     const frameDuration = Number(entry.sprite.costumeDurations?.[index] ?? duration);
                     if (!Number.isFinite(frameDuration) || frameDuration < 40 || frameDuration > 5000) throw new Error("Durée de costume invalide.");
                     scheduleTimelineTask(Number(frameStarts[index]) + cycle * cycleDuration, async () => {
@@ -555,13 +578,13 @@ const EVENTS = ${safeJson(eventHandlers)};
                 }
                 return;
               }
-              for (let cycle = 0; cycle < loops; cycle += 1) {
-                for (let index = 0; index < costumes.length && !stopped; index += 1) {
+              for (let cycle = 0; cycle < loops && generation === timelineGeneration; cycle += 1) {
+                for (let index = 0; index < costumes.length && !stopped && generation === timelineGeneration; index += 1) {
                   if (steps > 10000) throw new Error("Limite d’instructions atteinte.");
                   entry.sprite.costumeIndex = index; entry.sprite.appearance = costumes[index]; renderSprite(entry);
                   const frameDuration = Number(entry.sprite.costumeDurations?.[index] ?? duration);
                   if (!Number.isFinite(frameDuration) || frameDuration < 40 || frameDuration > 5000) throw new Error("Durée de costume invalide.");
-                  await timelineSleep(frameDuration);
+                  await timelineSleep(frameDuration, generation);
                 }
               }
             };
