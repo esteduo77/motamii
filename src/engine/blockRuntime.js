@@ -792,6 +792,32 @@ export async function runBlocks(blocks, options = {}) {
           options.onSpritesChange?.(cloneValue(context.sprites));
           break;
         }
+        case "tween-sprite": {
+          const name = String(block.name || "sprite");
+          const sprite = context.sprites[name];
+          if (!sprite) throw new Error("Objet introuvable : " + name);
+          const duration = Number(block.duration);
+          const fields = ["x", "y", "width", "height", "degrees"];
+          const targets = fields.filter((field) => block[field] !== undefined);
+          if (!Number.isFinite(duration) || duration < 40 || duration > 10000 || !targets.length || !["linear", "ease-in", "ease-out", "ease-in-out"].includes(block.easing || "linear")) throw new Error("Paramètres d’image clé invalides.");
+          const starts = Object.fromEntries(targets.map((field) => [field, field === "degrees" ? Number(sprite.direction) || 0 : Number(sprite[field] ?? (field === "width" || field === "height" ? sprite.radius * 2 : 0))]));
+          const ends = Object.fromEntries(targets.map((field) => [field, Number(block[field])]));
+          if (targets.some((field) => !Number.isFinite(ends[field]) || (["width", "height"].includes(field) && (ends[field] < 1 || ends[field] > 2000)))) throw new Error("Valeurs cibles d’image clé invalides.");
+          const steps = Math.max(1, Math.ceil(duration / 16));
+          const ease = (t) => block.easing === "ease-in" ? t * t : block.easing === "ease-out" ? 1 - (1 - t) * (1 - t) : block.easing === "ease-in-out" ? t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2 : t;
+          for (let step = 1; step <= steps; step += 1) {
+            checkExecution();
+            const progress = ease(step / steps);
+            for (const field of targets) {
+              const value = starts[field] + (ends[field] - starts[field]) * progress;
+              if (field === "degrees") sprite.direction = ((value % 360) + 360) % 360;
+              else sprite[field] = value;
+            }
+            notifySpritesChange();
+            await sleep(duration / steps, options.signal);
+          }
+          break;
+        }
         case "animate-sprite": {
           const sprite = context.sprites[String(block.name || "sprite")];
           if (!sprite) throw new Error("Objet introuvable : " + String(block.name || "sprite"));
