@@ -12,7 +12,7 @@ const escapeHtml = (value = "") => String(value).replace(/[&<>"']/g, (char) => (
 const quoteJs = (value) => JSON.stringify(value ?? "");
 const supportedTypes = new Set([
   "heading", "text", "button", "image", "section",
-  "variable", "local-save", "local-read", "game-score", "text-input", "media-input", "list-create", "list-add", "list-remove", "api-json-to-list", "data-table", "data-cards", "form-view",
+  "variable", "local-save", "local-read", "game-score", "text-input", "generate-phone-number", "media-input", "list-create", "list-add", "list-remove", "api-json-to-list", "data-table", "data-cards", "form-view",
   "condition", "repeat", "wait", "auth-sign-up", "auth-sign-in", "auth-sign-out", "auth-get-profile", "auth-require-user", "auth-update-profile", "auth-update-email", "auth-reset-password", "auth-resend-verification",
   "video-play", "video-pause", "video-resume", "video-stop", "video-volume",
   "api-request", "api-json-value", "scroll-page", "scroll-to-element", "open-url", "navigate-url", "get-current-url", "get-url-parameter", "create-link",
@@ -115,6 +115,7 @@ export function validateBlocks(blocks = []) {
       if (!["text", "number", "password"].includes(block.inputKind || "text")) errors.push(position + " : type de saisie invalide.");
       if (String(block.prompt || "").length > 500) errors.push(position + " : question trop longue (500 caractères maximum).");
     }
+    if (block.type === "generate-phone-number" && !/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(String(block.value || ""))) errors.push(position + " : nom de variable de numéro invalide.");
     if (block.type === "auth-require-user" && !/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(String(block.userVariable || "authUser"))) errors.push(position + " : nom de variable utilisateur invalide.");
     if (["auth-sign-up", "auth-sign-in"].includes(block.type)) {
       if (!String(block.email || "").trim() || !String(block.password || "").startsWith("$")) errors.push(position + " : indique un e-mail et un mot de passe provenant d’une variable ($password).");
@@ -256,6 +257,11 @@ function compileStatements(blocks, path = "root") {
       case "text-input": {
         const variableName = String(block.value || "").trim();
         statements.push("{ const answer = await motamiiInput(" + quoteJs(block.prompt || (block.inputKind === "number" ? "Saisis un nombre :" : "Saisis un texte :")) + ", " + quoteJs(block.inputKind || "text") + "); if (answer !== null) motamiiVars[" + quoteJs(variableName) + "] = answer; }");
+        break;
+      }
+      case "generate-phone-number": {
+        const variableName = String(block.value || "").trim();
+        statements.push("{ const digits = Array.from({ length: 9 }, () => Math.floor(Math.random() * 10)).join(\"\"); motamiiVars[" + quoteJs(variableName) + "] = \"+999 \" + digits.slice(0, 3) + \" \" + digits.slice(3, 6) + \" \" + digits.slice(6); }");
         break;
       }
       case "auth-sign-up":
