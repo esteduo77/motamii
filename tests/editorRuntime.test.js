@@ -535,6 +535,8 @@ test("converts cloud write, read and delete blocks and validates their configura
   ]);
   assert.deepEqual(converted.blocks.map((block) => block.type), ["cloud-variable", "cloud-read", "cloud-delete"]);
   assert.equal(converted.blocks[0].data, 12);
+  const unicodeName = convertEditorBlocks([{ type: "cloud-read", appId: "game-one", key: "score", targetVariable: "résultat" }]);
+  assert.equal(unicodeName.blocks[0].targetVariable, "résultat");
   assert.throws(() => convertEditorBlocks([{ type: "cloud-read", appId: "", key: "x", targetVariable: "value" }]), /paramètres de lecture cloud invalides/);
 });
 
