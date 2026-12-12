@@ -730,3 +730,16 @@ test("throttles repeated continuous multiplayer state snapshots", async () => {
   assert.equal(calls.length, 1);
   assert.equal(result.variables.roomStatus, "state-throttled");
 });
+
+
+test("plays sprite animation with an individual duration for each costume", async () => {
+  const updates = [];
+  const result = await runBlocks([
+    { type: "sprite-create", name: "hero", costumes: ["frame-a", "frame-b"], costumeDurations: [40, 60] },
+    { type: "animate-sprite", name: "hero", duration: 180, loops: 1 },
+  ], { onSpritesChange: (sprites) => updates.push(sprites.hero?.appearance) });
+  assert.deepEqual(result.sprites.hero.costumeDurations, [40, 60]);
+  assert.ok(updates.includes("frame-a"));
+  assert.ok(updates.includes("frame-b"));
+  assert.equal(result.sprites.hero.appearance, "frame-b");
+});
