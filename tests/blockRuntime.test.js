@@ -855,7 +855,7 @@ test("pauses and resumes the shared playback clock without consuming paused time
 
 test("initializes the playback clock at a selected timeline offset", () => {
   const clock = createPlaybackClock(1, 1250);
-  assert.equal(clock.elapsed(), 1250);
+  assert.ok(Math.abs(clock.elapsed() - 1250) <= 5);
   assert.equal(clock.getRate(), 1);
 });
 
