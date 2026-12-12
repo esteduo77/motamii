@@ -218,7 +218,7 @@ const templates = {
   condition: { label: "Si / sinon", value: "score > 0", then: [], else: [] },
   repeat: { label: "Répéter", value: "3", body: [] },
   wait: { label: "Attendre", value: "1" },
-  "ai-generate": { label: "Demander à l’IA", endpoint: "https://ton-service-ia.example/api/generate", prompt: "Propose trois idées de niveaux pour un jeu de plateforme.", systemPrompt: "Tu es un assistant créatif et bienveillant.", model: "default", temperature: "0.7", responseVariable: "aiResponse", statusVariable: "aiStatus", errorVariable: "aiError" },
+  "ai-generate": { label: "Demander à l’IA", endpoint: "", prompt: "Propose trois idées de niveaux pour un jeu de plateforme.", systemPrompt: "Tu es un assistant créatif et bienveillant.", model: "default", temperature: "0.7", responseVariable: "aiResponse", statusVariable: "aiStatus", errorVariable: "aiError" },
   "text-input": { label: "Saisir du texte", value: "pseudo", prompt: "Quel est ton pseudo ?", inputKind: "text" },
   "generate-phone-number": { label: "Générer un numéro fictif", value: "phoneNumber" },
   "validate-email": { label: "Vérifier une adresse e-mail", value: "emailIsValid", address: "$email" },
