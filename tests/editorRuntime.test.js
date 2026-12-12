@@ -679,3 +679,27 @@ test("rejects AI blocks without a valid backend URL or output variable", () => {
     { type: "ai-generate", endpoint: "file:///private", responseVariable: "answer" },
   ]), /adresse du service IA invalide/);
 });
+
+
+test("preserves validated costume and keyframe timeline offsets during compilation", () => {
+  const compiled = convertEditorBlocks([
+    { type: "sprite-create", name: "hero", costumes: ["a", "b"], costumeDurations: [100, 120], costumeTimelineStarts: [0, 250] },
+    { type: "tween-sprite", name: "hero", keyframes: [
+      { x: 100, duration: 200, easing: "linear", timelineStartMs: 300 },
+      { y: 80, duration: 250, easing: "ease-out", timelineStartMs: 500 },
+    ] },
+  ]);
+  assert.deepEqual(compiled[0].costumeTimelineStarts, [0, 250]);
+  assert.equal(compiled[1].timelineStartMs, 300);
+  assert.equal(compiled[2].timelineStartMs, 500);
+});
+
+test("rejects invalid costume and keyframe timeline offsets", () => {
+  assert.throws(() => convertEditorBlocks([
+    { type: "sprite-create", name: "hero", costumes: ["a", "b"], costumeTimelineStarts: [0, -1] },
+  ]), /placement de costume/);
+  assert.throws(() => convertEditorBlocks([
+    { type: "sprite-create", name: "hero" },
+    { type: "tween-sprite", name: "hero", x: 10, duration: 100, timelineStartMs: 700000 },
+  ]), /placement d’image clé/);
+});
