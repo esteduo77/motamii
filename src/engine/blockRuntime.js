@@ -327,7 +327,8 @@ export async function runBlocks(blocks, options = {}) {
         }
         case "room-leave": {
           if (!options.auth?.leaveGameRoom) throw new Error("Configure Supabase Auth et connecte un utilisateur avant de quitter un salon.");
-          const roomId = getValue(block.roomId, context);
+          const roomValue = getValue(block.roomId, context);
+          const roomId = roomValue && typeof roomValue === "object" ? roomValue.room_id : roomValue;
           const result = await options.auth.leaveGameRoom(roomId);
           context.variables[block.statusVariable || "roomStatus"] = result?.status || "left";
           break;
