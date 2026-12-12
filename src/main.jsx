@@ -309,7 +309,10 @@ function App() {
   const blockVideoFileInput = useRef(null);
   const videoPlayersRef = useRef(new Map());
   const audioPlayersRef = useRef(new Map());
+  const roomSubscriptionsRef = useRef(new Set());
   useEffect(() => () => {
+    for (const unsubscribe of roomSubscriptionsRef.current) { try { unsubscribe(); } catch {} }
+    roomSubscriptionsRef.current.clear();
     for (const player of audioPlayersRef.current.values()) player.pause();
     audioPlayersRef.current.clear();
     for (const player of videoPlayersRef.current.values()) { player.pause(); player.remove(); }
@@ -761,7 +764,7 @@ function App() {
       const handlers = getEditorEventHandlers(blocks);
       if (authConfig?.provider === "supabase" && !authClientRef.current) authClientRef.current = createSupabaseAuthClient(authConfig);
       setActiveEventHandlers(handlers);
-      const result = await runEditorProject(blocks, { scenes: previewScenes, activeSceneId, platforms: previewPlatforms, onPlatformsChange: (platforms) => setPreviewPlatforms(platforms), onSpritesChange: (sprites) => setPreviewSprites(sprites), onScenesChange: (scenes, activeId, sprites) => { setPreviewScenes(scenes); setActiveSceneId(activeId); if (sprites) setPreviewSprites(sprites); }, onAudioAction: performAudioAction, onVideoAction: performVideoAction, input: requestProjectInput, mediaInput: requestMediaInput, onMediaSelected: setMediaPreview, auth: authClientRef.current || undefined });
+      const result = await runEditorProject(blocks, { scenes: previewScenes, activeSceneId, platforms: previewPlatforms, onPlatformsChange: (platforms) => setPreviewPlatforms(platforms), onSpritesChange: (sprites) => setPreviewSprites(sprites), onScenesChange: (scenes, activeId, sprites) => { setPreviewScenes(scenes); setActiveSceneId(activeId); if (sprites) setPreviewSprites(sprites); }, onAudioAction: performAudioAction, onVideoAction: performVideoAction, input: requestProjectInput, mediaInput: requestMediaInput, onMediaSelected: setMediaPreview, onRoomSubscription: (unsubscribe) => { roomSubscriptionsRef.current.add(unsubscribe); }, onRoomEvent: (event) => addExecutionLog("info", "Multijoueur", "Événement reçu : " + event.event_name), onRoomPlayersChange: (players) => addExecutionLog("info", "Multijoueur", players.length + " participant(s) dans le salon."), onRoomError: (error) => addExecutionLog("error", "Multijoueur", error.message), onRoomStatus: (status, error) => { if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") addExecutionLog("warning", "Multijoueur", error?.message || status); }, auth: authClientRef.current || undefined });
       setPreviewSprites(result.sprites || {});
       setPreviewLists(result.lists || {});
       setPreviewPlatforms(result.platforms || {});
@@ -1054,7 +1057,7 @@ function App() {
     const matching = activeEventHandlers.filter((handler) => handler.type === type && (!handler.key || handler.key.toLowerCase() === key.toLowerCase()));
     for (const handler of matching) {
       try {
-        const result = await runBlocks(handler.blocks, { sprites: previewSprites, lists: previewLists, platforms: previewPlatforms, scenes: previewScenes, activeSceneId, onPlatformsChange: (platforms) => setPreviewPlatforms(platforms), onSpritesChange: (sprites) => setPreviewSprites(sprites), onScenesChange: (scenes, activeId, sprites) => { setPreviewScenes(scenes); setActiveSceneId(activeId); if (sprites) setPreviewSprites(sprites); }, onAudioAction: performAudioAction, onVideoAction: performVideoAction, auth: authClientRef.current || undefined });
+        const result = await runBlocks(handler.blocks, { sprites: previewSprites, lists: previewLists, platforms: previewPlatforms, scenes: previewScenes, activeSceneId, onPlatformsChange: (platforms) => setPreviewPlatforms(platforms), onSpritesChange: (sprites) => setPreviewSprites(sprites), onScenesChange: (scenes, activeId, sprites) => { setPreviewScenes(scenes); setActiveSceneId(activeId); if (sprites) setPreviewSprites(sprites); }, onAudioAction: performAudioAction, onVideoAction: performVideoAction, onRoomSubscription: (unsubscribe) => { roomSubscriptionsRef.current.add(unsubscribe); }, onRoomEvent: (event) => addExecutionLog("info", "Multijoueur", "Événement reçu : " + event.event_name), onRoomPlayersChange: (players) => addExecutionLog("info", "Multijoueur", players.length + " participant(s) dans le salon."), onRoomError: (error) => addExecutionLog("error", "Multijoueur", error.message), onRoomStatus: (status, error) => { if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") addExecutionLog("warning", "Multijoueur", error?.message || status); }, auth: authClientRef.current || undefined });
         setPreviewSprites(result.sprites || {});
         setPreviewLists(result.lists || {});
         setPreviewPlatforms(result.platforms || previewPlatforms);
