@@ -564,3 +564,20 @@ test("converts multiplayer room creation, joining and leaving blocks", () => {
   ]);
   assert.throws(() => convertEditorBlocks([{ type: "room-create", appId: "game", maxPlayers: "99" }]), /paramètres de création de salon invalides/);
 });
+
+
+test("converts realtime multiplayer player and event blocks", () => {
+  const converted = convertEditorBlocks([
+    { type: "room-get-players", roomId: "$gameRoom", playersVariable: "participants" },
+    { type: "room-send-event", roomId: "$gameRoom", eventName: "score-updated", payload: '{"score":12}' },
+    { type: "room-listen", roomId: "$gameRoom", eventVariable: "incoming", playersVariable: "participants" },
+  ]);
+  assert.equal(converted.blocks[0].type, "room-get-players");
+  assert.deepEqual(converted.blocks[0].roomId, { kind: "variable", name: "gameRoom" });
+  assert.equal(converted.blocks[0].playersVariable, "participants");
+  assert.equal(converted.blocks[1].type, "room-send-event");
+  assert.equal(converted.blocks[1].eventName, "score-updated");
+  assert.equal(converted.blocks[2].type, "room-listen");
+  assert.throws(() => convertEditorBlocks([{ type: "room-send-event", roomId: "$gameRoom", eventName: "invalid event", payload: "{}" }]), /paramètres d’événement invalides/);
+  assert.throws(() => convertEditorBlocks([{ type: "room-send-event", roomId: "$gameRoom", eventName: "ok", payload: "not-json" }]), /paramètres d’événement invalides/);
+});
