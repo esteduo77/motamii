@@ -118,23 +118,8 @@ create policy "Participants can leave and owners can remove them"
     or private.is_motamii_room_owner(room_id)
   );
 
-create or replace function public.motamii_add_room_owner()
-returns trigger
-language plpgsql
-set search_path = ''
-as $$
-begin
-  insert into public.motamii_game_room_players (room_id, user_id, player_role)
-  values (new.id, new.owner_id, 'owner');
-  return new;
-end;
-$$;
-
-drop trigger if exists motamii_add_room_owner_after_insert on public.motamii_game_rooms;
-create trigger motamii_add_room_owner_after_insert
-  after insert on public.motamii_game_rooms
-  for each row execute function public.motamii_add_room_owner();
-
+-- The client creates the room first, then inserts its owner membership.
+-- The room-owner RLS policy allows that second insert.
 grant select, insert, update, delete on public.motamii_game_rooms to authenticated;
 grant select, insert, delete on public.motamii_game_room_players to authenticated;
 
