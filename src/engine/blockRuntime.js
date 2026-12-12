@@ -217,16 +217,23 @@ const sleep = (ms, signal, playback) => playback?.sleep
 
 export async function runBlocks(blocks, options = {}) {
   const limits = { ...DEFAULT_LIMITS, ...options.limits };
+  const resume = options.resumeSnapshot;
+  if (resume !== undefined && (!resume || resume.version !== 1 || !Number.isInteger(resume.nextBlockIndex)
+    || resume.nextBlockIndex < 0 || !resume.state || typeof resume.state !== "object"
+    || Array.isArray(resume.state))) {
+    throw new Error("Instantané d’exécution invalide ou incompatible.");
+  }
+  const restored = resume?.state || {};
   const context = {
-    variables: cloneValue(options.variables || {}),
-    lists: cloneValue(options.lists || {}),
-    sprites: cloneValue(options.sprites || {}),
-    platforms: cloneValue(options.platforms || {}),
-    scenes: cloneValue(options.scenes || { "scene-1": { id: "scene-1", name: "Scène 1", background: "#ffffff" } }),
-    activeSceneId: String(options.activeSceneId || "scene-1"),
-    events: [],
-    output: [],
-    steps: 0,
+    variables: cloneValue(restored.variables ?? options.variables ?? {}),
+    lists: cloneValue(restored.lists ?? options.lists ?? {}),
+    sprites: cloneValue(restored.sprites ?? options.sprites ?? {}),
+    platforms: cloneValue(restored.platforms ?? options.platforms ?? {}),
+    scenes: cloneValue(restored.scenes ?? options.scenes ?? { "scene-1": { id: "scene-1", name: "Scène 1", background: "#ffffff" } }),
+    activeSceneId: String(restored.activeSceneId ?? options.activeSceneId ?? "scene-1"),
+    events: cloneValue(restored.events ?? []),
+    output: cloneValue(restored.output ?? []),
+    steps: Number.isInteger(restored.steps) && restored.steps >= 0 ? restored.steps : 0,
     stopped: false,
   };
 
@@ -274,9 +281,10 @@ export async function runBlocks(blocks, options = {}) {
     if (context.steps > limits.maxSteps) throw new Error("Limite d'instructions atteinte.");
   };
 
-  const execute = async (stack = []) => {
+  const execute = async (stack = [], isRoot = false, startIndex = 0) => {
     if (!Array.isArray(stack)) throw new Error("Un groupe de blocs doit être une liste.");
-    for (const block of stack) {
+    for (let blockIndex = startIndex; blockIndex < stack.length; blockIndex += 1) {
+      const block = stack[blockIndex];
       checkExecution();
       if (!block || typeof block !== "object") throw new Error("Bloc invalide.");
 
@@ -1155,10 +1163,27 @@ export async function runBlocks(blocks, options = {}) {
           throw new Error("Type de bloc non pris en charge par le moteur : " + block.type);
       }
       if (context.stopped) return;
+      if (isRoot && typeof options.onCheckpoint === "function") {
+        options.onCheckpoint({
+          version: 1,
+          nextBlockIndex: blockIndex + 1,
+          state: {
+            variables: cloneValue(context.variables),
+            lists: cloneValue(context.lists),
+            sprites: cloneValue(context.sprites),
+            platforms: cloneValue(context.platforms),
+            scenes: cloneValue(context.scenes),
+            activeSceneId: context.activeSceneId,
+            events: cloneValue(context.events),
+            output: cloneValue(context.output),
+            steps: context.steps,
+          },
+        });
+      }
     }
   };
 
-  await execute(blocks);
+  await execute(blocks, true, resume?.nextBlockIndex ?? 0);
   if (timelineTasks.length) await Promise.all(timelineTasks);
   if (options.waitForTimelineActions && timelineActionTasks.length) await Promise.all(timelineActionTasks);
   return {
