@@ -831,7 +831,12 @@ function App() {
       player.playbackRate = globalPlaybackRate;
       player.loop = Boolean(action.loop);
       player.volume = Math.max(0, Math.min(1, action.volume));
-      if (Number(action.seekMs) > 0) { try { player.currentTime = Number(action.seekMs) / 1000; } catch {} }
+      if (Number(action.seekMs) > 0) {
+        const seekSeconds = Number(action.seekMs) / 1000;
+        const applySeek = () => { try { player.currentTime = seekSeconds; } catch {} };
+        player.addEventListener("loadedmetadata", applySeek, { once: true });
+        applySeek();
+      }
       players.set(key, player);
       const playback = player.play();
       if (playback && typeof playback.catch === "function") playback.catch((error) => {
@@ -863,6 +868,12 @@ function App() {
       player.playbackRate = globalPlaybackRate;
       player.loop = Boolean(action.loop);
       player.volume = Math.max(0, Math.min(1, action.volume));
+      if (Number(action.seekMs) > 0) {
+        const seekSeconds = Number(action.seekMs) / 1000;
+        const applySeek = () => { try { player.currentTime = seekSeconds; } catch {} };
+        player.addEventListener("loadedmetadata", applySeek, { once: true });
+        applySeek();
+      }
       player.className = "motamii-video-player";
       player.style.position = "absolute";
       player.style.right = "12px";
@@ -962,6 +973,44 @@ function App() {
     videoPlayersRef.current.forEach((player) => { try { player.playbackRate = rate; } catch {} });
   };
 
+  const captureMediaSnapshot = (atMs) => ({
+    capturedAtMs: atMs,
+    audio: Array.from(audioPlayersRef.current.entries()).map(([key, player]) => ({
+      key, src: player.src, currentTime: Number(player.currentTime) || 0,
+      volume: Number(player.volume) || 0, loop: Boolean(player.loop),
+      playbackRate: Number(player.playbackRate) || 1, paused: Boolean(player.paused),
+      ended: Boolean(player.ended),
+    })),
+    video: Array.from(videoPlayersRef.current.entries()).map(([name, player]) => ({
+      name, src: player.currentSrc || player.src, currentTime: Number(player.currentTime) || 0,
+      volume: Number(player.volume) || 0, loop: Boolean(player.loop),
+      playbackRate: Number(player.playbackRate) || 1, paused: Boolean(player.paused),
+      ended: Boolean(player.ended), controls: Boolean(player.controls),
+    })),
+  });
+
+  const restoreMediaSnapshot = (media, targetAtMs) => {
+    if (!media || !Number.isFinite(Number(media.capturedAtMs))) return;
+    const elapsedSeconds = Math.max(0, targetAtMs - Number(media.capturedAtMs)) / 1000 * globalPlaybackRate;
+    (Array.isArray(media.audio) ? media.audio : []).forEach((item) => {
+      if (!item || typeof item.src !== "string" || !item.src || item.ended) return;
+      const seekMs = (Math.max(0, Number(item.currentTime) || 0) * 1000) + elapsedSeconds * 1000;
+      if (Number.isFinite(seekMs)) performAudioAction({
+        type: "play", channel: String(item.key).startsWith("sound:") ? "sound" : "music",
+        name: String(item.key).startsWith("sound:") ? String(item.key).slice(6) : "music",
+        src: item.src, volume: item.volume, loop: item.loop, seekMs,
+      });
+    });
+    (Array.isArray(media.video) ? media.video : []).forEach((item) => {
+      if (!item || typeof item.src !== "string" || !item.src || item.ended) return;
+      const seekMs = (Math.max(0, Number(item.currentTime) || 0) * 1000) + elapsedSeconds * 1000;
+      if (Number.isFinite(seekMs)) performVideoAction({
+        type: "play", name: item.name, src: item.src, volume: item.volume,
+        loop: item.loop, controls: item.controls, seekMs,
+      });
+    });
+  };
+
   const runProject = async ({ timeline = false, startAtMs = 0, resumeSnapshot = null } = {}) => {
     if (runControllerRef.current) runControllerRef.current.abort();
     audioPlayersRef.current.forEach((player) => { player.pause(); try { player.currentTime = 0; } catch {} });
@@ -969,6 +1018,7 @@ function App() {
     videoPlayersRef.current.forEach((player) => { player.pause?.(); try { player.currentTime = 0; } catch {} });
     const offset = Math.max(0, Math.min(globalTimelineDuration, Number(startAtMs) || 0));
     if (timeline && offset === 0 && !resumeSnapshot) checkpointHistoryRef.current = [];
+    if (resumeSnapshot?.media) restoreMediaSnapshot(resumeSnapshot.media, offset);
     const controller = new AbortController();
     const playback = createPlaybackClock(globalPlaybackRate, offset);
     playbackClockRef.current = playback;
@@ -983,7 +1033,7 @@ function App() {
       const executableBlocks = convertEditorBlocks(blocks).blocks;
       if (authConfig?.provider === "supabase" && !authClientRef.current) authClientRef.current = createSupabaseAuthClient(authConfig);
       setActiveEventHandlers(handlers);
-      const result = await runEditorProject(blocks, { scenes: previewScenes, activeSceneId, platforms: previewPlatforms, onPlatformsChange: (platforms) => setPreviewPlatforms(platforms), onSpritesChange: (sprites) => setPreviewSprites(sprites), onScenesChange: (scenes, activeId, sprites) => { setPreviewScenes(scenes); setActiveSceneId(activeId); if (sprites) setPreviewSprites(sprites); }, onAudioAction: performAudioAction, onVideoAction: performVideoAction, input: requestProjectInput, mediaInput: requestMediaInput, onMediaSelected: setMediaPreview, onRoomSubscription: (unsubscribe) => { roomSubscriptionsRef.current.add(unsubscribe); }, onRoomEvent: handleRoomEvent, onRoomPlayersChange: (players) => addExecutionLog("info", "Multijoueur", players.length + " participant(s) dans le salon."), onRoomPresenceChange: (players) => { const online = Array.isArray(players) ? players : []; setOnlineRoomPlayers(online); const ids = new Set(online.map((player) => String(player.user_id || player.presence_key || ""))); setRemoteRoomSprites((current) => current.filter((player) => ids.has(player.id))); addExecutionLog("info", "Présence", players.length + " joueur(s) actuellement en ligne."); }, onRoomError: (error) => addExecutionLog("error", "Multijoueur", error.message), onRoomStatus: (status, error) => { if (status === "RECONNECTING") addExecutionLog("warning", "Multijoueur", "Connexion perdue, reconnexion automatique…"); else if (status === "RECONNECTED") addExecutionLog("success", "Multijoueur", "Connexion rétablie."); else if (status === "DISCONNECTED") addExecutionLog("warning", "Multijoueur", "Connexion au salon interrompue."); else if (status === "PRESENCE_ERROR") addExecutionLog("warning", "Multijoueur", error?.message || "Présence momentanément indisponible."); }, auth: authClientRef.current || undefined, signal: controller.signal, playback, resumeSnapshot: resumeSnapshot || undefined, onCheckpoint: (snapshot) => { const hasScheduledTrack = (items) => (items || []).some((item) => item && (["tween-sprite", "animate-sprite", "audio-play", "music-play"].includes(item.type) || hasScheduledTrack(item.then) || hasScheduledTrack(item.else) || hasScheduledTrack(item.body))); if (hasScheduledTrack(executableBlocks.slice(0, snapshot.nextBlockIndex))) return; const entry = { atMs: playback.elapsed(), snapshot }; const history = checkpointHistoryRef.current.filter((item) => item.atMs < entry.atMs - 1); history.push(entry); checkpointHistoryRef.current = history.slice(-200); }, waitForTimelineActions: true });
+      const result = await runEditorProject(blocks, { scenes: previewScenes, activeSceneId, platforms: previewPlatforms, onPlatformsChange: (platforms) => setPreviewPlatforms(platforms), onSpritesChange: (sprites) => setPreviewSprites(sprites), onScenesChange: (scenes, activeId, sprites) => { setPreviewScenes(scenes); setActiveSceneId(activeId); if (sprites) setPreviewSprites(sprites); }, onAudioAction: performAudioAction, onVideoAction: performVideoAction, input: requestProjectInput, mediaInput: requestMediaInput, onMediaSelected: setMediaPreview, onRoomSubscription: (unsubscribe) => { roomSubscriptionsRef.current.add(unsubscribe); }, onRoomEvent: handleRoomEvent, onRoomPlayersChange: (players) => addExecutionLog("info", "Multijoueur", players.length + " participant(s) dans le salon."), onRoomPresenceChange: (players) => { const online = Array.isArray(players) ? players : []; setOnlineRoomPlayers(online); const ids = new Set(online.map((player) => String(player.user_id || player.presence_key || ""))); setRemoteRoomSprites((current) => current.filter((player) => ids.has(player.id))); addExecutionLog("info", "Présence", players.length + " joueur(s) actuellement en ligne."); }, onRoomError: (error) => addExecutionLog("error", "Multijoueur", error.message), onRoomStatus: (status, error) => { if (status === "RECONNECTING") addExecutionLog("warning", "Multijoueur", "Connexion perdue, reconnexion automatique…"); else if (status === "RECONNECTED") addExecutionLog("success", "Multijoueur", "Connexion rétablie."); else if (status === "DISCONNECTED") addExecutionLog("warning", "Multijoueur", "Connexion au salon interrompue."); else if (status === "PRESENCE_ERROR") addExecutionLog("warning", "Multijoueur", error?.message || "Présence momentanément indisponible."); }, auth: authClientRef.current || undefined, signal: controller.signal, playback, resumeSnapshot: resumeSnapshot || undefined, onCheckpoint: (snapshot) => { const hasUnrestorableAnimation = (items) => (items || []).some((item) => item && (["tween-sprite", "animate-sprite"].includes(item.type) || hasUnrestorableAnimation(item.then) || hasUnrestorableAnimation(item.else) || hasUnrestorableAnimation(item.body))); if (hasUnrestorableAnimation(executableBlocks.slice(0, snapshot.nextBlockIndex))) return; const atMs = playback.elapsed(); const checkpointSnapshot = { ...snapshot, media: captureMediaSnapshot(atMs) }; const entry = { atMs, snapshot: checkpointSnapshot }; const history = checkpointHistoryRef.current.filter((item) => item.atMs < entry.atMs - 1); history.push(entry); checkpointHistoryRef.current = history.slice(-200); }, waitForTimelineActions: true });
       setPreviewSprites(result.sprites || {});
       setPreviewLists(result.lists || {});
       setPreviewPlatforms(result.platforms || {});
