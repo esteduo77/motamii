@@ -442,8 +442,10 @@ function App() {
       let offset = 0;
       const clips = block.costumes.map((costume, index) => {
         const duration = Math.min(5000, Math.max(40, Number(block.costumeDurations?.[index]) || 180));
-        const clip = { id: block.id + "-costume-" + index, label: "Costume " + (index + 1), start: offset, duration, kind: "costume", blockId: block.id };
-        offset += duration;
+        const defaultStart = offset;
+        const start = Number.isFinite(Number(block.costumeTimelineStarts?.[index])) ? Math.max(0, Number(block.costumeTimelineStarts[index])) : defaultStart;
+        const clip = { id: block.id + "-costume-" + index, label: "Costume " + (index + 1), start, duration, kind: "costume", blockId: block.id, index };
+        offset = Math.max(offset, defaultStart + duration);
         return clip;
       });
       tracks.push({ id: "costumes-" + block.id, name: "Costumes · " + (block.name || "Sprite"), kind: "costume", clips });
@@ -452,8 +454,10 @@ function App() {
       let offset = 0;
       const clips = block.keyframes.map((frame, index) => {
         const duration = Math.min(10000, Math.max(40, Number(frame.duration) || 600));
-        const clip = { id: block.id + "-key-" + index, label: "Image " + (index + 1), start: offset, duration, kind: "motion", blockId: block.id };
-        offset += duration;
+        const defaultStart = offset;
+        const start = Number.isFinite(Number(frame.timelineStartMs)) ? Math.max(0, Number(frame.timelineStartMs)) : defaultStart;
+        const clip = { id: block.id + "-key-" + index, label: "Image " + (index + 1), start, duration, kind: "motion", blockId: block.id, index };
+        offset = Math.max(offset, defaultStart + duration);
         return clip;
       });
       tracks.push({ id: "motion-" + block.id, name: "Mouvement · " + (block.name || "Sprite"), kind: "motion", clips });
@@ -462,9 +466,11 @@ function App() {
     for (const [type, name] of [["audio-play", "Effets sonores"], ["music-play", "Musique"]]) {
       let offset = 0;
       const clips = sounds.filter((block) => block.type === type).map((block, index) => {
-        const duration = 700;
-        const clip = { id: block.id + "-audio", label: block.name || (type === "music-play" ? "Musique" : "Son " + (index + 1)), start: offset, duration, kind: "audio", blockId: block.id };
-        offset += duration;
+        const duration = Math.min(10000, Math.max(100, Number(block.timelineDurationMs) || 700));
+        const defaultStart = offset;
+        const start = Number.isFinite(Number(block.timelineStartMs)) ? Math.max(0, Number(block.timelineStartMs)) : defaultStart;
+        const clip = { id: block.id + "-audio", label: block.name || (type === "music-play" ? "Musique" : "Son " + (index + 1)), start, duration, kind: "audio", blockId: block.id };
+        offset = Math.max(offset, defaultStart + duration);
         return clip;
       });
       if (clips.length) tracks.push({ id: "audio-" + type, name, kind: "audio", clips });
@@ -594,6 +600,36 @@ function App() {
     setBlocks((old) => update(old));
   };
 
+  const updateTimelineBlock = (blockId, transform) => {
+    const update = (items) => items.map((block) => block.id === blockId
+      ? transform(block)
+      : { ...block, then: block.then ? update(block.then) : block.then, else: block.else ? update(block.else) : block.else, body: block.body ? update(block.body) : block.body });
+    setBlocks((old) => update(old));
+  };
+  const updateTimelineClip = (clip, changes) => {
+    updateTimelineBlock(clip.blockId, (block) => {
+      if (clip.kind === "costume") {
+        const durations = [...(block.costumeDurations || block.costumes.map(() => 180))];
+        const starts = [...(block.costumeTimelineStarts || [])];
+        if (changes.duration !== undefined) durations[clip.index] = Math.min(5000, Math.max(40, changes.duration));
+        if (changes.start !== undefined) starts[clip.index] = Math.max(0, changes.start);
+        return { ...block, costumeDurations: durations, costumeTimelineStarts: starts };
+      }
+      if (clip.kind === "motion") {
+        const keyframes = (block.keyframes || []).map((frame, index) => index === clip.index ? {
+          ...frame,
+          ...(changes.duration !== undefined ? { duration: String(Math.min(10000, Math.max(40, changes.duration))) } : {}),
+          ...(changes.start !== undefined ? { timelineStartMs: Math.max(0, changes.start) } : {}),
+        } : frame);
+        return { ...block, keyframes };
+      }
+      return {
+        ...block,
+        ...(changes.duration !== undefined ? { timelineDurationMs: Math.min(10000, Math.max(100, changes.duration)) } : {}),
+        ...(changes.start !== undefined ? { timelineStartMs: Math.max(0, changes.start) } : {}),
+      };
+    });
+  };
   const updateKeyframe = (index, key, value) => updateBlock("keyframes", (current?.keyframes || []).map((frame, frameIndex) => frameIndex === index ? { ...frame, [key]: value } : frame));
   const addKeyframe = () => updateBlock("keyframes", [...(current?.keyframes || []), { x: "", y: "", width: "", height: "", degrees: "", duration: "600", easing: "ease-out" }]);
   const removeKeyframe = (index) => updateBlock("keyframes", (current?.keyframes || []).filter((_, frameIndex) => frameIndex !== index));
@@ -1427,7 +1463,15 @@ function App() {
 
       <section className="global-timeline-panel">
         <div className="global-timeline-heading"><div><b>Timeline globale</b><small>Vue synchronisée des animations, costumes et sons du projet</small></div><div className="global-timeline-transport"><button type="button" className="mini-control" onClick={() => { setGlobalTimelineTime(0); setGlobalTimelinePlaying(false); }}>Début</button><button type="button" className="mini-control" disabled={!globalTimelineTracks.length} onClick={() => { if (globalTimelineTime >= globalTimelineDuration) setGlobalTimelineTime(0); setGlobalTimelinePlaying((playing) => !playing); }}>{globalTimelinePlaying ? <Pause size={12}/> : <Play size={12}/>} {globalTimelinePlaying ? "Pause" : "Lire"}</button><span>{(globalTimelineTime / 1000).toFixed(2)} s</span></div></div>
-        {globalTimelineTracks.length ? <><div className="global-timeline-scrub"><input aria-label="Curseur de lecture de la timeline globale" type="range" min="0" max={globalTimelineDuration} step="10" value={Math.min(globalTimelineTime, globalTimelineDuration)} onChange={(event) => { setGlobalTimelinePlaying(false); setGlobalTimelineTime(Number(event.target.value)); }}/><div className="global-timeline-ruler">{Array.from({ length: Math.floor(globalTimelineDuration / 1000) + 1 }, (_, index) => <span key={index} style={{ left: (index * 1000 / globalTimelineDuration * 100) + "%" }}>{index}s</span>)}</div></div><div className="global-timeline-tracks">{globalTimelineTracks.map((track) => <div className="global-timeline-row" key={track.id}><div className="global-timeline-track-name"><span className={"global-track-icon " + track.kind}>{track.kind === "audio" ? <Volume2 size={12}/> : track.kind === "motion" ? <Move size={12}/> : <ImageIcon size={12}/>}</span><b>{track.name}</b></div><div className="global-timeline-lane"><div className="global-timeline-playhead" style={{ left: (globalTimelineTime / globalTimelineDuration * 100) + "%" }}/>{track.clips.map((clip) => <button type="button" key={clip.id} className={"global-timeline-clip " + clip.kind} style={{ left: (clip.start / globalTimelineDuration * 100) + "%", width: Math.max(1.5, clip.duration / globalTimelineDuration * 100) + "%" }} title={clip.label + " · " + clip.duration + " ms"} onClick={() => { setGlobalTimelinePlaying(false); setGlobalTimelineTime(clip.start); setSelected(clip.blockId); }}>{clip.label}</button>)}</div></div>)}</div><small className="global-timeline-note">Les pistes regroupent les blocs présents dans le projet. Les repères sonores sont indicatifs ; le déclenchement audio réel reste piloté par les blocs du programme.</small></> : <div className="global-timeline-empty">Ajoute des blocs « Séquence d’animation », des costumes associés à un sprite ou des blocs audio pour remplir cette timeline.</div>}
+        {globalTimelineTracks.length ? <><div className="global-timeline-scrub"><input aria-label="Curseur de lecture de la timeline globale" type="range" min="0" max={globalTimelineDuration} step="10" value={Math.min(globalTimelineTime, globalTimelineDuration)} onChange={(event) => { setGlobalTimelinePlaying(false); setGlobalTimelineTime(Number(event.target.value)); }}/><div className="global-timeline-ruler">{Array.from({ length: Math.floor(globalTimelineDuration / 1000) + 1 }, (_, index) => <span key={index} style={{ left: (index * 1000 / globalTimelineDuration * 100) + "%" }}>{index}s</span>)}</div></div><div className="global-timeline-tracks">{globalTimelineTracks.map((track) => <div className="global-timeline-row" key={track.id}><div className="global-timeline-track-name"><span className={"global-track-icon " + track.kind}>{track.kind === "audio" ? <Volume2 size={12}/> : track.kind === "motion" ? <Move size={12}/> : <ImageIcon size={12}/>}</span><b>{track.name}</b></div><div className="global-timeline-lane" onDragOver={(event) => event.preventDefault()} onDrop={(event) => {
+            event.preventDefault();
+            const raw = event.dataTransfer?.getData("text/motamii-timeline");
+            const clip = track.clips.find((item) => item.id === raw);
+            if (!clip) return;
+            const rect = event.currentTarget.getBoundingClientRect();
+            const start = Math.round(Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)) * globalTimelineDuration / 10) * 10;
+            updateTimelineClip(clip, { start });
+          }}><div className="global-timeline-playhead" style={{ left: (globalTimelineTime / globalTimelineDuration * 100) + "%" }}/>{track.clips.map((clip) => <div key={clip.id} className="global-timeline-clip-wrap" style={{ left: (clip.start / globalTimelineDuration * 100) + "%", width: Math.max(2.5, clip.duration / globalTimelineDuration * 100) + "%" }}><button type="button" draggable className={"global-timeline-clip " + clip.kind} title={clip.label + " · " + clip.duration + " ms · glisser pour déplacer"} onDragStart={(event) => { event.dataTransfer?.setData("text/motamii-timeline", clip.id); event.dataTransfer.effectAllowed = "move"; }} onClick={() => { setGlobalTimelinePlaying(false); setGlobalTimelineTime(clip.start); setSelected(clip.blockId); }}>{clip.label}</button><span className="global-timeline-clip-tools"><button type="button" title="Raccourcir de 100 ms" aria-label={"Raccourcir " + clip.label + " de 100 millisecondes"} disabled={clip.duration <= (clip.kind === "costume" ? 40 : clip.kind === "motion" ? 40 : 100)} onClick={() => updateTimelineClip(clip, { duration: clip.duration - 100 })}>−</button><button type="button" title="Allonger de 100 ms" aria-label={"Allonger " + clip.label + " de 100 millisecondes"} disabled={clip.duration >= (clip.kind === "costume" ? 5000 : 10000)} onClick={() => updateTimelineClip(clip, { duration: clip.duration + 100 })}>+</button></span></div>)}</div></div>)}</div><small className="global-timeline-note">Les pistes regroupent les blocs présents dans le projet. Les repères sonores sont indicatifs ; le déclenchement audio réel reste piloté par les blocs du programme.</small></> : <div className="global-timeline-empty">Ajoute des blocs « Séquence d’animation », des costumes associés à un sprite ou des blocs audio pour remplir cette timeline.</div>}
       </section>
 
       <section className="preview-section">
