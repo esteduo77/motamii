@@ -994,20 +994,28 @@ function App() {
     const elapsedSeconds = Math.max(0, targetAtMs - Number(media.capturedAtMs)) / 1000 * globalPlaybackRate;
     (Array.isArray(media.audio) ? media.audio : []).forEach((item) => {
       if (!item || typeof item.src !== "string" || !item.src || item.ended) return;
-      const seekMs = (Math.max(0, Number(item.currentTime) || 0) * 1000) + elapsedSeconds * 1000;
-      if (Number.isFinite(seekMs)) performAudioAction({
-        type: "play", channel: String(item.key).startsWith("sound:") ? "sound" : "music",
-        name: String(item.key).startsWith("sound:") ? String(item.key).slice(6) : "music",
-        src: item.src, volume: item.volume, loop: item.loop, seekMs,
-      });
+      const mediaElapsed = item.paused ? 0 : elapsedSeconds;
+      const seekMs = (Math.max(0, Number(item.currentTime) || 0) * 1000) + mediaElapsed * 1000;
+      if (Number.isFinite(seekMs)) {
+        performAudioAction({
+          type: "play", channel: String(item.key).startsWith("sound:") ? "sound" : "music",
+          name: String(item.key).startsWith("sound:") ? String(item.key).slice(6) : "music",
+          src: item.src, volume: item.volume, loop: item.loop, seekMs,
+        });
+        if (item.paused) audioPlayersRef.current.get(item.key)?.pause();
+      }
     });
     (Array.isArray(media.video) ? media.video : []).forEach((item) => {
       if (!item || typeof item.src !== "string" || !item.src || item.ended) return;
-      const seekMs = (Math.max(0, Number(item.currentTime) || 0) * 1000) + elapsedSeconds * 1000;
-      if (Number.isFinite(seekMs)) performVideoAction({
-        type: "play", name: item.name, src: item.src, volume: item.volume,
-        loop: item.loop, controls: item.controls, seekMs,
-      });
+      const mediaElapsed = item.paused ? 0 : elapsedSeconds;
+      const seekMs = (Math.max(0, Number(item.currentTime) || 0) * 1000) + mediaElapsed * 1000;
+      if (Number.isFinite(seekMs)) {
+        performVideoAction({
+          type: "play", name: item.name, src: item.src, volume: item.volume,
+          loop: item.loop, controls: item.controls, seekMs,
+        });
+        if (item.paused) videoPlayersRef.current.get(item.name)?.pause();
+      }
     });
   };
 
