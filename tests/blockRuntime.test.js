@@ -672,3 +672,21 @@ test("sends room events, reads participants and listens for live updates", async
     ["listen", "room-1"],
   ]);
 });
+
+
+test("stores live room presence updates in a project variable", async () => {
+  let handlers;
+  const auth = {
+    subscribeToGameRoom: async (_roomId, nextHandlers) => {
+      handlers = nextHandlers;
+      return () => {};
+    },
+  };
+  const result = await runBlocks([
+    { type: "room-listen", roomId: "room-1", presenceVariable: "onlinePlayers" },
+  ], { auth });
+  const online = [{ user_id: "player-1", online_at: "2026-12-12T12:00:00.000Z" }];
+  handlers.onPresenceChange(online);
+  assert.deepEqual(result.variables.onlinePlayers, online);
+  assert.equal(result.variables.roomStatus, "listening");
+});
