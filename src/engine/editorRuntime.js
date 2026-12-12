@@ -287,7 +287,7 @@ export function convertEditorBlocks(blocks = []) {
       case "validate-email": {
         const name = String(block.value || "").trim();
         const address = String(block.address || "").trim();
-        if (!/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(name) || !address) throw new Error(where + " : adresse e-mail et variable résultat obligatoires.");
+        if (!/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(name) || !address) throw new Error(where + " : adresse e-mail et variable résultat obligatoires.");
         return [{ type: "validate-email", name, address: parseTextValue(address) }];
       }
       case "generate-phone-number": {
