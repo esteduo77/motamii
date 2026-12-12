@@ -50,7 +50,9 @@ Les blocs **Créer un salon**, **Rejoindre un salon** et **Quitter un salon** so
 
 La présence en direct est maintenant activée avec Supabase Realtime Presence sur des canaux privés. Seuls les membres authentifiés d'un salon peuvent lire ou publier les messages de présence, grâce aux politiques sur `realtime.messages` de la migration `0007_room_presence.sql`. Le bloc **Écouter le salon** renseigne aussi une variable (par défaut `roomPresence`) avec les joueurs actuellement en ligne et met cette variable à jour lors des arrivées et départs.
 
-Restent à réaliser : affichage visuel dédié des joueurs dans l'aperçu, reconnexion automatique, synchronisation des états de jeu et support complet dans les exports autonomes. Le code d'invitation ne remplace pas l'authentification.
+Un panneau visuel est maintenant affiché dans l'aperçu du jeu lorsqu'au moins un joueur est en ligne. Il présente le nombre de joueurs connectés, leurs avatars initials et un identifiant court lorsque le profil public n'est pas disponible. Le panneau se met à jour à chaque événement de présence.
+
+Restent à réaliser : reconnexion automatique, synchronisation des états de jeu et support complet dans les exports autonomes. Le code d'invitation ne remplace pas l'authentification.
 
 ## Principe général
 
