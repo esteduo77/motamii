@@ -210,7 +210,7 @@ test("converts ordered multi-keyframe sprite animation sequences", () => {
   ] }]);
   assert.deepEqual(converted.blocks, [
     { type: "tween-sprite", name: "hero", duration: 400, easing: "linear", x: 100, y: 80 },
-    { type: "tween-sprite", name: "hero", duration: 700, easing: "ease-in-out", degrees: 180 },
+    { type: "tween-sprite", name: "hero", duration: 700, easing: "ease-in-out", x: 220, degrees: 180 },
   ]);
   assert.throws(() => convertEditorBlocks([{ type: "tween-sprite", name: "hero", keyframes: [] }]), /1 à 30 images clés/);
   assert.throws(() => convertEditorBlocks([{ type: "tween-sprite", name: "hero", keyframes: Array.from({ length: 31 }, () => ({ x: 1, duration: 100 })) }]), /1 à 30 images clés/);
