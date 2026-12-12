@@ -628,3 +628,21 @@ body { background: #d3d3d3; }
 
 /* Lightweight animation states for remote multiplayer characters */
 .motamii-remote-sprite.remote-animation-idle{animation:motamii-remote-idle 1.8s ease-in-out infinite}.motamii-remote-sprite.remote-animation-walk{animation:motamii-remote-walk .34s ease-in-out infinite alternate}.motamii-remote-sprite.remote-animation-run{animation:motamii-remote-run .2s ease-in-out infinite alternate}.motamii-remote-sprite.remote-animation-jump{animation:motamii-remote-jump .55s ease-in-out infinite}@keyframes motamii-remote-idle{0%,100%{translate:0 0}50%{translate:0 -3px}}@keyframes motamii-remote-walk{from{translate:0 0}to{translate:0 -4px}}@keyframes motamii-remote-run{from{translate:0 1px}to{translate:0 -5px}}@keyframes motamii-remote-jump{0%,100%{translate:0 0}45%{translate:0 -13px}}@media(prefers-reduced-motion:reduce){.motamii-remote-sprite.remote-animation-idle,.motamii-remote-sprite.remote-animation-walk,.motamii-remote-sprite.remote-animation-run,.motamii-remote-sprite.remote-animation-jump{animation:none}}
+
+
+/* Multi-keyframe animation timeline */
+.keyframe-editor{display:flex;flex-direction:column;gap:10px;margin:12px 0}
+.keyframe-track{display:flex;flex-direction:column;gap:9px}
+.keyframe-card{padding:10px;border:1px solid #37394e;border-radius:9px;background:linear-gradient(145deg,#222337,#191c29)}
+.keyframe-card-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.keyframe-card-heading>b{font-size:10px;color:#d9d4f4}
+.keyframe-card-actions{display:flex;gap:5px}
+.keyframe-card-actions .mini-control{padding:4px 7px}
+.keyframe-card-actions .mini-control:disabled,.keyframe-add:disabled{opacity:.35;cursor:not-allowed}
+.keyframe-card .bounds-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 9px}
+.keyframe-card .field-label{margin-bottom:9px}
+.keyframe-card .field-label input,.keyframe-card .field-label select{width:100%;margin-top:5px;background:#11141e;border:1px solid #363a4d;border-radius:5px;padding:7px;color:#e4e5ef;font-size:9px}
+.keyframe-add{justify-content:center;border-color:#55458a;background:#29243f;color:#c7b9ff;padding:8px}
+.keyframe-add:hover{border-color:#9c85ff;color:#fff}
+.keyframe-card-actions .danger{color:#e59aa8;border-color:#583b45}
+.keyframe-editor>small{font-size:8px;line-height:1.5;color:#85899d}
