@@ -729,7 +729,7 @@ function App() {
         onDragOver={(event) => event.preventDefault()}
         onDrop={(event) => onDrop(event, { parentId, slot, index })}
         onClick={() => setSelected(block.id)}
-        className={`workspace-block ${selected === block.id ? "selected" : ""} ${color}`}>
+        className={`workspace-block type-${block.type} ${selected === block.id ? "selected" : ""} ${color}`}>
         <div className="block-topline"><span className="drag-grip" role="button" tabIndex={0} aria-label="Déplacer le bloc" onTouchStart={(event) => { event.stopPropagation(); dragId.current = block.id; }} onTouchMove={(event) => { if (dragId.current != null) event.preventDefault(); }} onTouchEnd={(event) => {
           event.stopPropagation();
           const sourceId = dragId.current;
@@ -752,7 +752,7 @@ function App() {
             moveBlockByStep(block.id, event.key === "ArrowUp" ? -1 : 1);
           }
         }}>⠿</span><span className="block-type-icon"><Icon size={15}/></span><b>{block.label}</b><span className="block-index">#{index + 1}</span><span className="block-order-controls"><button type="button" aria-label="Monter le bloc" onClick={(event) => { event.stopPropagation(); moveBlockByStep(block.id, -1); }}>↑</button><button type="button" aria-label="Descendre le bloc" onClick={(event) => { event.stopPropagation(); moveBlockByStep(block.id, 1); }}>↓</button></span><button className="delete-block" onClick={(event) => { event.stopPropagation(); removeBlock(block.id); }} title="Supprimer"><X size={14}/></button></div>
-        <div className="block-summary">{block.type === "auth-require-user" ? "Si un utilisateur est connecté, exécuter CONNECTÉ ; sinon NON CONNECTÉ" : renderBlockValue(block.value)}{block.action ? <span className="block-action"> → {block.action}</span> : null}</div>
+        <div className="block-summary">{block.type === "auth-require-user" ? "Si un utilisateur est connecté, exécuter CONNECTÉ ; sinon NON CONNECTÉ" : ["variable", "change-variable"].includes(block.type) ? <>{renderBlockValue("$" + block.value)}{block.type === "variable" ? <> initialisée à <span className="block-number-socket">{block.initial}</span></> : <> modifier de <span className="block-number-socket">{block.amount}</span></>}</> : renderBlockValue(block.value)}{block.action ? <span className="block-action"> → {block.action}</span> : null}</div>
         {slots.length > 0 && <div className="nested-slots">{slots.map((nested) =>
           <div className="nested-slot" key={nested.key} data-drop-parent={block.id} data-drop-slot={nested.key} onDragOver={(event) => event.preventDefault()} onDrop={(event) => onDrop(event, { parentId: block.id, slot: nested.key })}>
             <b>{nested.label}</b>
