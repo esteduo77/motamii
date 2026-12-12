@@ -689,4 +689,8 @@ test("stores live room presence updates in a project variable", async () => {
   handlers.onPresenceChange(online);
   assert.deepEqual(result.variables.onlinePlayers, online);
   assert.equal(result.variables.roomStatus, "listening");
+  handlers.onStatus("RECONNECTING", new Error("network lost"));
+  assert.equal(result.variables.roomStatus, "reconnecting");
+  handlers.onStatus("RECONNECTED", null);
+  assert.equal(result.variables.roomStatus, "connected");
 });
