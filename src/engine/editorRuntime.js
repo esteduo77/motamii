@@ -47,7 +47,7 @@ function parseInitialValue(value) {
   return String(value);
 }
 
-const supported = new Set(["condition", "repeat", "media-input", "variable", "change-variable", "list-create", "list-add", "list-remove", "text-input", "validate-email", "generate-phone-number", "text-concat", "text-length", "text-replace", "text-split", "wait", "text", "heading", "event-key-down", "event-key-up", "event-click", "event-double-click", "event-pointer-down", "event-pointer-up", "sprite-create", "sprite-delete", "sprite-clone", "set-sprite-image", "set-sprite-size", "show-sprite", "hide-sprite", "move-sprite", "set-sprite-position", "turn-sprite", "set-sprite-direction", "set-sprite-costume", "next-sprite-costume", "animate-sprite", "scene-create", "scene-switch", "scene-set-background", "if-sprite-touching", "if-sprite-grounded", "keep-sprite-in-bounds", "enable-sprite-physics", "physics-step", "jump-sprite", "platform-create", "set-sprite-horizontal-speed", "audio-play", "audio-stop", "audio-volume", "music-play", "music-stop", "video-play", "video-pause", "video-resume", "video-stop", "video-volume", "api-request", "api-json-value", "api-json-keys", "api-json-to-list", "api-json-stringify", "api-json-display", "auth-sign-up", "auth-sign-in", "auth-sign-out", "auth-get-profile", "auth-require-user", "auth-update-profile", "auth-update-email", "auth-reset-password", "auth-resend-verification", "data-table", "data-cards", "form-view", "scroll-page", "scroll-to-element", "open-url", "navigate-url", "get-current-url", "get-url-parameter"]);
+const supported = new Set(["condition", "repeat", "media-input", "cloud-variable", "cloud-save", "cloud-read", "cloud-delete", "variable", "change-variable", "list-create", "list-add", "list-remove", "text-input", "validate-email", "generate-phone-number", "text-concat", "text-length", "text-replace", "text-split", "wait", "text", "heading", "event-key-down", "event-key-up", "event-click", "event-double-click", "event-pointer-down", "event-pointer-up", "sprite-create", "sprite-delete", "sprite-clone", "set-sprite-image", "set-sprite-size", "show-sprite", "hide-sprite", "move-sprite", "set-sprite-position", "turn-sprite", "set-sprite-direction", "set-sprite-costume", "next-sprite-costume", "animate-sprite", "scene-create", "scene-switch", "scene-set-background", "if-sprite-touching", "if-sprite-grounded", "keep-sprite-in-bounds", "enable-sprite-physics", "physics-step", "jump-sprite", "platform-create", "set-sprite-horizontal-speed", "audio-play", "audio-stop", "audio-volume", "music-play", "music-stop", "video-play", "video-pause", "video-resume", "video-stop", "video-volume", "api-request", "api-json-value", "api-json-keys", "api-json-to-list", "api-json-stringify", "api-json-display", "auth-sign-up", "auth-sign-in", "auth-sign-out", "auth-get-profile", "auth-require-user", "auth-update-profile", "auth-update-email", "auth-reset-password", "auth-resend-verification", "data-table", "data-cards", "form-view", "scroll-page", "scroll-to-element", "open-url", "navigate-url", "get-current-url", "get-url-parameter"]);
 
 export function convertEditorBlocks(blocks = []) {
   if (!Array.isArray(blocks)) throw new Error("Les blocs du projet doivent être une liste.");
@@ -72,6 +72,31 @@ export function convertEditorBlocks(blocks = []) {
         const count = Number(block.value);
         if (!Number.isFinite(count) || count < 0) throw new Error(where + " : nombre de répétitions invalide.");
         return [{ type: "repeat", count, body: convert(block.body || [], where + " / FAIRE") }];
+      }
+      case "cloud-variable":
+      case "cloud-save": {
+        const appId = String(block.appId || "").trim();
+        const key = String(block.key || block.value || "").trim();
+        const statusVariable = String(block.statusVariable || "cloudStatus").trim();
+        if (!appId || appId.length > 120 || !key || key.length > 120 || !/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(statusVariable)) throw new Error(where + " : identifiant d’application, clé cloud ou variable de statut invalide.");
+        const source = String(block.data ?? block.initial ?? "");
+        const data = source.startsWith("$") ? { kind: "variable", name: source.slice(1) } : parseInitialValue(source);
+        return [{ type: block.type, appId, key, data, statusVariable }];
+      }
+      case "cloud-read": {
+        const appId = String(block.appId || "").trim();
+        const key = String(block.key || "").trim();
+        const targetVariable = String(block.targetVariable || "cloudValue").trim();
+        const statusVariable = String(block.statusVariable || "cloudStatus").trim();
+        if (!appId || appId.length > 120 || !key || key.length > 120 || !/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(targetVariable) || !/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(statusVariable)) throw new Error(where + " : paramètres de lecture cloud invalides.");
+        return [{ type: "cloud-read", appId, key, targetVariable, statusVariable }];
+      }
+      case "cloud-delete": {
+        const appId = String(block.appId || "").trim();
+        const key = String(block.key || "").trim();
+        const statusVariable = String(block.statusVariable || "cloudStatus").trim();
+        if (!appId || appId.length > 120 || !key || key.length > 120 || !/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(statusVariable)) throw new Error(where + " : paramètres de suppression cloud invalides.");
+        return [{ type: "cloud-delete", appId, key, statusVariable }];
       }
       case "variable":
         return [{ type: "set-variable", name: String(block.value || "").trim(), value: parseInitialValue(block.initial) }];
