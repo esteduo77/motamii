@@ -281,6 +281,35 @@ export async function runBlocks(blocks, options = {}) {
           }
           break;
         }
+        case "cloud-variable":
+        case "cloud-save": {
+          if (!options.auth?.setCloudVariable) throw new Error("Configure Supabase Auth et connecte un utilisateur avant d’enregistrer une variable cloud.");
+          const appId = String(block.appId || "").trim();
+          const key = String(block.key || block.value || "").trim();
+          if (!appId || !key) throw new Error("Identifiant d’application et nom de variable cloud obligatoires.");
+          await options.auth.setCloudVariable(appId, key, getValue(block.data, context));
+          context.variables[block.statusVariable || "cloudStatus"] = "saved";
+          break;
+        }
+        case "cloud-read": {
+          if (!options.auth?.getCloudVariable) throw new Error("Configure Supabase Auth et connecte un utilisateur avant de lire une variable cloud.");
+          const appId = String(block.appId || "").trim();
+          const key = String(block.key || "").trim();
+          const target = String(block.targetVariable || "").trim();
+          if (!appId || !key || !target) throw new Error("Identifiant d’application, clé cloud et variable de résultat obligatoires.");
+          context.variables[target] = cloneValue(await options.auth.getCloudVariable(appId, key));
+          context.variables[block.statusVariable || "cloudStatus"] = "loaded";
+          break;
+        }
+        case "cloud-delete": {
+          if (!options.auth?.deleteCloudVariable) throw new Error("Configure Supabase Auth et connecte un utilisateur avant de supprimer une variable cloud.");
+          const appId = String(block.appId || "").trim();
+          const key = String(block.key || "").trim();
+          if (!appId || !key) throw new Error("Identifiant d’application et clé cloud obligatoires.");
+          await options.auth.deleteCloudVariable(appId, key);
+          context.variables[block.statusVariable || "cloudStatus"] = "deleted";
+          break;
+        }
         case "auth-require-user": {
           if (!options.auth) throw new Error("Configure Supabase Auth dans l’onglet Comptes avant de protéger une page.");
           const session = options.auth.getSession?.();
