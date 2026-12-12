@@ -1,3 +1,5 @@
+import { createClient } from "@supabase/supabase-js";
+
 const safeEmail = (value) => {
   const email = String(value ?? "").trim();
   if (email.length > 320 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Adresse e-mail invalide.");
@@ -19,6 +21,7 @@ export function createSupabaseAuthClient(config, options = {}) {
   const fetcher = options.fetch || globalThis.fetch;
   if (typeof fetcher !== "function") throw new Error("Fetch n’est pas disponible.");
   let session = null;
+  const realtime = options.realtimeClient || createClient(endpoint, publicKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
 
   const request = async (path, { method = "GET", body, authenticated = false, headers: extraHeaders = {} } = {}) => {
     const headers = { apikey: publicKey, Accept: "application/json", ...extraHeaders };
@@ -107,6 +110,47 @@ export function createSupabaseAuthClient(config, options = {}) {
       const id = String(roomId || "").trim();
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) throw new Error("Identifiant de salon invalide.");
       return request("/rest/v1/rpc/motamii_leave_game_room", { method: "POST", authenticated: true, body: { p_room_id: id } });
+    },
+    async listGameRoomPlayers(roomId) {
+      if (!session?.access_token) throw new Error("Connecte un utilisateur pour consulter les joueurs du salon.");
+      const id = String(roomId || "").trim();
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) throw new Error("Identifiant de salon invalide.");
+      const query = new URLSearchParams({ select: "user_id,player_role,joined_at", room_id: "eq." + id, order: "joined_at.asc" });
+      return request("/rest/v1/motamii_game_room_players?" + query.toString(), { authenticated: true });
+    },
+    async sendGameRoomEvent(roomId, eventName, payload = {}) {
+      if (!session?.access_token) throw new Error("Connecte un utilisateur pour envoyer un événement.");
+      const id = String(roomId || "").trim();
+      const name = String(eventName || "").trim();
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) throw new Error("Identifiant de salon invalide.");
+      if (!/^[A-Za-z0-9_.:-]{1,64}$/.test(name)) throw new Error("Nom d’événement invalide.");
+      const encoded = JSON.stringify(payload);
+      if (encoded.length > 16000) throw new Error("L’événement dépasse la taille maximale autorisée.");
+      await request("/rest/v1/motamii_game_room_events", {
+        method: "POST", authenticated: true,
+        headers: { Prefer: "return=minimal" },
+        body: { room_id: id, sender_id: session.user.id, event_name: name, payload },
+      });
+      return true;
+    },
+    async subscribeToGameRoom(roomId, handlers = {}) {
+      if (!session?.access_token) throw new Error("Connecte un utilisateur avant d’écouter un salon.");
+      const id = String(roomId || "").trim();
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) throw new Error("Identifiant de salon invalide.");
+      realtime.realtime.setAuth(session.access_token);
+      const channel = realtime.channel("motamii-room:" + id);
+      channel
+        .on("postgres_changes", { event: "*", schema: "public", table: "motamii_game_room_events", filter: "room_id=eq." + id }, (change) => handlers.onEvent?.(change))
+        .on("postgres_changes", { event: "*", schema: "public", table: "motamii_game_room_players", filter: "room_id=eq." + id }, (change) => handlers.onPlayersChange?.(change));
+      return new Promise((resolve, reject) => {
+        channel.subscribe((status, error) => {
+          if (status === "SUBSCRIBED") resolve(() => realtime.removeChannel(channel));
+          else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+            handlers.onStatus?.(status, error || null);
+            reject(error || new Error("Connexion temps réel au salon impossible : " + status));
+          } else handlers.onStatus?.(status, error || null);
+        });
+      });
     },
     async setCloudVariable(appId, key, value) {
       if (!session?.access_token) throw new Error("Connecte un utilisateur avant d’enregistrer une variable cloud.");
