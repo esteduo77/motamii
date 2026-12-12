@@ -106,4 +106,5 @@ La première vue de **timeline globale multi-pistes** est ajoutée sous l’espa
 - [x] Ajouter les commandes Pause/Reprendre et un curseur de repositionnement (0 à 60 s) dans le lecteur autonome exporté, avec les méthodes `motamiiGame.pause()`, `resume()`, `seek(ms)` et `getPlaybackState()`.
 - [x] Ajouter des points de contrôle d’état dans le lecteur exporté (variables, listes, sprites, plateformes, scènes et costumes), restaurés lors du repositionnement.
 - [x] Ajouter la navigation vers le point de sauvegarde précédent/suivant dans le lecteur exporté et dans l’API `motamiiGame`.
+- [x] Garantir la navigation dans l’ordre réel d’exécution lorsque plusieurs checkpoints partagent le même horodatage.
 - [ ] Étendre le retour arrière aux effets externes (réseau, médias et autres actions non réversibles) et à une relecture déterministe des blocs.
