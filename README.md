@@ -511,3 +511,6 @@ Les blocs **Enregistrer une variable cloud**, **Écrire dans le cloud**, **Lire 
 - Les blocs fonctionnent dans l’aperçu de l’éditeur si Supabase Auth est configuré et si l’utilisateur est connecté.
 
 Cette première version ne fournit pas encore de variables partagées entre plusieurs comptes : chaque utilisateur lit et modifie uniquement ses propres valeurs. Elle n’est pas encore incluse dans les exports web ou jeu autonomes. L’identifiant d’application doit être identique dans tous les blocs qui partagent les mêmes données.
+
+
+Le panneau de présence en direct affiche les participants connectés dans l'aperçu du jeu. La validation des noms de variables multijoueurs accepte les caractères Unicode ; le client Realtime est initialisé uniquement lorsqu'un abonnement à un salon est demandé.
