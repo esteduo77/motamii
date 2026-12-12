@@ -1506,7 +1506,7 @@ function App() {
 
         <section className="editor-area">
           <div className="editor-toolbar"><div className="editor-title"><span className="live-dot"/><b>Espace de travail</b><span className="muted-count">{blocks.length} blocs racine</span></div><div className="editor-controls"><button className="mini-control" onClick={() => setBlocks([])}><Trash2 size={14}/> Vider</button><button className="mini-control" onClick={() => addBlock("heading")}><Plus size={14}/> Ajouter</button></div></div>
-          <div className="block-canvas" onDragOver={(event) => event.preventDefault()} onDrop={(event) => onDrop(event, { index: blocks.length })}>
+          <div className="block-canvas" data-drop-parent="" data-drop-slot="" onDragOver={(event) => event.preventDefault()} onDrop={(event) => onDrop(event, { index: blocks.length })}>
             <div className="canvas-grid"/>
             {blocks.length === 0 ? <div className="empty-workspace"><span className="empty-icon"><Blocks size={28}/></span><h3>Ton espace de création est vide</h3><p>Choisis un bloc dans la bibliothèque à gauche pour commencer.</p><button onClick={() => addBlock("heading")}><Plus size={16}/> Ajouter un titre</button></div> :
               <div className="stack">{blocks.map((block, index) => renderBlock(block, index))}<button className="add-here" onClick={() => addBlock("text")}><Plus size={15}/> Ajouter un bloc ici</button></div>}
