@@ -234,7 +234,7 @@ const templates = {
   "room-leave": { label: "Quitter un salon", roomId: "$gameRoom", statusVariable: "roomStatus" },
   "room-get-players": { label: "Lire les joueurs", roomId: "$gameRoom", playersVariable: "roomPlayers", statusVariable: "roomStatus" },
   "room-send-event": { label: "Envoyer un événement", roomId: "$gameRoom", eventName: "score-updated", payload: "{}", statusVariable: "roomStatus" },
-  "room-listen": { label: "Écouter le salon", roomId: "$gameRoom", eventVariable: "lastRoomEvent", playersVariable: "roomPlayers", statusVariable: "roomStatus" },
+  "room-listen": { label: "Écouter le salon", roomId: "$gameRoom", eventVariable: "lastRoomEvent", playersVariable: "roomPlayers", presenceVariable: "roomPresence", statusVariable: "roomStatus" },
   api: { label: "Appeler une API", value: "https://api.example.com" },
   "api-request": { label: "Requête API HTTP", connectionName: "", url: "https://jsonplaceholder.typicode.com/todos/1", method: "GET", headers: "{}", body: "", responseVariable: "apiResponse", statusVariable: "apiStatus", errorVariable: "apiError" },
   "api-json-value": { label: "Lire une valeur JSON", sourceVariable: "apiResponse", path: "title", targetVariable: "apiTitle" },
@@ -1172,6 +1172,7 @@ function App() {
             {current.type === "room-listen" && <>
               <label className="field-label">Variable du dernier événement<input value={current.eventVariable || "lastRoomEvent"} onChange={(e) => updateBlock("eventVariable", e.target.value)}/></label>
               <label className="field-label">Variable de la liste des joueurs<input value={current.playersVariable || "roomPlayers"} onChange={(e) => updateBlock("playersVariable", e.target.value)}/></label>
+              <label className="field-label">Variable des joueurs en ligne<input value={current.presenceVariable || "roomPresence"} onChange={(e) => updateBlock("presenceVariable", e.target.value)}/></label>
               <small>Ce bloc ouvre un abonnement temps réel. Il reste actif jusqu’à la fermeture de l’abonnement ou de la session.</small>
             </>}
 
