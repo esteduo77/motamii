@@ -549,3 +549,18 @@ test("cloud write blocks resolve variable references", async () => {
   assert.deepEqual(saved, ["game-one", "score", 27]);
   assert.equal(result.variables.cloudStatus, "saved");
 });
+
+
+test("converts multiplayer room creation, joining and leaving blocks", () => {
+  const converted = convertEditorBlocks([
+    { type: "room-create", appId: "game-one", roomName: "Partie test", maxPlayers: "4" },
+    { type: "room-join", roomCode: "$inviteCode" },
+    { type: "room-leave", roomId: "$currentRoom" },
+  ]);
+  assert.deepEqual(converted.blocks, [
+    { type: "room-create", appId: "game-one", roomName: "Partie test", maxPlayers: 4, roomVariable: "gameRoom", codeVariable: "roomCode", statusVariable: "roomStatus" },
+    { type: "room-join", roomCode: { kind: "variable", name: "inviteCode" }, roomVariable: "gameRoom", statusVariable: "roomStatus" },
+    { type: "room-leave", roomId: { kind: "variable", name: "currentRoom" }, statusVariable: "roomStatus" },
+  ]);
+  assert.throws(() => convertEditorBlocks([{ type: "room-create", appId: "game", maxPlayers: "99" }]), /paramètres de création de salon invalides/);
+});
