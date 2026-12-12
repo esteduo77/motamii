@@ -1189,7 +1189,7 @@ export async function runBlocks(blocks, options = {}) {
       if (step.kind === "if" && parent.type === "if" && ["then", "else"].includes(step.branch)) {
         child = step.branch === "then" ? parent.then || [] : parent.else || [];
       } else if (step.kind === "repeat" && parent.type === "repeat" && Number.isInteger(step.iterationIndex)
-        && step.iterationIndex >= 0 && step.iterationIndex < Math.max(0, Math.floor(Number(parent.count) || 0))) {
+        && step.iterationIndex >= 0) {
         child = parent.body || [];
       } else if (step.kind === "while" && parent.type === "while" && Number.isInteger(step.iterationIndex) && step.iterationIndex >= 0) {
         child = parent.body || [];
@@ -1202,7 +1202,7 @@ export async function runBlocks(blocks, options = {}) {
       const { parent, parentStack, step } = resolved[i];
       const parentPath = path.slice(0, i);
       if (step.kind === "repeat") {
-        const count = Math.max(0, Math.floor(Number(parent.count) || 0));
+        const count = Math.max(0, Math.floor(Number(getValue(parent.count, context)) || 0));
         for (let iteration = step.iterationIndex + 1; iteration < count; iteration += 1) {
           checkExecution();
           await execute(parent.body || [], false, 0, [...parentPath, { ...step, iterationIndex: iteration }]);
