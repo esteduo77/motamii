@@ -549,3 +549,8 @@ Le bloc **Séquence d’animation** permet maintenant de construire une trajecto
 
 
 La timeline des images clés inclut aussi une **prévisualisation temporelle** dans l’inspecteur : lecture/pause, retour au début, curseur de lecture réglable et repères cliquables pour atteindre chaque étape. Le sprite de démonstration suit les coordonnées et la rotation interpolées selon la courbe de transition de chaque image clé. Cette prévisualisation est indépendante de l’exécution du projet.
+
+
+### Timeline globale multi-pistes
+
+Sous l’espace de travail, la timeline globale rassemble les séquences d’images clés de chaque sprite, les suites de costumes associées aux blocs de création de sprite et les blocs de lecture audio/musique. Les pistes partagent une même échelle de temps et un curseur de lecture commun ; les clips sont sélectionnables pour revenir au bloc correspondant dans l’inspecteur. Les durées des costumes et des séquences de mouvement proviennent des réglages du projet. Les repères audio sont volontairement indicatifs (700 ms par repère) : cette vue ne remplace pas encore le déclenchement audio du programme ni une timeline d’arrangement audio éditable.
