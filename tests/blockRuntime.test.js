@@ -562,3 +562,17 @@ test("rejects unsafe JSON paths and invalid object or array conversions", async 
     { type: "api-json-to-list", sourceVariable: "data", path: "rows", targetList: "rows" },
   ]), /liste JSON/);
 });
+
+test("generates a fictional non-routable phone number in a variable", async () => {
+  const values = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9];
+  const result = await runBlocks([{ type: "generate-phone-number", name: "contactPhone" }], {
+    random: () => values.shift(),
+  });
+  assert.equal(result.variables.contactPhone, "+999 123 456 789");
+  assert.match(result.variables.contactPhone, /^\+999(?: \d{3}){3}$/);
+  assert.notEqual(result.variables.contactPhone, "");
+});
+
+test("rejects an invalid destination variable for fictional phone generation", async () => {
+  await assert.rejects(runBlocks([{ type: "generate-phone-number", name: "" }]), /Nom de variable de numéro invalide/);
+});
