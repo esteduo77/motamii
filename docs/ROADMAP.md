@@ -52,7 +52,9 @@ La présence en direct est maintenant activée avec Supabase Realtime Presence s
 
 Un panneau visuel est maintenant affiché dans l'aperçu du jeu lorsqu'au moins un joueur est en ligne. Il présente le nombre de joueurs connectés, leurs avatars initials et un identifiant court lorsque le profil public n'est pas disponible. Le panneau se met à jour à chaque événement de présence.
 
-Restent à réaliser : reconnexion automatique, synchronisation des états de jeu et support complet dans les exports autonomes. Le code d'invitation ne remplace pas l'authentification.
+La reconnexion automatique est maintenant gérée par le client Supabase Realtime : les retours à l'état connecté réenregistrent la présence du joueur, renouvellent la session si elle approche de son expiration et actualisent la variable de statut du bloc (**reconnecting**, **connected** ou **disconnected**). Le journal de l'aperçu signale la perte et le rétablissement de la connexion.
+
+Restent à réaliser : synchronisation des états de jeu et support complet dans les exports autonomes. Le code d'invitation ne remplace pas l'authentification.
 
 ## Principe général
 
