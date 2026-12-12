@@ -561,3 +561,8 @@ Sous l’espace de travail, la timeline globale rassemble les séquences d’ima
 Le premier bloc **Demander à l’IA** est disponible dans la catégorie « IA & assistants ». Il envoie une requête POST JSON à un endpoint HTTPS/HTTP configuré par le créateur, avec `prompt`, `systemPrompt`, `model` et `temperature`. Le service doit répondre avec un champ texte `text`, `output` ou `response`. La réponse, le statut (`success` / `error`) et le message d’erreur sont enregistrés dans trois variables configurables.
 
 Le bloc utilise un endpoint backend fourni par le créateur. Les clés API privées doivent rester côté serveur ; Motamii ne demande ni ne stocke de clé secrète dans le projet. Le service doit autoriser les requêtes CORS depuis l’application. Les prochains blocs prévus sont Résumer, Traduire, Classer/Analyser, Conversation IA et Réponse IA pour personnages de jeu. Pour l’instant, le bloc IA est pris en charge dans l’interpréteur de l’aperçu ; la génération autonome des projets exportés et un service IA Motamii intégré restent à réaliser.
+
+
+## Blocs d’intelligence artificielle
+
+La catégorie « IA & assistants » contient **Demander à l’IA** et **Résumer un texte avec l’IA**. Ces blocs envoient une requête POST JSON à un endpoint HTTP(S) configuré par le créateur, puis stockent la réponse dans une variable. Le bloc de résumé fournit des instructions de résumé par défaut, personnalisables dans l’inspecteur. Le service doit renvoyer un champ `text`, `output` ou `response`. Aucun fournisseur IA n’est activé automatiquement : l’endpoint doit être fourni et les secrets doivent rester côté serveur, jamais dans le navigateur ou dans un projet exporté. Les erreurs et statuts sont disponibles dans les variables configurées.
