@@ -470,3 +470,8 @@ Supabase envoie les e-mails de confirmation selon la configuration du projet. Se
 ## Générateur de numéros de téléphone fictifs
 
 Dans « Texte & clavier », le bloc **Générer un numéro fictif** crée une valeur de test au format `+999 XXX XXX XXX` et la place dans la variable choisie. Le préfixe `+999` sert ici à rendre clairement le résultat non joignable : les neuf chiffres sont tirés au hasard à chaque exécution, mais ce bloc ne fournit pas de ligne téléphonique, ne permet pas de recevoir des appels ou des SMS et ne doit pas servir à contacter une personne. Il fonctionne dans l’aperçu de l’éditeur et dans les applications web exportées.
+
+
+## Validation du format d’une adresse e-mail
+
+Dans « Texte & clavier », le bloc **Vérifier une adresse e-mail** contrôle une adresse saisie directement ou lue depuis une variable (syntaxe `$nomVariable`). Il place un booléen dans la variable résultat : `true` si le format paraît valide, sinon `false`. Cette vérification syntaxique ne confirme pas que la boîte existe, qu’elle appartient à quelqu’un ou qu’elle peut recevoir des messages. Elle ne crée pas de boîte mail. Le bloc est disponible dans l’aperçu du runtime de l’éditeur ; son export web sera ajouté dans une étape ultérieure.
