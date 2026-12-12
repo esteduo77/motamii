@@ -261,7 +261,7 @@ test("exports synchronized timeline scheduling for sprite and audio clips", () =
   assert.match(output, /nextCheckpoint: \(\) =>/);
   assert.match(output, /jumpToCheckpoint\(currentIndex - 1\)/);
   assert.match(output, /jumpToCheckpoint\(currentIndex \+ 1\)/);
-  assert.match(output, /restoreCheckpoint: \(index\) => \{\s*const checkpoint = runtimeCheckpoints\[Number\(index\)\];\s*if \(!timelinePaused \|\| !checkpoint\) return false;\s*cancelTimelineTasks\(\)/);
+  assert.match(output, /restoreCheckpoint: \(index\) => jumpToCheckpoint\(Number\(index\)\)/);
   assert.match(output, /let timelineGeneration = 0/);
   assert.match(output, /function cancelTimelineTasks/);
   assert.match(output, /cancelTimelineTasks\(\);\s*timelineOffsetMs = target/);
