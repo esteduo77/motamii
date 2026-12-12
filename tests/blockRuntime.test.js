@@ -619,3 +619,29 @@ test("writes, reads and deletes cloud variables through the authenticated adapte
 test("requires an authenticated cloud adapter before using cloud blocks", async () => {
   await assert.rejects(runBlocks([{ type: "cloud-read", appId: "game", key: "x", targetVariable: "value" }]), /Configure Supabase Auth/);
 });
+
+
+test("creates, joins and leaves multiplayer rooms through authenticated actions", async () => {
+  const calls = [];
+  const auth = {
+    createGameRoom: async (...args) => { calls.push(["create", ...args]); return { room_id: "123", room_code: "AB12CD34", room_name: args[1], app_id: args[0] }; },
+    joinGameRoom: async (...args) => { calls.push(["join", ...args]); return { room_id: "456", room_code: args[0], status: "joined" }; },
+    leaveGameRoom: async (...args) => { calls.push(["leave", ...args]); return { status: "left" }; },
+  };
+  const result = await runBlocks([
+    { type: "room-create", appId: "game-one", roomName: "Partie test", maxPlayers: 4, roomVariable: "room", codeVariable: "invite" },
+    { type: "room-join", roomCode: "AB12CD34", roomVariable: "joinedRoom" },
+    { type: "room-leave", roomId: { kind: "variable", name: "joinedRoom" } },
+  ], { auth });
+  assert.deepEqual(calls, [
+    ["create", "game-one", "Partie test", 4],
+    ["join", "AB12CD34"],
+    ["leave", "456"],
+  ]);
+  assert.equal(result.variables.invite, "AB12CD34");
+  assert.equal(result.variables.roomStatus, "left");
+});
+
+test("requires Supabase Auth for multiplayer room actions", async () => {
+  await assert.rejects(runBlocks([{ type: "room-create", appId: "game" }]), /Configure Supabase Auth/);
+});
