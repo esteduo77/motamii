@@ -87,3 +87,11 @@ La première vue de **timeline globale multi-pistes** est ajoutée sous l’espa
 - [ ] Connecteur IA Motamii hébergé (secrets côté serveur, quotas, contrôle des coûts et protection anti-abus).
 - [ ] Blocs dédiés : Résumer, Traduire, Classer/Analyser, Conversation IA, personnage de jeu IA.
 - [ ] Prise en charge complète des blocs IA dans les runtimes et exports autonomes.
+
+
+### Édition de la timeline globale
+
+- [x] Déplacer les clips sur leur piste par glisser-déposer.
+- [x] Ajuster les durées des clips par pas de 100 ms.
+- [x] Conserver les placements et durées dans les données du projet.
+- [ ] Relier la lecture globale au moteur d’exécution pour déclencher réellement les animations, costumes et sons sur une horloge commune.
