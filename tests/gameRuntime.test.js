@@ -244,6 +244,7 @@ test("exports synchronized timeline scheduling for sprite and audio clips", () =
   assert.match(output, /getPlaybackState/);
   assert.match(output, /pause: pauseTimeline/);
   assert.match(output, /resume: resumeTimeline/);
+  assert.match(output, /if \(delta > 0 && !timelinePaused\)/);
   assert.match(output, /seek: seekTimeline/);
   assert.match(output, /function seekTimeline/);
 });
