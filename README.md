@@ -475,3 +475,16 @@ Dans « Texte & clavier », le bloc **Générer un numéro fictif** crée une va
 ## Validation du format d’une adresse e-mail
 
 Dans « Texte & clavier », le bloc **Vérifier une adresse e-mail** contrôle une adresse saisie directement ou lue depuis une variable (syntaxe `$nomVariable`). Il place un booléen dans la variable résultat : `true` si le format paraît valide, sinon `false`. Cette vérification syntaxique ne confirme pas que la boîte existe, qu’elle appartient à quelqu’un ou qu’elle peut recevoir des messages. Elle ne crée pas de boîte mail. Le bloc est disponible dans l’aperçu du runtime de l’éditeur ; son export web sera ajouté dans une étape ultérieure.
+
+
+## Base de connexion à un service de messagerie
+
+Motamii dispose maintenant d’un premier module de transport pour les applications qui doivent envoyer un message : `src/engine/emailService.js`.
+
+- L’application transmet un seul destinataire, un objet et un texte brut à un endpoint backend configuré.
+- L’endpoint doit être une URL HTTPS sans identifiants intégrés, paramètres de requête ou fragment.
+- Les champs sont limités et validés avant l’envoi ; les objets contenant des retours à la ligne sont refusés.
+- La requête n’envoie aucun cookie ni clé fournisseur depuis le navigateur et refuse les redirections.
+- Le backend doit effectuer l’envoi avec le fournisseur choisi et garder ses clés/API secrets dans ses variables d’environnement.
+
+**Ce module n’est pas encore un fournisseur de messagerie et ne crée pas de boîte mail.** Il ne lit pas les messages entrants. Il fournit le contrat sécurisé entre une application Motamii et un backend contrôlé par son équipe. Le backend devra aussi appliquer authentification/autorisation, limitation de débit, contrôle anti-abus et journalisation minimale. Ne place jamais une clé SMTP, une clé API privée ou un mot de passe de boîte dans un projet exporté. L’envoi massif n’est pas pris en charge.
