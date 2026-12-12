@@ -74,6 +74,7 @@ const catalog = [
   { group: "Texte & clavier", color: "yellow", items: [
     ["text-input", "Saisir du texte", "Demander une saisie au clavier", Type],
     ["generate-phone-number", "Générer un numéro fictif", "Créer un numéro de test non joignable", Type],
+    ["validate-email", "Vérifier une adresse e-mail", "Contrôler le format d’une adresse avant inscription", ShieldCheck],
     ["media-input", "Importer un média", "Lire une image, un son ou une vidéo depuis cet appareil", Upload],
     ["text-concat", "Assembler du texte", "Concaténer deux valeurs", Type],
     ["text-length", "Longueur du texte", "Compter les caractères", Type],
@@ -205,6 +206,7 @@ const templates = {
   wait: { label: "Attendre", value: "1" },
   "text-input": { label: "Saisir du texte", value: "pseudo", prompt: "Quel est ton pseudo ?", inputKind: "text" },
   "generate-phone-number": { label: "Générer un numéro fictif", value: "phoneNumber" },
+  "validate-email": { label: "Vérifier une adresse e-mail", value: "emailIsValid", address: "$email" },
   "media-input": { label: "Importer un média", value: "media", mediaKind: "all" },
   "text-concat": { label: "Assembler du texte", value: "message", first: "Bonjour ", second: "$pseudo" },
   "text-length": { label: "Longueur du texte", value: "taille", source: "$message" },
