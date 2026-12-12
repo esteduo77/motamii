@@ -978,8 +978,10 @@ function App() {
         addExecutionLog("error", "Projet", error.message, "L’exécution s’est arrêtée après " + (Date.now() - startedAt) + " ms.");
       }
     } finally {
-      if (runControllerRef.current === controller) runControllerRef.current = null;
-      setGlobalTimelinePlaying(false);
+      if (runControllerRef.current === controller) {
+        runControllerRef.current = null;
+        setGlobalTimelinePlaying(false);
+      }
     }
   };
 
