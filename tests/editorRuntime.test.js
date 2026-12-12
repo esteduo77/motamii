@@ -589,3 +589,16 @@ test("converts the online presence output of the room listener", () => {
   ]);
   assert.equal(converted.blocks[0].presenceVariable, "joueursEnLigne");
 });
+
+
+test("converts multiplayer game state synchronization block", () => {
+  const converted = convertEditorBlocks([
+    { type: "room-sync-state", roomId: "$gameRoom", state: "$gameState", statusVariable: "etatReseau" },
+    { type: "room-listen", roomId: "$gameRoom", stateVariable: "etatDistant" },
+  ]);
+  assert.equal(converted.blocks[0].type, "room-sync-state");
+  assert.deepEqual(converted.blocks[0].roomId, { kind: "variable", name: "gameRoom" });
+  assert.deepEqual(converted.blocks[0].state, { kind: "variable", name: "gameState" });
+  assert.equal(converted.blocks[0].statusVariable, "etatReseau");
+  assert.equal(converted.blocks[1].stateVariable, "etatDistant");
+});
