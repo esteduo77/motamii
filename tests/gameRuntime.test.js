@@ -232,7 +232,8 @@ test("exports synchronized timeline scheduling for sprite and audio clips", () =
   ];
   const output = generateGameProject({ level, blocks }).files["main.js"];
   assert.doesNotThrow(() => new vm.Script(output));
-  assert.match(output, /const timelineStartedAt = performance\.now\(\)/);
+  assert.match(output, /let timelineOffsetMs = 0/);
+  assert.match(output, /function timelineElapsed\(\)/);
   assert.match(output, /function scheduleTimelineTask/);
   assert.match(output, /costumeTimelineStarts/);
   assert.match(output, /timelineDurationMs/);
