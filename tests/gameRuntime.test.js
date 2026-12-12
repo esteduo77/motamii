@@ -153,7 +153,7 @@ test("exports sprite movement, rotation, costume changes and timed animations", 
   assert.match(output, /case "set-sprite-costume"/);
   assert.match(output, /case "animate-sprite"/);
   assert.match(output, /costumeControlled\.add/);
-  assert.match(output, /window\.setTimeout\(resolve, duration\)/);
+  assert.match(output, /window\.setTimeout\(resolve, frameDuration\)/);
   assert.match(output, /runEvent\("event-click", key\)/);
 });
 
@@ -198,7 +198,7 @@ test("exports runtime scene creation, switching and background changes", () => {
 
 test("exports dynamic sprite creation, deletion and cloning blocks", () => {
   const blocks = [
-    { type: "sprite-create", name: "bonus", x: 240, y: 180, appearance: "💎", radius: 16, costumes: ["💎", "⭐"] },
+    { type: "sprite-create", name: "bonus", x: 240, y: 180, appearance: "💎", radius: 16, costumes: ["💎", "⭐"], costumeDurations: [75, 210] },
     { type: "sprite-clone", name: "hero", cloneName: "hero-copy", offsetX: 30, offsetY: 15 },
     { type: "sprite-delete", name: "bonus" },
     { type: "event-click", body: [{ type: "sprite-clone", name: "hero", cloneName: "hero-copy" }] },
@@ -209,6 +209,7 @@ test("exports dynamic sprite creation, deletion and cloning blocks", () => {
     assert.match(output, new RegExp('case "' + type + '"'));
   }
   assert.match(output, /createSpriteNode\(name, sprite\)/);
+  assert.match(output, /costumeDurations: Array\.isArray\(block\.costumeDurations\)/);
   assert.match(output, /createSpriteNode\(cloneName, clone\)/);
   assert.match(output, /LEVEL\.sprites\[name\] = sprite/);
   assert.match(output, /delete LEVEL\.sprites\[name\]/);
