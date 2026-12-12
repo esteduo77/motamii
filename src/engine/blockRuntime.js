@@ -231,6 +231,7 @@ export async function runBlocks(blocks, options = {}) {
   const timelineElapsed = () => options.playback?.elapsed?.() ?? (Date.now() - timelineStartedAt);
   const timelineTimers = new Set();
   const timelineTasks = [];
+  const timelineActionTasks = [];
   const scheduleTimelineTask = (atMs, action) => {
     const delay = Math.max(0, atMs - timelineElapsed());
     const task = (async () => {
@@ -248,6 +249,7 @@ export async function runBlocks(blocks, options = {}) {
     }).catch((error) => {
       if (!options.signal?.aborted) options.onError?.(error);
     });
+    timelineActionTasks.push(task);
     return task;
   };
   const clearTimelineTimers = () => {
@@ -1131,6 +1133,7 @@ export async function runBlocks(blocks, options = {}) {
 
   await execute(blocks);
   if (timelineTasks.length) await Promise.all(timelineTasks);
+  if (options.waitForTimelineActions && timelineActionTasks.length) await Promise.all(timelineActionTasks);
   return {
     variables: context.variables,
     lists: context.lists,
