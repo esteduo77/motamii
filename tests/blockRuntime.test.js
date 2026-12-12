@@ -853,6 +853,34 @@ test("pauses and resumes the shared playback clock without consuming paused time
   assert.equal(finished, true);
 });
 
+test("initializes the playback clock at a selected timeline offset", () => {
+  const clock = createPlaybackClock(1, 1250);
+  assert.equal(clock.elapsed(), 1250);
+  assert.equal(clock.getRate(), 1);
+});
+
+test("seeks an interpolated sprite animation to its in-progress frame", async () => {
+  const clock = createPlaybackClock(1, 100);
+  const frames = [];
+  const result = await runBlocks([
+    { type: "sprite-create", name: "hero", x: 0, y: 0 },
+    { type: "tween-sprite", name: "hero", x: 100, duration: 200, easing: "linear", timelineStartMs: 0 },
+  ], { playback: clock, onSpritesChange: (sprites) => frames.push(sprites.hero.x) });
+  assert.equal(result.sprites.hero.x, 100);
+  assert.ok(frames.some((x) => x >= 45 && x <= 55), "the first rendered frame should reflect the 100 ms seek position");
+});
+
+test("starts an audio clip at the seek offset and skips clips that have ended", async () => {
+  const clock = createPlaybackClock(1, 250);
+  const calls = [];
+  await runBlocks([
+    { type: "audio-play", name: "active", src: "active.mp3", timelineStartMs: 100, timelineDurationMs: 300 },
+    { type: "audio-play", name: "finished", src: "finished.mp3", timelineStartMs: 0, timelineDurationMs: 100 },
+  ], { playback: clock, waitForTimelineActions: true, onAudioAction: (action) => calls.push(action) });
+  assert.deepEqual(calls.map((action) => [action.type, action.name]), [["play", "active"], ["stop", "active"]]);
+  assert.equal(calls[0].seekMs, 150);
+});
+
 test("supports playback speed changes without resetting elapsed timeline time", async () => {
   const clock = createPlaybackClock(1);
   await new Promise((resolve) => setTimeout(resolve, 30));
