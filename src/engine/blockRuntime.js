@@ -333,6 +333,50 @@ export async function runBlocks(blocks, options = {}) {
           context.variables[block.statusVariable || "roomStatus"] = result?.status || "left";
           break;
         }
+        case "room-get-players": {
+          if (!options.auth?.listGameRoomPlayers) throw new Error("Configure Supabase Auth pour consulter les participants.");
+          const roomValue = getValue(block.roomId, context);
+          const roomId = roomValue && typeof roomValue === "object" ? roomValue.room_id : roomValue;
+          const players = await options.auth.listGameRoomPlayers(roomId);
+          context.variables[block.playersVariable || "roomPlayers"] = cloneValue(players);
+          context.variables[block.statusVariable || "roomStatus"] = "players-loaded";
+          break;
+        }
+        case "room-send-event": {
+          if (!options.auth?.sendGameRoomEvent) throw new Error("Configure Supabase Auth pour envoyer un événement.");
+          const roomValue = getValue(block.roomId, context);
+          const roomId = roomValue && typeof roomValue === "object" ? roomValue.room_id : roomValue;
+          await options.auth.sendGameRoomEvent(roomId, block.eventName, getValue(block.payload, context) ?? {});
+          context.variables[block.statusVariable || "roomStatus"] = "event-sent";
+          break;
+        }
+        case "room-listen": {
+          if (!options.auth?.subscribeToGameRoom) throw new Error("Configure Supabase Realtime pour écouter les événements du salon.");
+          const roomValue = getValue(block.roomId, context);
+          const roomId = roomValue && typeof roomValue === "object" ? roomValue.room_id : roomValue;
+          const unsubscribe = await options.auth.subscribeToGameRoom(roomId, {
+            onEvent: (change) => {
+              const event = change?.new || change;
+              if (event && event.event_name) {
+                context.variables[block.eventVariable || "lastRoomEvent"] = cloneValue(event);
+                options.onRoomEvent?.(cloneValue(event), cloneValue(context.variables));
+              }
+            },
+            onPlayersChange: async () => {
+              try {
+                const players = await options.auth.listGameRoomPlayers(roomId);
+                context.variables[block.playersVariable || "roomPlayers"] = cloneValue(players);
+                options.onRoomPlayersChange?.(cloneValue(players), cloneValue(context.variables));
+              } catch (error) {
+                options.onRoomError?.(error);
+              }
+            },
+            onStatus: (status, error) => options.onRoomStatus?.(status, error),
+          });
+          context.variables[block.statusVariable || "roomStatus"] = "listening";
+          options.onRoomSubscription?.(unsubscribe, roomId);
+          break;
+        }
         case "auth-require-user": {
           if (!options.auth) throw new Error("Configure Supabase Auth dans l’onglet Comptes avant de protéger une page.");
           const session = options.auth.getSession?.();
