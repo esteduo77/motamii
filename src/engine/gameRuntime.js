@@ -1162,7 +1162,35 @@ const EVENTS = ${safeJson(eventHandlers)};
     getLists: () => ({ ...lists }),
     getPlaybackState: () => ({ paused: timelinePaused, elapsedMs: timelineElapsed() }),
     getCheckpoints: () => runtimeCheckpoints.map(({ atMs, sequence, blockType, replaySafe }, index) => ({ index, atMs, sequence, blockType, replaySafe })),
-    getReplayJournal: () => runtimeCheckpoints.filter((checkpoint) => checkpoint.blockType).map(({ atMs, sequence, blockType, replaySafe }, index) => ({ index, atMs, sequence, blockType, replaySafe })) ,
+    getReplayJournal: () => runtimeCheckpoints
+      .map((checkpoint, index) => checkpoint.blockType ? ({
+        index,
+        atMs: checkpoint.atMs,
+        sequence: checkpoint.sequence,
+        blockType: checkpoint.blockType,
+        replaySafe: checkpoint.replaySafe,
+        replayReason: checkpoint.replaySafe
+          ? "Bloc local déterministe dans le périmètre actuel."
+          : "Bloc non rejoué automatiquement : il peut produire un effet externe ou son comportement n'est pas encore vérifié.",
+      }) : null)
+      .filter(Boolean),
+    getReplaySafetySummary: () => {
+      const entries = runtimeCheckpoints.filter((checkpoint) => checkpoint.blockType);
+      const safeCount = entries.filter((checkpoint) => checkpoint.replaySafe).length;
+      const unsafeCount = entries.length - safeCount;
+      const latestUnsafe = entries.findLast((checkpoint) => !checkpoint.replaySafe) || null;
+      return {
+        total: entries.length,
+        safe: safeCount,
+        unsafe: unsafeCount,
+        canReplayAll: unsafeCount === 0,
+        latestUnsafe: latestUnsafe ? {
+          sequence: latestUnsafe.sequence,
+          blockType: latestUnsafe.blockType,
+          atMs: latestUnsafe.atMs,
+        } : null,
+      };
+    },
     restoreCheckpoint: (index) => jumpToCheckpoint(Number(index)),
     previousCheckpoint: () => {
       const currentIndex = getCurrentCheckpointIndex();
