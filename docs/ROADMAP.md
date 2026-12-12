@@ -48,7 +48,9 @@ Les blocs IA seront regroupés dans une catégorie **Intelligence artificielle**
 
 Les blocs **Créer un salon**, **Rejoindre un salon** et **Quitter un salon** sont maintenant présents dans l'éditeur et dans le runtime de prévisualisation. Ils utilisent Supabase Auth et les fonctions RPC sécurisées de la migration `0004_multiplayer_room_actions.sql`.
 
-Restent à réaliser : liste/état des joueurs en direct, événements Broadcast privés, synchronisation des états de jeu, reconnexion et support complet dans les exports autonomes. Le code d'invitation ne remplace pas l'authentification.
+La présence en direct est maintenant activée avec Supabase Realtime Presence sur des canaux privés. Seuls les membres authentifiés d'un salon peuvent lire ou publier les messages de présence, grâce aux politiques sur `realtime.messages` de la migration `0007_room_presence.sql`. Le bloc **Écouter le salon** renseigne aussi une variable (par défaut `roomPresence`) avec les joueurs actuellement en ligne et met cette variable à jour lors des arrivées et départs.
+
+Restent à réaliser : affichage visuel dédié des joueurs dans l'aperçu, reconnexion automatique, synchronisation des états de jeu et support complet dans les exports autonomes. Le code d'invitation ne remplace pas l'authentification.
 
 ## Principe général
 
