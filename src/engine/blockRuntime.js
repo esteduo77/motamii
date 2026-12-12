@@ -362,6 +362,10 @@ export async function runBlocks(blocks, options = {}) {
                 options.onRoomEvent?.(cloneValue(event), cloneValue(context.variables));
               }
             },
+            onPresenceChange: (presence) => {
+              context.variables[block.presenceVariable || "roomPresence"] = cloneValue(presence);
+              options.onRoomPresenceChange?.(cloneValue(presence), cloneValue(context.variables));
+            },
             onPlayersChange: async () => {
               try {
                 const players = await options.auth.listGameRoomPlayers(roomId);
