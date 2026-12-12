@@ -166,14 +166,16 @@ const evaluate = (expression, context) => {
   );
 };
 
-const sleep = (ms, signal) => new Promise((resolve, reject) => {
-  if (signal?.aborted) return reject(new Error("Exécution interrompue."));
-  const timer = setTimeout(resolve, ms);
-  signal?.addEventListener("abort", () => {
-    clearTimeout(timer);
-    reject(new Error("Exécution interrompue."));
-  }, { once: true });
-});
+const sleep = (ms, signal, playback) => playback?.sleep
+  ? playback.sleep(ms, signal)
+  : new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(new Error("Exécution interrompue."));
+    const timer = setTimeout(resolve, ms);
+    signal?.addEventListener("abort", () => {
+      clearTimeout(timer);
+      reject(new Error("Exécution interrompue."));
+    }, { once: true });
+  });
 
 export async function runBlocks(blocks, options = {}) {
   const limits = { ...DEFAULT_LIMITS, ...options.limits };
@@ -198,34 +200,28 @@ export async function runBlocks(blocks, options = {}) {
   };
   const notifySpritesChange = () => options.onSpritesChange?.(cloneValue(context.sprites));
   const timelineStartedAt = Date.now();
+  const timelineElapsed = () => options.playback?.elapsed?.() ?? (Date.now() - timelineStartedAt);
   const timelineTimers = new Set();
   const timelineTasks = [];
   const scheduleTimelineTask = (atMs, action) => {
-    const delay = Math.max(0, atMs - (Date.now() - timelineStartedAt));
-    const task = new Promise((resolve, reject) => {
-      const timer = setTimeout(async () => {
-        timelineTimers.delete(timer);
-        if (options.signal?.aborted) { reject(new Error("Exécution interrompue.")); return; }
-        try { resolve(await action()); } catch (error) { reject(error); }
-      }, delay);
-      timelineTimers.add(timer);
-      options.signal?.addEventListener("abort", () => {
-        clearTimeout(timer);
-        timelineTimers.delete(timer);
-        reject(new Error("Exécution interrompue."));
-      }, { once: true });
-    });
+    const delay = Math.max(0, atMs - timelineElapsed());
+    const task = (async () => {
+      await sleep(delay, options.signal, options.playback);
+      if (options.signal?.aborted) throw new Error("Exécution interrompue.");
+      return action();
+    })();
     timelineTasks.push(task);
     return task;
   };
   const scheduleTimelineAction = (atMs, action) => {
-    const delay = Math.max(0, atMs - (Date.now() - timelineStartedAt));
-    const timer = setTimeout(() => {
-      timelineTimers.delete(timer);
+    const delay = Math.max(0, atMs - timelineElapsed());
+    const task = sleep(delay, options.signal, options.playback).then(() => {
       if (!options.signal?.aborted) action();
-    }, delay);
-    timelineTimers.add(timer);
-    return timer;
+    }).catch((error) => {
+      if (!options.signal?.aborted) options.onError?.(error);
+    });
+    timelineTasks.push(task);
+    return task;
   };
   const clearTimelineTimers = () => {
     for (const timer of timelineTimers) clearTimeout(timer);
@@ -893,7 +889,7 @@ export async function runBlocks(blocks, options = {}) {
                 else sprite[field] = value;
               }
               notifySpritesChange();
-              if (step < steps) await sleep(duration / steps, options.signal);
+              if (step < steps) await sleep(duration / steps, options.signal, options.playback);
             }
           };
           if (block.timelineStartMs !== undefined) scheduleTimelineTask(startMs, animate);
@@ -936,7 +932,7 @@ export async function runBlocks(blocks, options = {}) {
                 notifySpritesChange();
                 const frameDuration = Number(sprite.costumeDurations?.[index] ?? duration);
                 if (!Number.isFinite(frameDuration) || frameDuration < 40 || frameDuration > 5000) throw new Error("La durée du costume " + (index + 1) + " doit être comprise entre 40 et 5 000 ms.");
-                await sleep(frameDuration, options.signal);
+                await sleep(frameDuration, options.signal, options.playback);
               }
             }
           }
@@ -1084,7 +1080,7 @@ export async function runBlocks(blocks, options = {}) {
         case "wait": {
           const ms = Math.max(0, Number(getValue(block.milliseconds, context)) || 0);
           if (ms > limits.maxWaitMs) throw new Error("Durée d'attente trop longue.");
-          await sleep(ms, options.signal);
+          await sleep(ms, options.signal, options.playback);
           break;
         }
         case "emit":
