@@ -306,3 +306,174 @@
 .motamii-form-field input,.motamii-form-field textarea,.motamii-form-field select{width:100%;min-height:42px;padding:9px 11px;border:1px solid #cbd2df;border-radius:8px;background:#fff;color:#182033;font:inherit;font-weight:400}
 .motamii-form-field textarea{min-height:100px;resize:vertical}
 .motamii-form-field input[type=checkbox]{width:18px;min-height:18px}
+
+
+/* Motamii visual identity — inspired by the supplied studio mockup */
+:root {
+  font-family: "DM Sans", sans-serif;
+  color: #202020;
+  background: #d3d3d3;
+  --motamii-red: #c32618;
+  --motamii-red-dark: #ad2015;
+}
+body { background: #d3d3d3; }
+.app-shell { min-height: 100vh; height: 100vh; overflow: hidden; background: #d3d3d3; color: #202020; }
+.topbar {
+  height: 88px;
+  flex: 0 0 88px;
+  padding: 0 28px;
+  gap: 20px;
+  background: var(--motamii-red);
+  border: 0;
+  color: #fff;
+}
+.brand {
+  min-width: 230px;
+  color: #fff;
+  font-family: "Comic Sans MS", "Segoe Print", cursive;
+  font-size: 34px;
+  font-weight: 400;
+  letter-spacing: -2px;
+}
+.brand-mark { display: none; }
+.brand-light { display: none; }
+.project-title { max-width: 280px; }
+.project-title input { color: #fff; }
+.status-dot,.tiny-dot,.live-dot { background: #fff; }
+.saved-label { background: #a91f14; color: #fff; }
+.top-actions { gap: 8px; }
+.top-button {
+  border-color: #ffffff66;
+  border-radius: 5px;
+  background: #a91f14;
+  color: #fff;
+}
+.top-button:hover { border-color: #fff; color: #fff; }
+.top-button.export { background: #a91f14; border-color: #ffffff66; color: #fff; }
+.top-button.publish { background: #fff; border-color: #fff; color: var(--motamii-red); }
+.subbar {
+  height: 57px;
+  flex: 0 0 57px;
+  justify-content: flex-start;
+  padding: 0 0 0 160px;
+  background: var(--motamii-red);
+  border: 0;
+}
+.motamii-main-tabs { height: 57px; display: flex; align-items: stretch; gap: 4px; }
+.motamii-main-tabs button {
+  position: relative;
+  min-width: 145px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 0;
+  background: #fff;
+  color: #222;
+  font-size: 16px;
+  font-weight: 700;
+  clip-path: polygon(12% 0, 88% 0, 100% 100%, 0 100%);
+}
+.motamii-main-tabs button:nth-child(2) { min-width: 145px; font-size: 14px; }
+.motamii-main-tabs button.motamii-tab-active { background: #f7f7f7; color: #111; }
+.subbar-right { display: none; }
+.workspace {
+  grid-template-columns: 330px minmax(360px, 1fr) minmax(330px, 37vw);
+  height: calc(100vh - 145px);
+  min-height: 0;
+  max-height: none;
+  border: 0;
+  background: #a6a6a6;
+}
+.toolbox {
+  background: #d5d5d5;
+  border: 0;
+  border-right: 1px solid #c2c2c2;
+  color: #222;
+}
+.toolbox .panel-tabs { border-color: #c4c4c4; }
+.toolbox .panel-tabs button { color: #555; }
+.toolbox .panel-tabs button.active { color: var(--motamii-red); border-bottom-color: var(--motamii-red); }
+.toolbox .panel-heading strong,.toolbox .library-copy b { color: #222; }
+.toolbox .panel-heading small,.toolbox .library-copy small { color: #666; }
+.toolbox .category { color: #555; }
+.toolbox .category:hover,.toolbox .active-category { background: #eee; color: #222; }
+.toolbox .library-block { color: #222; }
+.toolbox .library-block:hover { background: #eee; border-color: #bbb; }
+.toolbox .toolbox-hint { color: #666; }
+.editor-area {
+  min-width: 0;
+  background: #a6a6a6;
+  border: 0;
+  color: #fff;
+}
+.editor-toolbar {
+  background: #a6a6a6;
+  border-color: #999;
+  color: #fff;
+}
+.editor-title b,.editor-title span { color: #fff; }
+.block-canvas { background: #a6a6a6; }
+.canvas-grid { opacity: .08; }
+.canvas-footer { background: #a6a6a6; border-color: #999; color: #f4f4f4; }
+.empty-workspace { color: #fff; }
+.empty-workspace p { color: #f1f1f1; }
+.right-panel {
+  margin: 12px 12px 12px 0;
+  padding: 0;
+  overflow: auto;
+  border: 0;
+  border-radius: 34px;
+  background: #fff;
+  color: #171717;
+}
+.right-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 14px 14px 0;
+  background: #fff;
+  border-bottom: 1px solid #eee;
+}
+.right-tabs button {
+  color: #666;
+  font-size: 10px;
+  padding: 9px 8px;
+}
+.right-tabs button.right-tab-active { color: var(--motamii-red); border-bottom-color: var(--motamii-red); }
+.right-panel .property-heading h3,
+.right-panel .property-heading b,
+.right-panel .panel-heading strong { color: #171717; }
+.right-panel .property-heading small,
+.right-panel .field-label,
+.right-panel .cost-intro { color: #555; }
+.right-panel input,.right-panel select,.right-panel textarea {
+  background: #fff;
+  color: #222;
+  border-color: #d2d2d2;
+}
+.right-panel .api-manager-panel,
+.right-panel .sprite-studio,
+.right-panel .properties-panel,
+.right-panel .code-panel { color: #222; }
+.right-panel .run-button { background: var(--motamii-red); border-color: var(--motamii-red); color: #fff; }
+@media (max-width: 1000px) {
+  .subbar { padding-left: 20px; }
+  .workspace { grid-template-columns: 250px minmax(300px,1fr) 300px; }
+  .motamii-main-tabs button { min-width: 110px; padding: 0 14px; }
+}
+@media (max-width: 760px) {
+  .app-shell { height: auto; min-height: 100vh; overflow: visible; }
+  .topbar { height: auto; min-height: 72px; flex-wrap: wrap; padding: 12px 16px; }
+  .brand { min-width: 130px; font-size: 28px; }
+  .project-title { display: none; }
+  .top-actions { flex-wrap: wrap; }
+  .subbar { padding-left: 10px; height: 52px; }
+  .motamii-main-tabs { height: 52px; }
+  .motamii-main-tabs button { min-width: 0; font-size: 13px; padding: 0 15px; }
+  .workspace { display: flex; flex-direction: column; height: auto; min-height: 0; }
+  .toolbox { max-height: 360px; }
+  .editor-area { min-height: 520px; }
+  .right-panel { margin: 12px; min-height: 420px; border-radius: 24px; }
+}
