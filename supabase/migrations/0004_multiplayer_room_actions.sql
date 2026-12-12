@@ -14,7 +14,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = ''
-as $$
+as $fn$
 declare
   v_user_id uuid := auth.uid();
   v_room public.motamii_game_rooms;
@@ -56,14 +56,14 @@ begin
     'max_players', v_room.max_players
   );
 end;
-$$;
+$fn$;
 
 create or replace function public.motamii_join_game_room(p_room_code text)
 returns jsonb
 language plpgsql
 security definer
 set search_path = ''
-as $$
+as $fn$
 declare
   v_user_id uuid := auth.uid();
   v_room public.motamii_game_rooms;
@@ -112,14 +112,14 @@ begin
     'status', 'joined'
   );
 end;
-$$;
+$fn$;
 
 create or replace function public.motamii_leave_game_room(p_room_id uuid)
 returns jsonb
 language plpgsql
 security definer
 set search_path = ''
-as $$
+as $fn$
 declare
   v_user_id uuid := auth.uid();
   v_room public.motamii_game_rooms;
@@ -158,7 +158,7 @@ begin
 
   return jsonb_build_object('status', 'left');
 end;
-$$;
+$fn$;
 
 revoke all on function public.motamii_create_game_room(text, text, integer) from public, anon;
 revoke all on function public.motamii_join_game_room(text) from public, anon;
