@@ -156,10 +156,11 @@ export function convertEditorBlocks(blocks = []) {
         const roomId = parseTextValue(block.roomId ?? "$gameRoom.room_id");
         const eventVariable = String(block.eventVariable || "lastRoomEvent").trim();
         const playersVariable = String(block.playersVariable || "roomPlayers").trim();
+        const presenceVariable = String(block.presenceVariable || "roomPresence").trim();
         const statusVariable = String(block.statusVariable || "roomStatus").trim();
         const validName = (name) => /^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(name);
-        if (!roomId || !validName(eventVariable) || !validName(playersVariable) || !validName(statusVariable)) throw new Error(where + " : paramètres d’écoute invalides.");
-        return [{ type: "room-listen", roomId, eventVariable, playersVariable, statusVariable }];
+        if (!roomId || !validName(eventVariable) || !validName(playersVariable) || !validName(presenceVariable) || !validName(statusVariable)) throw new Error(where + " : paramètres d’écoute invalides.");
+        return [{ type: "room-listen", roomId, eventVariable, playersVariable, presenceVariable, statusVariable }];
       }
       case "variable":
         return [{ type: "set-variable", name: String(block.value || "").trim(), value: parseInitialValue(block.initial) }];
