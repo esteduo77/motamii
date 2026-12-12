@@ -1010,7 +1010,7 @@ export async function runBlocks(blocks, options = {}) {
           }
           const play = () => options.onAudioAction?.({ type: "play", channel, name, src: String(block.src), volume, loop: channel === "music" || Boolean(block.loop) });
           const stop = () => options.onAudioAction?.({ type: "stop", channel, name });
-          if (startMs <= Date.now() - timelineStartedAt) play();
+          if (startMs <= timelineElapsed()) play();
           else scheduleTimelineAction(startMs, play);
           if (hasTimelineDuration && (channel === "sound" || !Boolean(block.loop))) {
             scheduleTimelineAction(startMs + durationMs, stop);
