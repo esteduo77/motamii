@@ -82,6 +82,33 @@ const EVENTS = ${safeJson(eventHandlers)};
   const costumeControlled = new Set();
   let instructionCount = 0;
   let stopped = false;
+  const timelineStartedAt = performance.now();
+  const timelineTimers = new Set();
+  const timelineTasks = [];
+
+  function timelineElapsed() { return Math.max(0, performance.now() - timelineStartedAt); }
+
+  function timelineSleep(ms) {
+    return new Promise((resolve) => {
+      if (stopped || ms <= 0) { resolve(); return; }
+      const timer = window.setTimeout(() => { timelineTimers.delete(timer); resolve(); }, ms);
+      timelineTimers.add(timer);
+    });
+  }
+
+  function scheduleTimelineTask(startAtMs, action) {
+    const task = (async () => {
+      const delay = Math.max(0, Number(startAtMs) - timelineElapsed());
+      if (delay > 0) await timelineSleep(delay);
+      if (!stopped) await action();
+    })();
+    timelineTasks.push(task);
+    return task;
+  }
+
+  async function waitForTimelineTasks() {
+    while (timelineTasks.length) await Promise.all(timelineTasks.splice(0));
+  }
 
   function valueOf(input) {
     if (input && typeof input === "object" && input.kind === "variable") return variables[input.name];
@@ -113,6 +140,12 @@ const EVENTS = ${safeJson(eventHandlers)};
       player.preload = "auto";
       player.loop = Boolean(action.loop);
       player.volume = Math.max(0, Math.min(1, Number(action.volume)));
+      if (Number(action.seekMs) > 0) {
+        const seekSeconds = Number(action.seekMs) / 1000;
+        const applySeek = () => { try { player.currentTime = seekSeconds; } catch {} };
+        player.addEventListener("loadedmetadata", applySeek, { once: true });
+        applySeek();
+      }
       audioPlayers.set(key, player);
       const playback = player.play();
       if (playback && typeof playback.catch === "function") playback.catch((error) => console.warn("Lecture audio impossible :", error));
@@ -143,6 +176,12 @@ const EVENTS = ${safeJson(eventHandlers)};
       player.preload = "metadata";
       player.loop = Boolean(action.loop);
       player.volume = Math.max(0, Math.min(1, Number(action.volume)));
+      if (Number(action.seekMs) > 0) {
+        const seekSeconds = Number(action.seekMs) / 1000;
+        const applySeek = () => { try { player.currentTime = seekSeconds; } catch {} };
+        player.addEventListener("loadedmetadata", applySeek, { once: true });
+        applySeek();
+      }
       player.className = "motamii-video-player";
       player.dataset.videoName = action.name;
       player.style.position = "absolute";
@@ -203,9 +242,20 @@ const EVENTS = ${safeJson(eventHandlers)};
             applyVideoAction({ type: "volume", name: block.name || "video", volume: block.volume });
             break;
           case "audio-play":
-          case "music-play":
-            applyAudioAction({ type: "play", channel: block.type === "music-play" ? "music" : "sound", name: block.type === "music-play" ? "music" : block.name, src: block.src, volume: block.volume, loop: block.type === "music-play" || block.loop });
+          case "music-play": {
+            const channel = block.type === "music-play" ? "music" : "sound";
+            const name = block.type === "music-play" ? "music" : block.name;
+            const play = () => {
+              const elapsed = block.timelineStartMs === undefined ? 0 : Math.max(0, timelineElapsed() - Number(block.timelineStartMs));
+              const duration = Number(block.timelineDurationMs);
+              if (block.timelineStartMs !== undefined && Number.isFinite(duration) && duration > 0 && elapsed >= duration) return;
+              applyAudioAction({ type: "play", channel, name, src: block.src, volume: block.volume, loop: channel === "music" || block.loop, seekMs: elapsed });
+              if (Number.isFinite(duration) && duration > 0) scheduleTimelineTask(Number(block.timelineStartMs || 0) + duration, () => applyAudioAction({ type: "stop", channel, name }));
+            };
+            if (block.timelineStartMs !== undefined) scheduleTimelineTask(block.timelineStartMs, play);
+            else applyAudioAction({ type: "play", channel, name, src: block.src, volume: block.volume, loop: channel === "music" || block.loop });
             break;
+          }
           case "audio-stop":
             applyAudioAction({ type: "stop", channel: "sound", name: block.name });
             break;
@@ -231,6 +281,7 @@ const EVENTS = ${safeJson(eventHandlers)};
               direction: 0, appearance: String(block.appearance || "⭐"),
               costumes: Array.isArray(block.costumes) ? block.costumes.map(String) : [],
               costumeDurations: Array.isArray(block.costumeDurations) ? block.costumeDurations.map(Number) : [],
+              costumeTimelineStarts: Array.isArray(block.costumeTimelineStarts) ? block.costumeTimelineStarts.map(Number) : [],
               costumeIndex: 0, radius, sceneId: activeSceneId,
             };
             LEVEL.sprites[name] = sprite;
@@ -373,19 +424,28 @@ const EVENTS = ${safeJson(eventHandlers)};
             const starts = Object.fromEntries(targets.map((field) => [field, field === "degrees" ? Number(entry.sprite.direction) || 0 : Number(entry.sprite[field] ?? (field === "width" || field === "height" ? entry.sprite.radius * 2 : 0))]));
             const ends = Object.fromEntries(targets.map((field) => [field, Number(block[field])]));
             if (targets.some((field) => !Number.isFinite(ends[field]) || (["width", "height"].includes(field) && (ends[field] < 1 || ends[field] > 2000)))) throw new Error("Valeurs cibles d’image clé invalides.");
-            const steps = Math.max(1, Math.ceil(duration / 16));
-            const ease = (t) => block.easing === "ease-in" ? t * t : block.easing === "ease-out" ? 1 - (1 - t) * (1 - t) : block.easing === "ease-in-out" ? t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2 : t;
-            for (let step = 1; step <= steps; step += 1) {
-              if (steps > 10000) throw new Error("Limite d’instructions atteinte.");
-              const progress = ease(step / steps);
-              for (const field of targets) {
-                const value = starts[field] + (ends[field] - starts[field]) * progress;
-                if (field === "degrees") entry.sprite.direction = ((value % 360) + 360) % 360;
-                else entry.sprite[field] = value;
+            const animate = async () => {
+              const elapsed = block.timelineStartMs === undefined ? 0 : Math.max(0, timelineElapsed() - Number(block.timelineStartMs));
+              if (elapsed >= duration) {
+                for (const field of targets) { if (field === "degrees") entry.sprite.direction = ((ends[field] % 360) + 360) % 360; else entry.sprite[field] = ends[field]; }
+                renderSprite(entry); return;
               }
-              renderSprite(entry);
-              await new Promise((resolve) => window.setTimeout(resolve, duration / steps));
-            }
+              const remaining = duration - elapsed;
+              const steps = Math.max(1, Math.ceil(remaining / 16));
+              const ease = (t) => block.easing === "ease-in" ? t * t : block.easing === "ease-out" ? 1 - (1 - t) * (1 - t) : block.easing === "ease-in-out" ? t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2 : t;
+              const initialProgress = elapsed / duration;
+              for (let step = 1; step <= steps && !stopped; step += 1) {
+                const progress = ease(initialProgress + (1 - initialProgress) * step / steps);
+                for (const field of targets) {
+                  const value = starts[field] + (ends[field] - starts[field]) * progress;
+                  if (field === "degrees") entry.sprite.direction = ((value % 360) + 360) % 360; else entry.sprite[field] = value;
+                }
+                renderSprite(entry);
+                await timelineSleep(Math.min(16, remaining / steps));
+              }
+            };
+            if (block.timelineStartMs !== undefined) scheduleTimelineTask(block.timelineStartMs, animate);
+            else await animate();
             break;
           }
           case "animate-sprite": {
@@ -396,17 +456,33 @@ const EVENTS = ${safeJson(eventHandlers)};
             if (!Array.isArray(costumes) || costumes.length < 2) throw new Error("Ajoute au moins deux costumes à cet objet pour l’animer.");
             if (!Number.isFinite(duration) || duration < 40 || duration > 5000 || !Number.isInteger(loops) || loops < 1 || loops > 100) throw new Error("Paramètres d’animation invalides.");
             costumeControlled.add(entry.sprite.name);
-            for (let cycle = 0; cycle < loops; cycle += 1) {
-              for (let index = 0; index < costumes.length; index += 1) {
-                if (steps > 10000) throw new Error("Limite d’instructions atteinte.");
-                entry.sprite.costumeIndex = index;
-                entry.sprite.appearance = costumes[index];
-                renderSprite(entry);
-                const frameDuration = Number(entry.sprite.costumeDurations?.[index] ?? duration);
-                if (!Number.isFinite(frameDuration) || frameDuration < 40 || frameDuration > 5000) throw new Error("Durée de costume invalide.");
-                await new Promise((resolve) => window.setTimeout(resolve, frameDuration));
+            const playCostumes = async () => {
+              const frameStarts = entry.sprite.costumeTimelineStarts;
+              if (Array.isArray(frameStarts) && frameStarts.length === costumes.length) {
+                const cycleDuration = costumes.reduce((sum, _costume, frame) => sum + Number(entry.sprite.costumeDurations?.[frame] ?? duration), 0);
+                for (let cycle = 0; cycle < loops; cycle += 1) {
+                  for (let index = 0; index < costumes.length; index += 1) {
+                    const frameDuration = Number(entry.sprite.costumeDurations?.[index] ?? duration);
+                    if (!Number.isFinite(frameDuration) || frameDuration < 40 || frameDuration > 5000) throw new Error("Durée de costume invalide.");
+                    scheduleTimelineTask(Number(frameStarts[index]) + cycle * cycleDuration, async () => {
+                      entry.sprite.costumeIndex = index; entry.sprite.appearance = costumes[index]; renderSprite(entry);
+                    });
+                  }
+                }
+                return;
               }
-            }
+              for (let cycle = 0; cycle < loops; cycle += 1) {
+                for (let index = 0; index < costumes.length && !stopped; index += 1) {
+                  if (steps > 10000) throw new Error("Limite d’instructions atteinte.");
+                  entry.sprite.costumeIndex = index; entry.sprite.appearance = costumes[index]; renderSprite(entry);
+                  const frameDuration = Number(entry.sprite.costumeDurations?.[index] ?? duration);
+                  if (!Number.isFinite(frameDuration) || frameDuration < 40 || frameDuration > 5000) throw new Error("Durée de costume invalide.");
+                  await timelineSleep(frameDuration);
+                }
+              }
+            };
+            if (block.timelineStartMs !== undefined || (Array.isArray(entry.sprite.costumeTimelineStarts) && entry.sprite.costumeTimelineStarts.length === costumes.length)) scheduleTimelineTask(block.timelineStartMs ?? 0, playCostumes);
+            else await playCostumes();
             break;
           }
           case "if-sprite-touching": {
@@ -522,6 +598,7 @@ const EVENTS = ${safeJson(eventHandlers)};
       }
     }
     await execute(script);
+    await waitForTimelineTasks();
     return { stopped: stoppedHere };
   }
 
@@ -842,7 +919,7 @@ const EVENTS = ${safeJson(eventHandlers)};
     getVariables: () => ({ ...variables }),
     getLists: () => ({ ...lists }),
     run: () => runScript(PROGRAM),
-    stop: () => { if (animationFrame) window.cancelAnimationFrame(animationFrame); keys.clear(); for (const player of audioPlayers.values()) player.pause(); audioPlayers.clear(); for (const player of videoPlayers.values()) { player.pause(); player.remove(); } videoPlayers.clear(); },
+    stop: () => { stopped = true; if (animationFrame) window.cancelAnimationFrame(animationFrame); for (const timer of timelineTimers) window.clearTimeout(timer); timelineTimers.clear(); keys.clear(); for (const player of audioPlayers.values()) player.pause(); audioPlayers.clear(); for (const player of videoPlayers.values()) { player.pause(); player.remove(); } videoPlayers.clear(); },
   };
 })();`;
 
