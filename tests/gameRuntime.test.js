@@ -140,6 +140,7 @@ test("exports sprite movement, rotation, costume changes and timed animations", 
     { type: "set-sprite-costume", name: "hero", index: 1 },
     { type: "next-sprite-costume", name: "hero" },
     { type: "animate-sprite", name: "hero", duration: 120, loops: 2 },
+    { type: "tween-sprite", name: "hero", x: 300, y: 220, width: 90, degrees: 270, duration: 400, easing: "ease-out" },
     { type: "event-click", body: [
       { type: "move-sprite", name: "hero", distance: 10 },
       { type: "next-sprite-costume", name: "hero" },
@@ -152,6 +153,8 @@ test("exports sprite movement, rotation, costume changes and timed animations", 
   assert.match(output, /case "turn-sprite"/);
   assert.match(output, /case "set-sprite-costume"/);
   assert.match(output, /case "animate-sprite"/);
+  assert.match(output, /case "tween-sprite"/);
+  assert.match(output, /const ease = \(t\)/);
   assert.match(output, /costumeControlled\.add/);
   assert.match(output, /window\.setTimeout\(resolve, frameDuration\)/);
   assert.match(output, /runEvent\("event-click", key\)/);
