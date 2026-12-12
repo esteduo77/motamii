@@ -203,6 +203,20 @@ test("converts and validates sprite keyframe tween blocks", () => {
   assert.throws(() => convertEditorBlocks([{ type: "tween-sprite", name: "hero", duration: 600 }]), /paramètres d’image clé invalides/);
 });
 
+test("converts ordered multi-keyframe sprite animation sequences", () => {
+  const converted = convertEditorBlocks([{ type: "tween-sprite", name: "hero", keyframes: [
+    { x: "100", y: "80", duration: "400", easing: "linear" },
+    { x: "220", degrees: "180", duration: "700", easing: "ease-in-out" },
+  ] }]);
+  assert.deepEqual(converted.blocks, [
+    { type: "tween-sprite", name: "hero", duration: 400, easing: "linear", x: 100, y: 80 },
+    { type: "tween-sprite", name: "hero", duration: 700, easing: "ease-in-out", degrees: 180 },
+  ]);
+  assert.throws(() => convertEditorBlocks([{ type: "tween-sprite", name: "hero", keyframes: [] }]), /1 à 30 images clés/);
+  assert.throws(() => convertEditorBlocks([{ type: "tween-sprite", name: "hero", keyframes: Array.from({ length: 31 }, () => ({ x: 1, duration: 100 })) }]), /1 à 30 images clés/);
+  assert.throws(() => convertEditorBlocks([{ type: "tween-sprite", name: "hero", keyframes: [{ duration: 100 }] }]), /paramètres d’image clé invalides/);
+});
+
 test("rejects invalid sprite costume indexes and animation cycles", () => {
   assert.throws(() => convertEditorBlocks([{ type: "set-sprite-costume", name: "hero", index: "-1" }]), /index de costume invalide/);
   assert.throws(() => convertEditorBlocks([{ type: "animate-sprite", name: "hero", duration: "20", loops: "2" }]), /durée d’image invalide/);
