@@ -924,3 +924,29 @@ body { background: #d3d3d3; }
   .block-order-controls button{width:28px;height:28px}
   .block-summary{padding-left:8px}
 }
+
+
+/* Reporter-shaped variable blocks and recessed numeric sockets. */
+.workspace-block.type-variable{
+  width:auto;
+  min-width:190px;
+  max-width:100%;
+  border-radius:999px;
+  clip-path:none;
+  padding:10px 18px;
+}
+.workspace-block.type-variable .block-summary{padding:7px 0 0 28px}
+.block-number-socket{
+  display:inline-flex;
+  min-width:34px;
+  justify-content:center;
+  padding:2px 9px;
+  margin:0 3px;
+  border-radius:999px;
+  background:#fff;
+  color:#30384a;
+  border:1px solid rgba(30,41,59,.18);
+  box-shadow:inset 0 1px 2px rgba(30,41,59,.12);
+  font-weight:800;
+  font-size:10px;
+}
