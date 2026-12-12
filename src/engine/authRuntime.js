@@ -25,7 +25,7 @@ export function createSupabaseAuthClient(config, options = {}) {
   const fetcher = options.fetch || globalThis.fetch;
   if (typeof fetcher !== "function") throw new Error("Fetch n’est pas disponible.");
   let session = null;
-  const realtime = options.realtimeClient || createClient(endpoint, publicKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+  let realtime = options.realtimeClient || null;
 
   const request = async (path, { method = "GET", body, authenticated = false, headers: extraHeaders = {} } = {}) => {
     const headers = { apikey: publicKey, Accept: "application/json", ...extraHeaders };
@@ -141,6 +141,7 @@ export function createSupabaseAuthClient(config, options = {}) {
       if (!session?.access_token) throw new Error("Connecte un utilisateur avant d’écouter un salon.");
       const id = String(roomId || "").trim();
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) throw new Error("Identifiant de salon invalide.");
+      if (!realtime) realtime = createClient(endpoint, publicKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
       realtime.realtime.setAuth(session.access_token);
       const channel = realtime.channel("motamii-room:" + id, { config: { private: true, presence: { key: String(session.user.id) } } });
       channel
