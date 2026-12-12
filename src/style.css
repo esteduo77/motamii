@@ -552,3 +552,73 @@ body { background: #d3d3d3; }
   .motamii-main-tabs button,
   .motamii-main-tabs button:nth-child(2) { height: 32px; padding: 0 13px; font-size: 11px; }
 }
+
+
+/* Live multiplayer roster inside the game viewport */
+.game-camera-viewport { position: relative; }
+.room-presence-overlay {
+  position: absolute;
+  z-index: 8;
+  top: 12px;
+  right: 12px;
+  width: min(210px, calc(100% - 24px));
+  padding: 10px;
+  border: 1px solid rgba(255,255,255,.72);
+  border-radius: 13px;
+  background: rgba(20,24,34,.86);
+  color: #fff;
+  box-shadow: 0 8px 24px rgba(0,0,0,.2);
+  backdrop-filter: blur(12px);
+  pointer-events: none;
+}
+.room-presence-heading {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 1px 2px 8px;
+  font-size: 11px;
+  letter-spacing: .1px;
+}
+.room-presence-pulse,.room-presence-player i {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border-radius: 50%;
+  background: #45d69a;
+  box-shadow: 0 0 0 3px rgba(69,214,154,.14);
+}
+.room-presence-list { display: flex; flex-direction: column; gap: 6px; }
+.room-presence-player {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10px;
+  color: rgba(255,255,255,.92);
+}
+.room-presence-player > span:nth-child(2) {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.room-presence-avatar {
+  width: 23px;
+  height: 23px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(145deg,#f0a08d,#bf382a);
+  color: white;
+  font-size: 10px;
+  font-weight: 800;
+}
+.room-presence-player i { width: 6px; height: 6px; flex-basis: 6px; }
+.room-presence-list > small {
+  color: rgba(255,255,255,.62);
+  font-size: 9px;
+  padding-left: 31px;
+}
+@media(max-width:760px) {
+  .room-presence-overlay { top: 8px; right: 8px; width: min(180px, calc(100% - 16px)); }
+}
