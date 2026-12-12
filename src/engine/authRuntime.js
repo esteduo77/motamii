@@ -27,6 +27,23 @@ export function createSupabaseAuthClient(config, options = {}) {
   let session = null;
   let realtime = options.realtimeClient || null;
 
+  const refreshRealtimeSession = async () => {
+    if (!session?.access_token) throw new Error("Session utilisateur absente.");
+    const expiresAt = Number(session.expires_at || 0);
+    if (expiresAt && expiresAt * 1000 > Date.now() + 60_000) {
+      realtime.realtime.setAuth(session.access_token);
+      return session;
+    }
+    if (!session.refresh_token) {
+      realtime.realtime.setAuth(session.access_token);
+      return session;
+    }
+    const refreshed = await request("/auth/v1/token?grant_type=refresh_token", { method: "POST", body: { refresh_token: session.refresh_token } });
+    if (!refreshed?.access_token) throw new Error("Le fournisseur n’a pas renouvelé la session.");
+    session = { ...session, ...refreshed };
+    realtime.realtime.setAuth(session.access_token);
+    return session;
+  };
   const request = async (path, { method = "GET", body, authenticated = false, headers: extraHeaders = {} } = {}) => {
     const headers = { apikey: publicKey, Accept: "application/json", ...extraHeaders };
     if (body !== undefined) headers["Content-Type"] = "application/json";
@@ -142,8 +159,16 @@ export function createSupabaseAuthClient(config, options = {}) {
       const id = String(roomId || "").trim();
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) throw new Error("Identifiant de salon invalide.");
       if (!realtime) realtime = createClient(endpoint, publicKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
-      realtime.realtime.setAuth(session.access_token);
+      await refreshRealtimeSession();
       const channel = realtime.channel("motamii-room:" + id, { config: { private: true, presence: { key: String(session.user.id) } } });
+      let closed = false;
+      let firstConnectionResolved = false;
+      let tracking = Promise.resolve();
+      const unsubscribe = async () => {
+        if (closed) return;
+        closed = true;
+        try { await realtime.removeChannel(channel); } finally { handlers.onStatus?.("CLOSED", null); }
+      };
       channel
         .on("postgres_changes", { event: "*", schema: "public", table: "motamii_game_room_events", filter: "room_id=eq." + id }, (change) => handlers.onEvent?.(change))
         .on("postgres_changes", { event: "*", schema: "public", table: "motamii_game_room_players", filter: "room_id=eq." + id }, (change) => handlers.onPlayersChange?.(change))
@@ -151,17 +176,25 @@ export function createSupabaseAuthClient(config, options = {}) {
         .on("presence", { event: "join" }, () => handlers.onPresenceChange?.(realtimePresenceState(channel.presenceState())))
         .on("presence", { event: "leave" }, () => handlers.onPresenceChange?.(realtimePresenceState(channel.presenceState())));
       return new Promise((resolve, reject) => {
-        channel.subscribe((status, error) => {
+        channel.subscribe(async (status, error) => {
+          if (closed) return;
           if (status === "SUBSCRIBED") {
-            channel.track({ user_id: session.user.id, online_at: new Date().toISOString() })
-              .then(() => handlers.onPresenceChange?.(realtimePresenceState(channel.presenceState())))
-              .catch((trackError) => handlers.onStatus?.("PRESENCE_ERROR", trackError));
-            resolve(() => realtime.removeChannel(channel));
-          }
-          else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+            handlers.onStatus?.(firstConnectionResolved ? "RECONNECTED" : "CONNECTED", null);
+            firstConnectionResolved = true;
+            tracking = tracking.then(async () => {
+              await refreshRealtimeSession();
+              await channel.track({ user_id: session.user.id, online_at: new Date().toISOString() });
+              handlers.onPresenceChange?.(realtimePresenceState(channel.presenceState()));
+            }).catch((trackError) => handlers.onStatus?.("PRESENCE_ERROR", trackError));
+            resolve(unsubscribe);
+          } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+            handlers.onStatus?.("RECONNECTING", error || new Error(status));
+          } else if (status === "CLOSED") {
+            handlers.onStatus?.("DISCONNECTED", error || null);
+            if (!firstConnectionResolved) reject(error || new Error("Connexion temps réel au salon impossible."));
+          } else {
             handlers.onStatus?.(status, error || null);
-            reject(error || new Error("Connexion temps réel au salon impossible : " + status));
-          } else handlers.onStatus?.(status, error || null);
+          }
         });
       });
     },
