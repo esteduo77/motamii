@@ -118,8 +118,7 @@ const EVENTS = ${safeJson(eventHandlers)};
     }
     if (timelineSeek) timelineSeek.value = String(Math.min(Number(timelineSeek.max) || 60000, timelineElapsed()));
     if (timelinePosition) timelinePosition.textContent = (timelineElapsed() / 1000).toFixed(1).replace(".", ",") + " s";
-    const currentIndex = runtimeCheckpoints.reduce((found, checkpoint, index) =>
-      checkpoint.atMs <= timelineElapsed() ? index : found, -1);
+    const currentIndex = getCurrentCheckpointIndex();
     if (previousCheckpointButton) previousCheckpointButton.disabled = !timelinePaused || currentIndex <= 0;
     if (nextCheckpointButton) nextCheckpointButton.disabled = !timelinePaused || currentIndex < 0 || currentIndex >= runtimeCheckpoints.length - 1;
   }
@@ -850,6 +849,14 @@ const EVENTS = ${safeJson(eventHandlers)};
   }
 
   const runtimeCheckpoints = [];
+  let activeCheckpointIndex = -1;
+
+  function getCurrentCheckpointIndex() {
+    if (timelinePaused && activeCheckpointIndex >= 0) return activeCheckpointIndex;
+    return runtimeCheckpoints.reduce((found, checkpoint, index) =>
+      checkpoint.atMs <= timelineElapsed() ? index : found, -1);
+  }
+
   function cloneRuntimeValue(value) {
     return JSON.parse(JSON.stringify(value === undefined ? null : value));
   }
@@ -867,7 +874,12 @@ const EVENTS = ${safeJson(eventHandlers)};
       costumeControlled: Array.from(costumeControlled),
     };
     runtimeCheckpoints.push(snapshot);
-    if (runtimeCheckpoints.length > 500) runtimeCheckpoints.splice(1, runtimeCheckpoints.length - 500);
+    activeCheckpointIndex = runtimeCheckpoints.length - 1;
+    if (runtimeCheckpoints.length > 500) {
+      const removed = runtimeCheckpoints.length - 500;
+      runtimeCheckpoints.splice(1, removed);
+      activeCheckpointIndex = Math.max(0, activeCheckpointIndex - removed);
+    }
   }
 
   function jumpToCheckpoint(index) {
@@ -878,6 +890,7 @@ const EVENTS = ${safeJson(eventHandlers)};
     timelineOffsetMs = checkpoint.atMs;
     timelineAnchor = performance.now();
     const restored = restoreRuntimeCheckpoint(checkpoint);
+    activeCheckpointIndex = index;
     updatePlaybackControls();
     return restored;
   }
@@ -890,6 +903,7 @@ const EVENTS = ${safeJson(eventHandlers)};
       }
     }
     if (!selected) return false;
+    activeCheckpointIndex = runtimeCheckpoints.indexOf(selected);
 
     for (const key of Object.keys(variables)) delete variables[key];
     Object.assign(variables, cloneRuntimeValue(selected.variables));
@@ -1105,13 +1119,11 @@ const EVENTS = ${safeJson(eventHandlers)};
 
   if (playbackToggle) playbackToggle.addEventListener("click", () => timelinePaused ? resumeTimeline() : pauseTimeline());
   if (previousCheckpointButton) previousCheckpointButton.addEventListener("click", () => {
-    const currentIndex = runtimeCheckpoints.reduce((found, checkpoint, index) =>
-      checkpoint.atMs <= timelineElapsed() ? index : found, -1);
+    const currentIndex = getCurrentCheckpointIndex();
     if (currentIndex > 0) jumpToCheckpoint(currentIndex - 1);
   });
   if (nextCheckpointButton) nextCheckpointButton.addEventListener("click", () => {
-    const currentIndex = runtimeCheckpoints.reduce((found, checkpoint, index) =>
-      checkpoint.atMs <= timelineElapsed() ? index : found, -1);
+    const currentIndex = getCurrentCheckpointIndex();
     if (currentIndex >= 0 && currentIndex < runtimeCheckpoints.length - 1) jumpToCheckpoint(currentIndex + 1);
   });
   if (timelineSeek) timelineSeek.addEventListener("input", () => {
@@ -1136,13 +1148,11 @@ const EVENTS = ${safeJson(eventHandlers)};
     getCheckpoints: () => runtimeCheckpoints.map(({ atMs }, index) => ({ index, atMs })),
     restoreCheckpoint: (index) => jumpToCheckpoint(Number(index)),
     previousCheckpoint: () => {
-      const currentIndex = runtimeCheckpoints.reduce((found, checkpoint, index) =>
-        checkpoint.atMs <= timelineElapsed() ? index : found, -1);
+      const currentIndex = getCurrentCheckpointIndex();
       return currentIndex > 0 ? jumpToCheckpoint(currentIndex - 1) : false;
     },
     nextCheckpoint: () => {
-      const currentIndex = runtimeCheckpoints.reduce((found, checkpoint, index) =>
-        checkpoint.atMs <= timelineElapsed() ? index : found, -1);
+      const currentIndex = getCurrentCheckpointIndex();
       return currentIndex >= 0 && currentIndex < runtimeCheckpoints.length - 1
         ? jumpToCheckpoint(currentIndex + 1) : false;
     },
