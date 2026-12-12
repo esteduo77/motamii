@@ -249,6 +249,8 @@ test("exports synchronized timeline scheduling for sprite and audio clips", () =
   assert.match(output, /function seekTimeline/);
   assert.match(output, /function recordRuntimeCheckpoint/);
   assert.match(output, /function restoreRuntimeCheckpoint/);
+  assert.match(output, /checkpoint\.atMs > selected\.atMs/);
+  assert.match(output, /restoreRuntimeCheckpoint\(checkpoint\)/);
   assert.match(output, /runtimeCheckpoints\.length > 500/);
   assert.match(output, /getCheckpoints/);
   assert.match(output, /restoreCheckpoint/);
