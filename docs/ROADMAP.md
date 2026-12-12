@@ -1,0 +1,55 @@
+# Feuille de route des blocs Motamii
+
+Ce document distingue les blocs prévus des blocs déjà exécutables. Une fonctionnalité n'est annoncée comme disponible que lorsqu'elle existe dans le catalogue, le convertisseur, le runtime, les tests et les exports concernés.
+
+## Blocs d'intelligence artificielle — prévus
+
+Les blocs IA seront regroupés dans une catégorie **Intelligence artificielle**. Ils utiliseront un fournisseur configuré par le créateur de l'application (ou un service serveur sécurisé). Aucune clé secrète de fournisseur ne devra être intégrée dans le navigateur ou dans un export public.
+
+### Conversation et génération de texte
+- **Envoyer une instruction à l'IA** : envoyer un prompt et recevoir une réponse.
+- **Générer du texte** : rédiger un texte à partir d'une consigne.
+- **Continuer une conversation** : conserver un historique de conversation dans une variable ou une session.
+- **Réinitialiser la conversation** : effacer l'historique de la session.
+- **Résumer un texte** : produire une version courte d'un contenu.
+- **Reformuler un texte** : changer le ton, le style ou le niveau de langage.
+- **Traduire avec l'IA** : traduire un texte vers une langue choisie.
+- **Classer un texte** : choisir une catégorie parmi une liste fournie.
+- **Analyser le sentiment** : identifier une tonalité générale.
+- **Extraire des données structurées** : récupérer des champs et produire un objet JSON conforme à un schéma.
+
+### Images, audio et vision
+- **Analyser une image** : répondre à une question sur une image fournie.
+- **Décrire une image** : générer une description textuelle.
+- **Générer une image** : créer une image à partir d'une consigne.
+- **Transcrire un audio** : transformer la parole en texte.
+- **Lire un texte à voix haute** : synthèse vocale avec choix de voix disponibles.
+- **Analyser un audio** : extraire une transcription ou des informations utiles.
+
+### Assistants et automatisation
+- **Créer un assistant IA** : définir une consigne système et un comportement.
+- **Appeler un outil autorisé** : permettre à un assistant d'utiliser uniquement les actions explicitement autorisées par le créateur.
+- **Choisir un modèle** : sélectionner parmi les modèles réellement proposés par le fournisseur configuré.
+- **Régler la créativité** : contrôler les paramètres pris en charge par le fournisseur.
+- **Vérifier le résultat** : tester si la réponse respecte un format ou des règles définis.
+- **Gérer les erreurs IA** : récupérer le statut, l'erreur et les limites de consommation.
+
+### Règles de conception
+- Les blocs IA seront asynchrones et devront gérer chargement, résultat, erreur et annulation.
+- Les réponses pourront être stockées dans des variables ou des listes.
+- Les coûts seront signalés dans l'estimateur avant publication ; aucun tarif ne sera inventé.
+- Les clés API privées resteront côté serveur (proxy ou fonction serveur), jamais dans les projets exportés.
+- Le créateur devra informer les utilisateurs lorsque leurs données sont envoyées à un fournisseur IA.
+- Les applications devront pouvoir fonctionner sans IA si aucun fournisseur n'est configuré.
+- Les limites de taille, de durée, de débit et de coût seront explicites.
+- Les outils d'un assistant seront limités à une liste d'actions autorisées, sans exécution arbitraire de code.
+
+## Multijoueur — état actuel
+
+Les blocs **Créer un salon**, **Rejoindre un salon** et **Quitter un salon** sont maintenant présents dans l'éditeur et dans le runtime de prévisualisation. Ils utilisent Supabase Auth et les fonctions RPC sécurisées de la migration `0004_multiplayer_room_actions.sql`.
+
+Restent à réaliser : liste/état des joueurs en direct, événements Broadcast privés, synchronisation des états de jeu, reconnexion et support complet dans les exports autonomes. Le code d'invitation ne remplace pas l'authentification.
+
+## Principe général
+
+Motamii conserve un éditeur et un format de blocs communs. Chaque famille de blocs doit être implémentée et testée dans les runtimes et générateurs qui la prennent en charge. Les projets de l'éditeur restent exportés/importés sous forme de fichiers ; les services cloud servent aux applications créées, pas à sauvegarder l'éditeur.
