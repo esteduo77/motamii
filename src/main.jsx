@@ -367,6 +367,7 @@ function App() {
   const [globalTimelinePlaying, setGlobalTimelinePlaying] = useState(false);
   const [projectPaused, setProjectPaused] = useState(false);
   const [globalTimelineTime, setGlobalTimelineTime] = useState(0);
+  const [globalPlaybackRate, setGlobalPlaybackRate] = useState(1);
   useEffect(() => {
     if (!isCostumePreviewPlaying || spriteCostumes.length < 2) return undefined;
     const index = spriteCostumes.findIndex((costume) => costume.id === activeCostume);
@@ -947,10 +948,19 @@ function App() {
     if (resolver) resolver.reject(new Error("Saisie annulée."));
   };
 
+  const changePlaybackRate = (value) => {
+    const rate = Number(value);
+    if (!Number.isFinite(rate) || rate < 0.5 || rate > 2) return;
+    setGlobalPlaybackRate(rate);
+    playbackClockRef.current?.setRate(rate);
+    audioPlayersRef.current.forEach((player) => { try { player.playbackRate = rate; } catch {} });
+    videoPlayersRef.current.forEach((player) => { try { player.playbackRate = rate; } catch {} });
+  };
+
   const runProject = async ({ timeline = false } = {}) => {
     if (runControllerRef.current) runControllerRef.current.abort();
     const controller = new AbortController();
-    const playback = createPlaybackClock();
+    const playback = createPlaybackClock(globalPlaybackRate);
     playbackClockRef.current = playback;
     runControllerRef.current = controller;
     setProjectPaused(false);
@@ -1511,7 +1521,7 @@ function App() {
       </main>
 
       <section className="global-timeline-panel">
-        <div className="global-timeline-heading"><div><b>Timeline globale</b><small>Vue synchronisée des animations, costumes et sons du projet</small></div><div className="global-timeline-transport"><button type="button" className="mini-control" onClick={() => { if (runControllerRef.current) stopProject(); setGlobalTimelineTime(0); setGlobalTimelinePlaying(false); }}>Début</button><button type="button" className="mini-control" disabled={!globalTimelineTracks.length && !runControllerRef.current} onClick={() => { if (runControllerRef.current) toggleProjectPause(); else runProject({ timeline: true }); }}>{runControllerRef.current ? (projectPaused ? <Play size={12}/> : <Pause size={12}/>) : <Play size={12}/>} {runControllerRef.current ? (projectPaused ? "Reprendre" : "Pause") : "Lire le projet"}</button><button type="button" className="mini-control" disabled={!runControllerRef.current} onClick={stopProject}>Arrêter</button><span>{(globalTimelineTime / 1000).toFixed(2)} s</span></div></div>
+        <div className="global-timeline-heading"><div><b>Timeline globale</b><small>Vue synchronisée des animations, costumes et sons du projet</small></div><div className="global-timeline-transport"><button type="button" className="mini-control" onClick={() => { if (runControllerRef.current) stopProject(); setGlobalTimelineTime(0); setGlobalTimelinePlaying(false); }}>Début</button><button type="button" className="mini-control" disabled={!globalTimelineTracks.length && !runControllerRef.current} onClick={() => { if (runControllerRef.current) toggleProjectPause(); else runProject({ timeline: true }); }}>{runControllerRef.current ? (projectPaused ? <Play size={12}/> : <Pause size={12}/>) : <Play size={12}/>} {runControllerRef.current ? (projectPaused ? "Reprendre" : "Pause") : "Lire le projet"}</button><button type="button" className="mini-control" disabled={!runControllerRef.current} onClick={stopProject}>Arrêter</button><label className="timeline-speed-control" title="Vitesse de lecture"><span>Vitesse</span><select className="mini-control" aria-label="Vitesse de lecture du projet" value={globalPlaybackRate} onChange={(event) => changePlaybackRate(event.target.value)}><option value="0.5">0,5×</option><option value="0.75">0,75×</option><option value="1">1×</option><option value="1.25">1,25×</option><option value="1.5">1,5×</option><option value="2">2×</option></select></label><span>{(globalTimelineTime / 1000).toFixed(2)} s</span></div></div>
         {globalTimelineTracks.length ? <><div className="global-timeline-scrub"><input aria-label="Curseur de navigation visuelle de la timeline globale" type="range" min="0" max={globalTimelineDuration} step="10" disabled={Boolean(runControllerRef.current)} value={Math.min(globalTimelineTime, globalTimelineDuration)} onChange={(event) => { setGlobalTimelinePlaying(false); setGlobalTimelineTime(Number(event.target.value)); }}/><div className="global-timeline-ruler">{Array.from({ length: Math.floor(globalTimelineDuration / 1000) + 1 }, (_, index) => <span key={index} style={{ left: (index * 1000 / globalTimelineDuration * 100) + "%" }}>{index}s</span>)}</div></div><div className="global-timeline-tracks">{globalTimelineTracks.map((track) => <div className="global-timeline-row" key={track.id}><div className="global-timeline-track-name"><span className={"global-track-icon " + track.kind}>{track.kind === "audio" ? <Volume2 size={12}/> : track.kind === "motion" ? <Move size={12}/> : <ImageIcon size={12}/>}</span><b>{track.name}</b></div><div className="global-timeline-lane" onDragOver={(event) => event.preventDefault()} onDrop={(event) => {
             event.preventDefault();
             const raw = event.dataTransfer?.getData("text/motamii-timeline");
