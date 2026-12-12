@@ -248,7 +248,6 @@ export async function runBlocks(blocks, options = {}) {
     }).catch((error) => {
       if (!options.signal?.aborted) options.onError?.(error);
     });
-    timelineTasks.push(task);
     return task;
   };
   const clearTimelineTimers = () => {
