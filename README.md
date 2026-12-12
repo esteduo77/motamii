@@ -514,3 +514,6 @@ Cette première version ne fournit pas encore de variables partagées entre plus
 
 
 Le panneau de présence en direct affiche les participants connectés dans l'aperçu du jeu. La validation des noms de variables multijoueurs accepte les caractères Unicode ; le client Realtime est initialisé uniquement lorsqu'un abonnement à un salon est demandé.
+
+
+Le multijoueur rétablit automatiquement la présence après une reconnexion Supabase Realtime et actualise la variable de statut du bloc d'écoute. Les pertes et rétablissements de connexion sont également signalés dans le journal de l'aperçu. La synchronisation complète des états du jeu et les exports autonomes restent à développer.
