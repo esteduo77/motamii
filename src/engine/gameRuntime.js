@@ -166,6 +166,7 @@ const EVENTS = ${safeJson(eventHandlers)};
       const target = timelineElapsed() + ms;
       let timer;
       const check = () => {
+        if (timer !== undefined) timelineTimers.delete(timer);
         if (stopped || timelineElapsed() >= target) {
           if (timer !== undefined) { window.clearTimeout(timer); timelineTimers.delete(timer); }
           resolve();
