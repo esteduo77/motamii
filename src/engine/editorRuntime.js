@@ -56,7 +56,7 @@ function parseInitialValue(value) {
   return String(value);
 }
 
-const supported = new Set(["condition", "repeat", "media-input", "cloud-variable", "cloud-save", "cloud-read", "cloud-delete", "room-create", "room-join", "room-leave", "room-get-players", "room-send-event", "room-sync-state", "room-listen", "variable", "change-variable", "list-create", "list-add", "list-remove", "text-input", "ai-generate", "validate-email", "generate-phone-number", "text-concat", "text-length", "text-replace", "text-split", "wait", "text", "heading", "event-key-down", "event-key-up", "event-click", "event-double-click", "event-pointer-down", "event-pointer-up", "sprite-create", "sprite-delete", "sprite-clone", "set-sprite-image", "set-sprite-size", "show-sprite", "hide-sprite", "move-sprite", "set-sprite-position", "turn-sprite", "set-sprite-direction", "set-sprite-costume", "next-sprite-costume", "animate-sprite", "tween-sprite", "scene-create", "scene-switch", "scene-set-background", "if-sprite-touching", "if-sprite-grounded", "keep-sprite-in-bounds", "enable-sprite-physics", "physics-step", "jump-sprite", "platform-create", "set-sprite-horizontal-speed", "audio-play", "audio-stop", "audio-volume", "music-play", "music-stop", "video-play", "video-pause", "video-resume", "video-stop", "video-volume", "api-request", "api-json-value", "api-json-keys", "api-json-to-list", "api-json-stringify", "api-json-display", "auth-sign-up", "auth-sign-in", "auth-sign-out", "auth-get-profile", "auth-require-user", "auth-update-profile", "auth-update-email", "auth-reset-password", "auth-resend-verification", "data-table", "data-cards", "form-view", "scroll-page", "scroll-to-element", "open-url", "navigate-url", "get-current-url", "get-url-parameter"]);
+const supported = new Set(["condition", "repeat", "media-input", "cloud-variable", "cloud-save", "cloud-read", "cloud-delete", "room-create", "room-join", "room-leave", "room-get-players", "room-send-event", "room-sync-state", "room-listen", "variable", "change-variable", "list-create", "list-add", "list-remove", "text-input", "ai-generate", "ai-summarize", "validate-email", "generate-phone-number", "text-concat", "text-length", "text-replace", "text-split", "wait", "text", "heading", "event-key-down", "event-key-up", "event-click", "event-double-click", "event-pointer-down", "event-pointer-up", "sprite-create", "sprite-delete", "sprite-clone", "set-sprite-image", "set-sprite-size", "show-sprite", "hide-sprite", "move-sprite", "set-sprite-position", "turn-sprite", "set-sprite-direction", "set-sprite-costume", "next-sprite-costume", "animate-sprite", "tween-sprite", "scene-create", "scene-switch", "scene-set-background", "if-sprite-touching", "if-sprite-grounded", "keep-sprite-in-bounds", "enable-sprite-physics", "physics-step", "jump-sprite", "platform-create", "set-sprite-horizontal-speed", "audio-play", "audio-stop", "audio-volume", "music-play", "music-stop", "video-play", "video-pause", "video-resume", "video-stop", "video-volume", "api-request", "api-json-value", "api-json-keys", "api-json-to-list", "api-json-stringify", "api-json-display", "auth-sign-up", "auth-sign-in", "auth-sign-out", "auth-get-profile", "auth-require-user", "auth-update-profile", "auth-update-email", "auth-reset-password", "auth-resend-verification", "data-table", "data-cards", "form-view", "scroll-page", "scroll-to-element", "open-url", "navigate-url", "get-current-url", "get-url-parameter"]);
 
 export function convertEditorBlocks(blocks = []) {
   if (!Array.isArray(blocks)) throw new Error("Les blocs du projet doivent être une liste.");
@@ -410,13 +410,14 @@ export function convertEditorBlocks(blocks = []) {
         if (!["image", "audio", "video", "all"].includes(mediaKind)) throw new Error(where + " : type de média invalide.");
         return [{ type: "media-input", name, mediaKind }];
       }
-      case "ai-generate": {
+      case "ai-generate":
+      case "ai-summarize": {
         const endpoint = String(block.endpoint || "").trim();
         const responseVariable = String(block.responseVariable || "aiResponse").trim();
         const statusVariable = String(block.statusVariable || "aiStatus").trim();
         const errorVariable = String(block.errorVariable || "aiError").trim();
         const model = String(block.model || "default").trim();
-        const systemPrompt = String(block.systemPrompt || "");
+        const systemPrompt = String(block.systemPrompt || (block.type === "ai-summarize" ? "Résume fidèlement le texte fourni en conservant les informations essentielles. Réponds dans la même langue." : ""));
         const temperature = Number(block.temperature ?? 0.7);
         let parsed;
         try { parsed = new URL(endpoint); } catch { throw new Error(where + " : adresse du service IA invalide."); }
