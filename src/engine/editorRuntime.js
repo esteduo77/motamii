@@ -114,7 +114,7 @@ export function convertEditorBlocks(blocks = []) {
         const roomVariable = String(block.roomVariable || "gameRoom").trim();
         const codeVariable = String(block.codeVariable || "roomCode").trim();
         const statusVariable = String(block.statusVariable || "roomStatus").trim();
-        const validName = (name) => /^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(name);
+        const validName = (name) => /^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(name);
         if (!appId || appId.length > 120 || !Number.isInteger(maxPlayers) || maxPlayers < 2 || maxPlayers > 16 || !validName(roomVariable) || !validName(codeVariable) || !validName(statusVariable)) throw new Error(where + " : paramètres de création de salon invalides.");
         return [{ type: "room-create", appId, roomName, maxPlayers, roomVariable, codeVariable, statusVariable }];
       }
@@ -122,21 +122,21 @@ export function convertEditorBlocks(blocks = []) {
         const roomCode = parseTextValue(block.roomCode ?? block.value ?? "");
         const roomVariable = String(block.roomVariable || "gameRoom").trim();
         const statusVariable = String(block.statusVariable || "roomStatus").trim();
-        const validName = (name) => /^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(name);
+        const validName = (name) => /^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(name);
         if (!roomCode || !validName(roomVariable) || !validName(statusVariable)) throw new Error(where + " : paramètres de connexion au salon invalides.");
         return [{ type: "room-join", roomCode, roomVariable, statusVariable }];
       }
       case "room-leave": {
         const roomId = parseTextValue(block.roomId ?? "$gameRoom.room_id");
         const statusVariable = String(block.statusVariable || "roomStatus").trim();
-        if (!roomId || !/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(statusVariable)) throw new Error(where + " : paramètres de sortie du salon invalides.");
+        if (!roomId || !/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(statusVariable)) throw new Error(where + " : paramètres de sortie du salon invalides.");
         return [{ type: "room-leave", roomId, statusVariable }];
       }
       case "room-get-players": {
         const roomId = parseTextValue(block.roomId ?? "$gameRoom.room_id");
         const playersVariable = String(block.playersVariable || "roomPlayers").trim();
         const statusVariable = String(block.statusVariable || "roomStatus").trim();
-        const validName = (name) => /^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(name);
+        const validName = (name) => /^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(name);
         if (!roomId || !validName(playersVariable) || !validName(statusVariable)) throw new Error(where + " : paramètres de lecture des joueurs invalides.");
         return [{ type: "room-get-players", roomId, playersVariable, statusVariable }];
       }
@@ -149,7 +149,7 @@ export function convertEditorBlocks(blocks = []) {
           try { payload = JSON.parse(payloadSource); } catch { payload = payloadSource; }
         }
         const statusVariable = String(block.statusVariable || "roomStatus").trim();
-        if (!roomId || !/^[A-Za-z0-9_.:-]{1,64}$/.test(eventName) || !isValidRoomPayload(payloadSource) || !/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(statusVariable)) throw new Error(where + " : paramètres d’événement invalides.");
+        if (!roomId || !/^[A-Za-z0-9_.:-]{1,64}$/.test(eventName) || !isValidRoomPayload(payloadSource) || !/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(statusVariable)) throw new Error(where + " : paramètres d’événement invalides.");
         return [{ type: "room-send-event", roomId, eventName, payload, statusVariable }];
       }
       case "room-listen": {
@@ -158,7 +158,7 @@ export function convertEditorBlocks(blocks = []) {
         const playersVariable = String(block.playersVariable || "roomPlayers").trim();
         const presenceVariable = String(block.presenceVariable || "roomPresence").trim();
         const statusVariable = String(block.statusVariable || "roomStatus").trim();
-        const validName = (name) => /^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(name);
+        const validName = (name) => /^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(name);
         if (!roomId || !validName(eventVariable) || !validName(playersVariable) || !validName(presenceVariable) || !validName(statusVariable)) throw new Error(where + " : paramètres d’écoute invalides.");
         return [{ type: "room-listen", roomId, eventVariable, playersVariable, presenceVariable, statusVariable }];
       }
