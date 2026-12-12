@@ -71,3 +71,50 @@ test("requests an email change only with an authenticated session", async () => 
   assert.deepEqual(JSON.parse(calls[1].init.body), { email: "new@example.com" });
   await assert.rejects(client.updateEmail("bad-address"), /Adresse e-mail invalide/);
 });
+
+
+test("retracks room presence after a Realtime reconnect", async () => {
+  const calls = [];
+  let subscriptionCallback;
+  let trackCount = 0;
+  let removed = false;
+  const statuses = [];
+  const presenceUpdates = [];
+  const channel = {
+    on() { return this; },
+    subscribe(callback) {
+      subscriptionCallback = callback;
+      queueMicrotask(() => callback("SUBSCRIBED"));
+      return this;
+    },
+    async track() { trackCount += 1; },
+    presenceState() { return { player-1: [{ user_id: "u1" }] }; },
+  };
+  const realtimeClient = {
+    realtime: { setAuth(token) { this.token = token; } },
+    channel() { return channel; },
+    async removeChannel() { removed = true; },
+  };
+  const client = createSupabaseAuthClient(config, {
+    fetch: mockFetch([{ status: 200, body: {
+      access_token: "room-access", refresh_token: "room-refresh",
+      expires_at: Math.floor(Date.now() / 1000) + 3600,
+      user: { id: "u1", email: "player@example.com" },
+    } }], calls),
+    realtimeClient,
+  });
+  await client.signIn("player@example.com", "password123");
+  const unsubscribe = await client.subscribeToGameRoom("12345678-1234-1234-1234-123456789abc", {
+    onStatus: (status) => statuses.push(status),
+    onPresenceChange: (presence) => presenceUpdates.push(presence),
+  });
+  await new Promise((resolve) => setImmediate(resolve));
+  subscriptionCallback("TIMED_OUT", new Error("network lost"));
+  subscriptionCallback("SUBSCRIBED");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(trackCount, 2);
+  assert.deepEqual(statuses.slice(0, 3), ["CONNECTED", "RECONNECTING", "RECONNECTED"]);
+  assert.equal(presenceUpdates.length, 2);
+  await unsubscribe();
+  assert.equal(removed, true);
+});
