@@ -257,7 +257,7 @@ test("exports sound effects and background music controls", () => {
   assert.match(output, /audioPlayers\.set\(key, player\)/);
   assert.match(output, /player\.pause\(\)/);
   assert.match(output, /player\.volume/);
-  assert.match(output, /loop: block\.type === "music-play"/);
+  assert.match(output, /loop: channel === "music" \|\| block\.loop/);
 });
 
 
