@@ -310,6 +310,28 @@ export async function runBlocks(blocks, options = {}) {
           context.variables[block.statusVariable || "cloudStatus"] = "deleted";
           break;
         }
+        case "room-create": {
+          if (!options.auth?.createGameRoom) throw new Error("Configure Supabase Auth et connecte un utilisateur avant de créer un salon.");
+          const room = await options.auth.createGameRoom(block.appId, getValue(block.roomName, context), getValue(block.maxPlayers, context));
+          context.variables[block.roomVariable || "gameRoom"] = cloneValue(room);
+          context.variables[block.codeVariable || "roomCode"] = room?.room_code || "";
+          context.variables[block.statusVariable || "roomStatus"] = "created";
+          break;
+        }
+        case "room-join": {
+          if (!options.auth?.joinGameRoom) throw new Error("Configure Supabase Auth et connecte un utilisateur avant de rejoindre un salon.");
+          const room = await options.auth.joinGameRoom(getValue(block.roomCode, context));
+          context.variables[block.roomVariable || "gameRoom"] = cloneValue(room);
+          context.variables[block.statusVariable || "roomStatus"] = room?.status || "joined";
+          break;
+        }
+        case "room-leave": {
+          if (!options.auth?.leaveGameRoom) throw new Error("Configure Supabase Auth et connecte un utilisateur avant de quitter un salon.");
+          const roomId = getValue(block.roomId, context);
+          const result = await options.auth.leaveGameRoom(roomId);
+          context.variables[block.statusVariable || "roomStatus"] = result?.status || "left";
+          break;
+        }
         case "auth-require-user": {
           if (!options.auth) throw new Error("Configure Supabase Auth dans l’onglet Comptes avant de protéger une page.");
           const session = options.auth.getSession?.();
