@@ -105,4 +105,5 @@ La première vue de **timeline globale multi-pistes** est ajoutée sous l’espa
 - [x] Porter l’horloge commune dans les jeux exportés : mouvements interpolés, séquences de costumes, démarrage décalé des sons/musiques, position de lecture initiale et arrêt des clips audio à durée définie ; les tâches planifiées s’exécutent en parallèle du script et sont annulées à l’arrêt du jeu.
 - [x] Ajouter les commandes Pause/Reprendre et un curseur de repositionnement (0 à 60 s) dans le lecteur autonome exporté, avec les méthodes `motamiiGame.pause()`, `resume()`, `seek(ms)` et `getPlaybackState()`.
 - [x] Ajouter des points de contrôle d’état dans le lecteur exporté (variables, listes, sprites, plateformes, scènes et costumes), restaurés lors du repositionnement.
+- [x] Ajouter la navigation vers le point de sauvegarde précédent/suivant dans le lecteur exporté et dans l’API `motamiiGame`.
 - [ ] Étendre le retour arrière aux effets externes (réseau, médias et autres actions non réversibles) et à une relecture déterministe des blocs.
