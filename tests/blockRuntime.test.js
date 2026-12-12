@@ -732,6 +732,21 @@ test("throttles repeated continuous multiplayer state snapshots", async () => {
 });
 
 
+test("interpolates sprite keyframes across position, size and rotation", async () => {
+  const frames = [];
+  const result = await runBlocks([
+    { type: "sprite-create", name: "hero", x: 0, y: 0 },
+    { type: "tween-sprite", name: "hero", x: 100, y: 50, width: 80, height: 60, degrees: 90, duration: 40, easing: "linear" },
+  ], { onSpritesChange: (sprites) => frames.push({ ...sprites.hero }) });
+  assert.equal(result.sprites.hero.x, 100);
+  assert.equal(result.sprites.hero.y, 50);
+  assert.equal(result.sprites.hero.width, 80);
+  assert.equal(result.sprites.hero.height, 60);
+  assert.equal(result.sprites.hero.direction, 90);
+  assert.ok(frames.length >= 2);
+  assert.ok(frames.some((frame) => frame.x > 0 && frame.x < 100));
+});
+
 test("plays sprite animation with an individual duration for each costume", async () => {
   const updates = [];
   const result = await runBlocks([
