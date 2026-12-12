@@ -199,6 +199,25 @@ export async function runBlocks(blocks, options = {}) {
   const notifySpritesChange = () => options.onSpritesChange?.(cloneValue(context.sprites));
   const timelineStartedAt = Date.now();
   const timelineTimers = new Set();
+  const timelineTasks = [];
+  const scheduleTimelineTask = (atMs, action) => {
+    const delay = Math.max(0, atMs - (Date.now() - timelineStartedAt));
+    const task = new Promise((resolve, reject) => {
+      const timer = setTimeout(async () => {
+        timelineTimers.delete(timer);
+        if (options.signal?.aborted) { reject(new Error("Exécution interrompue.")); return; }
+        try { resolve(await action()); } catch (error) { reject(error); }
+      }, delay);
+      timelineTimers.add(timer);
+      options.signal?.addEventListener("abort", () => {
+        clearTimeout(timer);
+        timelineTimers.delete(timer);
+        reject(new Error("Exécution interrompue."));
+      }, { once: true });
+    });
+    timelineTasks.push(task);
+    return task;
+  };
   const scheduleTimelineAction = (atMs, action) => {
     const delay = Math.max(0, atMs - (Date.now() - timelineStartedAt));
     const timer = setTimeout(() => {
@@ -587,7 +606,7 @@ export async function runBlocks(blocks, options = {}) {
           const y = Number(getValue(block.y ?? 80, context));
           const radius = Number(block.radius ?? 20);
           if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(radius) || radius < 1 || radius > 500) throw new Error("La position de l’objet doit être numérique et son rayon valide.");
-          context.sprites[name] = { name, sceneId: context.activeSceneId, x: Math.max(-100000, Math.min(100000, x)), y: Math.max(-100000, Math.min(100000, y)), direction: 0, appearance: String(block.appearance || "⭐"), radius, costumes: Array.isArray(block.costumes) ? block.costumes.map((item) => String(item)) : [], costumeDurations: Array.isArray(block.costumeDurations) ? block.costumeDurations.map(Number) : [], costumeIndex: 0 };
+          context.sprites[name] = { name, sceneId: context.activeSceneId, x: Math.max(-100000, Math.min(100000, x)), y: Math.max(-100000, Math.min(100000, y)), direction: 0, appearance: String(block.appearance || "⭐"), radius, costumes: Array.isArray(block.costumes) ? block.costumes.map((item) => String(item)) : [], costumeDurations: Array.isArray(block.costumeDurations) ? block.costumeDurations.map(Number) : [], costumeTimelineStarts: Array.isArray(block.costumeTimelineStarts) ? block.costumeTimelineStarts.map(Number) : [], costumeIndex: 0 };
           notifySpritesChange();
           break;
         }
@@ -856,23 +875,29 @@ export async function runBlocks(blocks, options = {}) {
           const duration = Number(block.duration);
           const fields = ["x", "y", "width", "height", "degrees"];
           const targets = fields.filter((field) => block[field] !== undefined);
-          if (!Number.isFinite(duration) || duration < 40 || duration > 10000 || !targets.length || !["linear", "ease-in", "ease-out", "ease-in-out"].includes(block.easing || "linear")) throw new Error("Paramètres d’image clé invalides.");
-          const starts = Object.fromEntries(targets.map((field) => [field, field === "degrees" ? Number(sprite.direction) || 0 : Number(sprite[field] ?? (field === "width" || field === "height" ? sprite.radius * 2 : 0))]));
-          const ends = Object.fromEntries(targets.map((field) => [field, Number(block[field])]));
-          if (targets.some((field) => !Number.isFinite(ends[field]) || (["width", "height"].includes(field) && (ends[field] < 1 || ends[field] > 2000)))) throw new Error("Valeurs cibles d’image clé invalides.");
-          const steps = Math.max(1, Math.ceil(duration / 16));
-          const ease = (t) => block.easing === "ease-in" ? t * t : block.easing === "ease-out" ? 1 - (1 - t) * (1 - t) : block.easing === "ease-in-out" ? t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2 : t;
-          for (let step = 1; step <= steps; step += 1) {
-            checkExecution();
-            const progress = ease(step / steps);
-            for (const field of targets) {
-              const value = starts[field] + (ends[field] - starts[field]) * progress;
-              if (field === "degrees") sprite.direction = ((value % 360) + 360) % 360;
-              else sprite[field] = value;
+          const startMs = Number(block.timelineStartMs ?? 0);
+          if (!Number.isFinite(duration) || duration < 40 || duration > 10000 || !targets.length || !["linear", "ease-in", "ease-out", "ease-in-out"].includes(block.easing || "linear")
+            || !Number.isFinite(startMs) || startMs < 0 || startMs > 600000) throw new Error("Paramètres d’image clé invalides.");
+          const animate = async () => {
+            const starts = Object.fromEntries(targets.map((field) => [field, field === "degrees" ? Number(sprite.direction) || 0 : Number(sprite[field] ?? (field === "width" || field === "height" ? sprite.radius * 2 : 0))]));
+            const ends = Object.fromEntries(targets.map((field) => [field, Number(block[field])]));
+            if (targets.some((field) => !Number.isFinite(ends[field]) || (["width", "height"].includes(field) && (ends[field] < 1 || ends[field] > 2000)))) throw new Error("Valeurs cibles d’image clé invalides.");
+            const steps = Math.max(1, Math.ceil(duration / 16));
+            const ease = (t) => block.easing === "ease-in" ? t * t : block.easing === "ease-out" ? 1 - (1 - t) * (1 - t) : block.easing === "ease-in-out" ? t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2 : t;
+            for (let step = 1; step <= steps; step += 1) {
+              checkExecution();
+              const progress = ease(step / steps);
+              for (const field of targets) {
+                const value = starts[field] + (ends[field] - starts[field]) * progress;
+                if (field === "degrees") sprite.direction = ((value % 360) + 360) % 360;
+                else sprite[field] = value;
+              }
+              notifySpritesChange();
+              if (step < steps) await sleep(duration / steps, options.signal);
             }
-            notifySpritesChange();
-            await sleep(duration / steps, options.signal);
-          }
+          };
+          if (block.timelineStartMs !== undefined) scheduleTimelineTask(startMs, animate);
+          else await animate();
           break;
         }
         case "animate-sprite": {
@@ -883,15 +908,36 @@ export async function runBlocks(blocks, options = {}) {
           const loops = Number(block.loops);
           if (!Number.isFinite(duration) || duration < 40 || duration > 5000) throw new Error("La durée d’une image doit être comprise entre 40 et 5000 ms.");
           if (!Number.isInteger(loops) || loops < 1 || loops > 100) throw new Error("Le nombre de cycles doit être compris entre 1 et 100.");
-          for (let cycle = 0; cycle < loops; cycle += 1) {
-            for (let index = 0; index < sprite.costumes.length; index += 1) {
-              checkExecution();
-              sprite.costumeIndex = index;
-              sprite.appearance = sprite.costumes[index];
-              options.onSpritesChange?.(cloneValue(context.sprites));
-              const frameDuration = Number(sprite.costumeDurations?.[index] ?? duration);
-              if (!Number.isFinite(frameDuration) || frameDuration < 40 || frameDuration > 5000) throw new Error("La durée du costume " + (index + 1) + " doit être comprise entre 40 et 5 000 ms.");
-              await sleep(frameDuration, options.signal);
+          const starts = sprite.costumeTimelineStarts;
+          if (Array.isArray(starts) && starts.length === sprite.costumes.length) {
+            const durations = sprite.costumes.map((_costume, index) => Number(sprite.costumeDurations?.[index] ?? duration));
+            if (durations.some((value) => !Number.isFinite(value) || value < 40 || value > 5000)
+              || starts.some((value) => !Number.isFinite(value) || value < 0 || value > 600000)) {
+              throw new Error("Placement ou durée du costume invalide.");
+            }
+            const cycleDuration = Math.max(...starts.map((start, index) => start + durations[index]), 40);
+            for (let cycle = 0; cycle < loops; cycle += 1) {
+              for (let index = 0; index < sprite.costumes.length; index += 1) {
+                const atMs = Number(block.timelineStartMs ?? 0) + cycle * cycleDuration + starts[index];
+                scheduleTimelineTask(atMs, () => {
+                  checkExecution();
+                  sprite.costumeIndex = index;
+                  sprite.appearance = sprite.costumes[index];
+                  notifySpritesChange();
+                });
+              }
+            }
+          } else {
+            for (let cycle = 0; cycle < loops; cycle += 1) {
+              for (let index = 0; index < sprite.costumes.length; index += 1) {
+                checkExecution();
+                sprite.costumeIndex = index;
+                sprite.appearance = sprite.costumes[index];
+                notifySpritesChange();
+                const frameDuration = Number(sprite.costumeDurations?.[index] ?? duration);
+                if (!Number.isFinite(frameDuration) || frameDuration < 40 || frameDuration > 5000) throw new Error("La durée du costume " + (index + 1) + " doit être comprise entre 40 et 5 000 ms.");
+                await sleep(frameDuration, options.signal);
+              }
             }
           }
           break;
@@ -1061,6 +1107,7 @@ export async function runBlocks(blocks, options = {}) {
   };
 
   await execute(blocks);
+  if (timelineTasks.length) await Promise.all(timelineTasks);
   return {
     variables: context.variables,
     lists: context.lists,
