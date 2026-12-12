@@ -532,7 +532,7 @@ Quand un bloc **Synchroniser l’état du jeu** publie un objet `state` contenan
 
 Les sprites distants peuvent aussi transmettre `animation` (ou `animationState`) avec l’une des valeurs `idle`, `walk`, `run` ou `jump`. L’aperçu applique alors une animation CSS légère.
 
-### Timeline et prévisualisation des animations
+### Images clés et mouvements interpolés\n\nLe nouveau bloc **Animer vers une image clé** (`tween-sprite`) fait évoluer progressivement un sprite vers une cible pendant 40 à 10 000 ms. Il peut animer les coordonnées `x` et `y`, la largeur `width`, la hauteur `height` et l’orientation `degrees`. Les transitions disponibles sont `linear`, `ease-in`, `ease-out` et `ease-in-out`. Les propriétés non indiquées restent inchangées. Le moteur actualise l’aperçu à chaque pas d’animation ; le même bloc est disponible dans les jeux 2D exportés.\n\n### Timeline et prévisualisation des animations
 
 L’Atelier graphique présente les costumes dans une timeline horizontale. On peut sélectionner une image, modifier son nom, la déplacer avant ou après les autres, la supprimer (en conservant toujours au moins une image) et lancer une prévisualisation en boucle. La lecture respecte la durée individuelle de chaque costume. L’ordre affiché dans la timeline est celui transmis au sprite lors de l’association des costumes au bloc **Créer un objet**.
 
