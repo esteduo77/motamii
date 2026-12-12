@@ -197,6 +197,22 @@ export async function runBlocks(blocks, options = {}) {
     options.onScenesChange?.(cloneValue(context.scenes), context.activeSceneId, cloneValue(context.sprites));
   };
   const notifySpritesChange = () => options.onSpritesChange?.(cloneValue(context.sprites));
+  const timelineStartedAt = Date.now();
+  const timelineTimers = new Set();
+  const scheduleTimelineAction = (atMs, action) => {
+    const delay = Math.max(0, atMs - (Date.now() - timelineStartedAt));
+    const timer = setTimeout(() => {
+      timelineTimers.delete(timer);
+      if (!options.signal?.aborted) action();
+    }, delay);
+    timelineTimers.add(timer);
+    return timer;
+  };
+  const clearTimelineTimers = () => {
+    for (const timer of timelineTimers) clearTimeout(timer);
+    timelineTimers.clear();
+  };
+  options.signal?.addEventListener("abort", clearTimelineTimers, { once: true });
 
   const checkExecution = () => {
     if (options.signal?.aborted) throw new Error("Exécution interrompue.");
@@ -915,7 +931,19 @@ export async function runBlocks(blocks, options = {}) {
           if (!name || name.length > 80 || !Number.isFinite(volume) || volume < 0 || volume > 1 || !String(block.src || "").trim()) {
             throw new Error("Paramètres audio invalides.");
           }
-          options.onAudioAction?.({ type: "play", channel, name, src: String(block.src), volume, loop: channel === "music" || Boolean(block.loop) });
+          const startMs = Number(block.timelineStartMs ?? 0);
+          const durationMs = Number(block.timelineDurationMs ?? 700);
+          if (!Number.isFinite(startMs) || startMs < 0 || startMs > 600000
+            || !Number.isFinite(durationMs) || durationMs < 100 || durationMs > 600000) {
+            throw new Error("Placement ou durée du clip audio invalide.");
+          }
+          const play = () => options.onAudioAction?.({ type: "play", channel, name, src: String(block.src), volume, loop: channel === "music" || Boolean(block.loop) });
+          const stop = () => options.onAudioAction?.({ type: "stop", channel, name });
+          if (startMs <= Date.now() - timelineStartedAt) play();
+          else scheduleTimelineAction(startMs, play);
+          if (channel === "sound" || !Boolean(block.loop)) {
+            scheduleTimelineAction(startMs + durationMs, stop);
+          }
           break;
         }
         case "audio-stop": {
