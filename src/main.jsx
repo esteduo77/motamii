@@ -723,17 +723,38 @@ function App() {
       : block.type.startsWith("event-") ? [{ key: "body", label: "EXÉCUTER", items: block.body || [] }] : [];
 
     return <React.Fragment key={block.id}>
-      <article draggable
+      <article draggable data-block-id={block.id} data-parent-id={parentId || ""} data-slot={slot || ""} data-index={index}
         onDragStart={(event) => { event.stopPropagation(); dragId.current = block.id; event.dataTransfer?.setData("text/plain", String(block.id)); }}
         onDragEnd={() => { dragId.current = null; }}
         onDragOver={(event) => event.preventDefault()}
         onDrop={(event) => onDrop(event, { parentId, slot, index })}
         onClick={() => setSelected(block.id)}
         className={`workspace-block ${selected === block.id ? "selected" : ""} ${color}`}>
-        <div className="block-topline"><span className="drag-grip">⠿</span><span className="block-type-icon"><Icon size={15}/></span><b>{block.label}</b><span className="block-index">#{index + 1}</span><span className="block-order-controls"><button type="button" aria-label="Monter le bloc" onClick={(event) => { event.stopPropagation(); moveBlockByStep(block.id, -1); }}>↑</button><button type="button" aria-label="Descendre le bloc" onClick={(event) => { event.stopPropagation(); moveBlockByStep(block.id, 1); }}>↓</button></span><button className="delete-block" onClick={(event) => { event.stopPropagation(); removeBlock(block.id); }} title="Supprimer"><X size={14}/></button></div>
+        <div className="block-topline"><span className="drag-grip" role="button" tabIndex={0} aria-label="Déplacer le bloc" onTouchStart={(event) => { event.stopPropagation(); dragId.current = block.id; }} onTouchMove={(event) => { if (dragId.current != null) event.preventDefault(); }} onTouchEnd={(event) => {
+          event.stopPropagation();
+          const sourceId = dragId.current;
+          dragId.current = null;
+          if (sourceId == null) return;
+          const touch = event.changedTouches?.[0];
+          const targetElement = touch ? document.elementFromPoint(touch.clientX, touch.clientY) : null;
+          const targetBlock = targetElement?.closest?.("[data-block-id]");
+          const targetSlot = targetElement?.closest?.("[data-drop-parent]");
+          if (targetBlock) {
+            const parentId = targetBlock.dataset.parentId || null;
+            const target = { parentId, slot: targetBlock.dataset.slot || null, index: Number(targetBlock.dataset.index) };
+            setBlocks((old) => moveBlock(old, sourceId, target));
+          } else if (targetSlot) {
+            setBlocks((old) => moveBlock(old, sourceId, { parentId: targetSlot.dataset.dropParent || null, slot: targetSlot.dataset.dropSlot || null }));
+          }
+        }} onKeyDown={(event) => {
+          if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+            event.preventDefault();
+            moveBlockByStep(block.id, event.key === "ArrowUp" ? -1 : 1);
+          }
+        }}>⠿</span><span className="block-type-icon"><Icon size={15}/></span><b>{block.label}</b><span className="block-index">#{index + 1}</span><span className="block-order-controls"><button type="button" aria-label="Monter le bloc" onClick={(event) => { event.stopPropagation(); moveBlockByStep(block.id, -1); }}>↑</button><button type="button" aria-label="Descendre le bloc" onClick={(event) => { event.stopPropagation(); moveBlockByStep(block.id, 1); }}>↓</button></span><button className="delete-block" onClick={(event) => { event.stopPropagation(); removeBlock(block.id); }} title="Supprimer"><X size={14}/></button></div>
         <div className="block-summary">{block.type === "auth-require-user" ? "Si un utilisateur est connecté, exécuter CONNECTÉ ; sinon NON CONNECTÉ" : renderBlockValue(block.value)}{block.action ? <span className="block-action"> → {block.action}</span> : null}</div>
         {slots.length > 0 && <div className="nested-slots">{slots.map((nested) =>
-          <div className="nested-slot" key={nested.key} onDragOver={(event) => event.preventDefault()} onDrop={(event) => onDrop(event, { parentId: block.id, slot: nested.key })}>
+          <div className="nested-slot" key={nested.key} data-drop-parent={block.id} data-drop-slot={nested.key} onDragOver={(event) => event.preventDefault()} onDrop={(event) => onDrop(event, { parentId: block.id, slot: nested.key })}>
             <b>{nested.label}</b>
             <div className="nested-stack">{nested.items.map((child, childIndex) => renderBlock(child, childIndex, block.id, nested.key))}</div>
             <button onClick={(event) => { event.stopPropagation(); addBlock("text", block.id, nested.key); }}>+ Ajouter un bloc</button>
