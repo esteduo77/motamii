@@ -140,7 +140,7 @@ test("exports sprite movement, rotation, costume changes and timed animations", 
     { type: "set-sprite-costume", name: "hero", index: 1 },
     { type: "next-sprite-costume", name: "hero" },
     { type: "animate-sprite", name: "hero", duration: 120, loops: 2 },
-    { type: "tween-sprite", name: "hero", x: 300, y: 220, width: 90, degrees: 270, duration: 400, easing: "ease-out" },
+    { type: "tween-sprite", name: "hero", x: 300, y: 220, width: 90, degrees: 270, duration: 400, easing: "ease-out", timelineStartMs: 250 },
     { type: "event-click", body: [
       { type: "move-sprite", name: "hero", distance: 10 },
       { type: "next-sprite-costume", name: "hero" },
@@ -156,7 +156,9 @@ test("exports sprite movement, rotation, costume changes and timed animations", 
   assert.match(output, /case "tween-sprite"/);
   assert.match(output, /const ease = \(t\)/);
   assert.match(output, /costumeControlled\.add/);
-  assert.match(output, /window\.setTimeout\(resolve, frameDuration\)/);
+  assert.match(output, /scheduleTimelineTask/);
+  assert.match(output, /timelineElapsed/);
+  assert.match(output, /timelineStartMs/);
   assert.match(output, /runEvent\("event-click", key\)/);
 });
 
@@ -220,6 +222,23 @@ test("exports dynamic sprite creation, deletion and cloning blocks", () => {
   assert.match(output, /node\.addEventListener\("pointerdown"/);
 });
 
+
+test("exports synchronized timeline scheduling for sprite and audio clips", () => {
+  const blocks = [
+    { type: "sprite-create", name: "hero", x: 100, y: 100, appearance: "🐱", costumes: ["🐱", "🐯"], costumeDurations: [120, 180], costumeTimelineStarts: [0, 120] },
+    { type: "tween-sprite", name: "hero", x: 260, duration: 500, easing: "ease-in-out", timelineStartMs: 300 },
+    { type: "audio-play", name: "click", src: "assets/click.mp3", volume: 0.7, timelineStartMs: 450, timelineDurationMs: 900 },
+    { type: "music-play", src: "assets/music.mp3", volume: 0.4, timelineStartMs: 0 },
+  ];
+  const output = generateGameProject({ level, blocks }).files["main.js"];
+  assert.doesNotThrow(() => new vm.Script(output));
+  assert.match(output, /const timelineStartedAt = performance\.now\(\)/);
+  assert.match(output, /function scheduleTimelineTask/);
+  assert.match(output, /costumeTimelineStarts/);
+  assert.match(output, /timelineDurationMs/);
+  assert.match(output, /seekMs: elapsed/);
+  assert.match(output, /await waitForTimelineTasks\(\)/);
+});
 
 test("exports sound effects and background music controls", () => {
   const blocks = [
