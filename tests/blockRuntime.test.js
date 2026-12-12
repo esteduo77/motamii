@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { runBlocks, stepPhysicsWorld } from "../src/engine/blockRuntime.js";
+import { createPlaybackClock, runBlocks, stepPhysicsWorld } from "../src/engine/blockRuntime.js";
 
 test("runs variables, arithmetic updates and conditions", async () => {
   const result = await runBlocks([
@@ -830,4 +830,34 @@ test("plays costume clips at their saved timeline offsets on the shared clock", 
   assert.equal(result.sprites.hero.appearance, "frame-b");
   assert.ok(frames.some((frame) => frame.appearance === "frame-a" && frame.elapsed >= 10));
   assert.ok(frames.some((frame) => frame.appearance === "frame-b" && frame.elapsed >= 85));
+});
+
+
+test("pauses and resumes the shared playback clock without consuming paused time", async () => {
+  const clock = createPlaybackClock();
+  const controller = new AbortController();
+  const started = clock.elapsed();
+  let finished = false;
+  const waiting = clock.sleep(100, controller.signal).then(() => { finished = true; });
+  await new Promise((resolve) => setTimeout(resolve, 35));
+  clock.pause();
+  const pausedAt = clock.elapsed();
+  await new Promise((resolve) => setTimeout(resolve, 80));
+  assert.equal(clock.isPaused(), true);
+  assert.equal(clock.elapsed(), pausedAt);
+  assert.equal(finished, false);
+  clock.resume();
+  await waiting;
+  assert.equal(clock.isPaused(), false);
+  assert.ok(clock.elapsed() - started >= 90);
+  assert.equal(finished, true);
+});
+
+test("aborts a paused playback clock sleep immediately", async () => {
+  const clock = createPlaybackClock();
+  const controller = new AbortController();
+  clock.pause();
+  const waiting = clock.sleep(1000, controller.signal);
+  controller.abort();
+  await assert.rejects(waiting, /Exécution interrompue/);
 });
