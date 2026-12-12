@@ -94,4 +94,5 @@ La première vue de **timeline globale multi-pistes** est ajoutée sous l’espa
 - [x] Déplacer les clips sur leur piste par glisser-déposer.
 - [x] Ajuster les durées des clips par pas de 100 ms.
 - [x] Conserver les placements et durées dans les données du projet.
-- [ ] Relier la lecture globale au moteur d’exécution pour déclencher réellement les animations, costumes et sons sur une horloge commune.
+- [x] Déclencher les blocs de lecture audio/musique selon leur placement `timelineStartMs`, sans bloquer l’exécution des autres blocs ; arrêter les clips sonores selon `timelineDurationMs`.
+- [ ] Déclencher les animations et changements de costumes sur cette même horloge, puis relier le curseur de la timeline à une lecture/pause/position réelle du projet.
