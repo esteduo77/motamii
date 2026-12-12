@@ -576,3 +576,19 @@ test("generates a fictional non-routable phone number in a variable", async () =
 test("rejects an invalid destination variable for fictional phone generation", async () => {
   await assert.rejects(runBlocks([{ type: "generate-phone-number", name: "" }]), /Nom de variable de numéro invalide/);
 });
+
+
+test("validates email address syntax without claiming mailbox existence", async () => {
+  const result = await runBlocks([
+    { type: "validate-email", name: "valid", address: "person@example.org" },
+    { type: "validate-email", name: "invalid", address: "not-an-email" },
+    { type: "validate-email", name: "variableValue", address: { kind: "variable", name: "sourceEmail" } },
+  ], { variables: { sourceEmail: "hello@domain.fr" } });
+  assert.equal(result.variables.valid, true);
+  assert.equal(result.variables.invalid, false);
+  assert.equal(result.variables.variableValue, true);
+});
+
+test("rejects an invalid result variable for email validation", async () => {
+  await assert.rejects(runBlocks([{ type: "validate-email", name: "", address: "a@b.co" }]), /validation e-mail/);
+});
