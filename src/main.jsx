@@ -1066,7 +1066,7 @@ function App() {
       </header>
 
       <div className="subbar">
-        <div className="project-switch"><button className={projectType === "site" ? "switch-active" : ""} onClick={() => setProjectType("site")}><Globe2 size={15}/> Site web</button><button className={projectType === "app" ? "switch-active" : ""} onClick={() => setProjectType("app")}><Smartphone size={15}/> Application</button><button className={projectType === "game" ? "switch-active" : ""} onClick={() => setProjectType("game")}><Gamepad2 size={15}/> Jeu</button></div>
+        <nav className="motamii-main-tabs" aria-label="Navigation Motamii"><button className={tab === "blocks" && rightTab !== "sprites" && rightTab !== "costs" ? "motamii-tab-active" : ""} onClick={() => { setTab("blocks"); setRightTab("properties"); }}>Codes</button><button className={rightTab === "sprites" ? "motamii-tab-active" : ""} onClick={() => setRightTab("sprites")}>Icônes d’app</button><button className={rightTab === "costs" ? "motamii-tab-active" : ""} onClick={() => setRightTab("costs")}>Paiement</button></nav>
         <div className="subbar-right"><span className="autosave"><span className="tiny-dot"/> Éditeur visuel</span><button className="icon-button" title="Paramètres" onClick={() => notify("Paramètres du projet bientôt disponibles")}><Settings2 size={17}/></button></div>
       </div>
 
