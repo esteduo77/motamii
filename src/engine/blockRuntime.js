@@ -757,6 +757,15 @@ export async function runBlocks(blocks, options = {}) {
           } else context.variables[block.name] = String(answer ?? "");
           break;
         }
+        case "validate-email": {
+          const name = String(block.name || "").trim();
+          if (!/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(name)) throw new Error("Nom de variable de validation e-mail invalide.");
+          const address = String(getValue(block.address, context) ?? "").trim();
+          const valid = address.length <= 254 && /^[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]{2,}$/.test(address)
+            && address.split("@")[0].length <= 64 && !address.includes("..");
+          context.variables[name] = valid;
+          break;
+        }
         case "generate-phone-number": {
           const name = String(block.name || "").trim();
           if (!/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(name)) throw new Error("Nom de variable de numéro invalide.");
