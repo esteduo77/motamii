@@ -27,16 +27,51 @@ create index if not exists motamii_game_room_players_user_idx
 alter table public.motamii_game_rooms enable row level security;
 alter table public.motamii_game_room_players enable row level security;
 
+-- Keep authorization helpers outside exposed schemas and avoid recursive RLS policies.
+create schema if not exists private;
+revoke all on schema private from public;
+grant usage on schema private to authenticated;
+
+create or replace function private.is_motamii_room_member(p_room_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $
+  select (select auth.uid()) is not null
+    and exists (
+      select 1 from public.motamii_game_room_players p
+      where p.room_id = p_room_id and p.user_id = (select auth.uid())
+    );
+$;
+
+create or replace function private.is_motamii_room_owner(p_room_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $
+  select (select auth.uid()) is not null
+    and exists (
+      select 1 from public.motamii_game_rooms r
+      where r.id = p_room_id and r.owner_id = (select auth.uid())
+    );
+$;
+
+revoke all on function private.is_motamii_room_member(uuid) from public, anon;
+revoke all on function private.is_motamii_room_owner(uuid) from public, anon;
+grant execute on function private.is_motamii_room_member(uuid) to authenticated;
+grant execute on function private.is_motamii_room_owner(uuid) to authenticated;
+
 drop policy if exists "Room members can read their rooms" on public.motamii_game_rooms;
 create policy "Room members can read their rooms"
   on public.motamii_game_rooms
   for select to authenticated
   using (
     owner_id = (select auth.uid())
-    or exists (
-      select 1 from public.motamii_game_room_players p
-      where p.room_id = id and p.user_id = (select auth.uid())
-    )
+    or private.is_motamii_room_member(id)
   );
 
 drop policy if exists "Users can create their own game rooms" on public.motamii_game_rooms;
@@ -64,26 +99,15 @@ create policy "Room participants can read the player list"
   for select to authenticated
   using (
     user_id = (select auth.uid())
-    or exists (
-      select 1 from public.motamii_game_rooms r
-      where r.id = room_id and r.owner_id = (select auth.uid())
-    )
-    or exists (
-      select 1 from public.motamii_game_room_players me
-      where me.room_id = room_id and me.user_id = (select auth.uid())
-    )
+    or private.is_motamii_room_owner(room_id)
+    or private.is_motamii_room_member(room_id)
   );
 
 drop policy if exists "Room owners can add participants" on public.motamii_game_room_players;
 create policy "Room owners can add participants"
   on public.motamii_game_room_players
   for insert to authenticated
-  with check (
-    exists (
-      select 1 from public.motamii_game_rooms r
-      where r.id = room_id and r.owner_id = (select auth.uid())
-    )
-  );
+  with check (private.is_motamii_room_owner(room_id));
 
 drop policy if exists "Participants can leave and owners can remove them" on public.motamii_game_room_players;
 create policy "Participants can leave and owners can remove them"
@@ -91,10 +115,7 @@ create policy "Participants can leave and owners can remove them"
   for delete to authenticated
   using (
     user_id = (select auth.uid())
-    or exists (
-      select 1 from public.motamii_game_rooms r
-      where r.id = room_id and r.owner_id = (select auth.uid())
-    )
+    or private.is_motamii_room_owner(room_id)
   );
 
 create or replace function public.motamii_add_room_owner()
