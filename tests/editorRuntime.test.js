@@ -639,3 +639,26 @@ test("converts and validates continuous multiplayer sync interval", () => {
     { type: "room-sync-state", roomId: "$gameRoom", state: "$gameState", intervalMs: 20 },
   ]), /paramètres de synchronisation invalides/);
 });
+
+
+test("converts and runs an AI generation block with a configured backend", async () => {
+  const result = await runEditorProject([
+    { type: "ai-generate", endpoint: "https://ai.example.test/generate", prompt: "Donne une idée", responseVariable: "idea", statusVariable: "aiStatus", errorVariable: "aiError", temperature: "0.5" },
+  ], {
+    fetch: async (_url, init) => {
+      const body = JSON.parse(init.body);
+      assert.equal(body.prompt, "Donne une idée");
+      assert.equal(body.temperature, 0.5);
+      return { ok: true, status: 200, text: async () => JSON.stringify({ output: "Un jeu de labyrinthe" }) };
+    },
+  });
+  assert.equal(result.variables.idea, "Un jeu de labyrinthe");
+  assert.equal(result.variables.aiStatus, "success");
+  assert.equal(result.warnings.length, 0);
+});
+
+test("rejects AI blocks without a valid backend URL or output variable", () => {
+  assert.throws(() => convertEditorBlocks([
+    { type: "ai-generate", endpoint: "file:///private", responseVariable: "answer" },
+  ]), /adresse du service IA invalide/);
+});
