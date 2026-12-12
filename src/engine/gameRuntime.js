@@ -27,6 +27,12 @@ export function generateGameProject({ name = "Jeu Motamii", level, blocks = [] }
     <nav id="scene-navigation" class="scene-navigation" aria-label="Scènes du jeu"></nav>
     <div id="game-viewport" class="game-viewport" tabindex="0" aria-label="Zone de jeu. Utilisez les flèches ou A et D pour bouger, Espace pour sauter.">
       <div id="game-world" class="game-world"></div>
+      <div class="game-playback-controls" aria-label="Commandes de lecture">
+        <button type="button" id="game-playback-toggle" aria-pressed="false">Pause</button>
+        <label for="game-timeline-seek">Position</label>
+        <input id="game-timeline-seek" type="range" min="0" max="60000" step="50" value="0">
+        <output id="game-timeline-position">0,0 s</output>
+      </div>
       <div class="game-touch-controls" aria-label="Commandes tactiles">
         <div class="game-touch-directions">
           <button type="button" data-game-key="arrowleft" aria-label="Aller à gauche">←</button>
@@ -55,6 +61,10 @@ body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px}
 .game-sprite img{width:100%;height:100%;object-fit:contain;pointer-events:none}
 .game-platform{position:absolute;border-radius:5px;background:#72563c;border:1px solid #4b3828}
 .game-help{color:#cbd5e1;font-size:13px}
+.game-playback-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding:10px 12px;border-radius:10px;background:#1f2937;color:#e5e7eb;font-size:13px}
+.game-playback-controls button{border:0;border-radius:7px;padding:7px 12px;background:#7658ee;color:white;font:inherit;cursor:pointer}
+.game-playback-controls input{flex:1;min-width:120px;accent-color:#9b87f5}
+.game-playback-controls output{min-width:48px;text-align:right;font-variant-numeric:tabular-nums}
 .game-touch-controls{position:absolute;z-index:10;left:12px;right:12px;bottom:12px;display:flex;align-items:flex-end;justify-content:space-between;pointer-events:none;touch-action:none}
 .game-touch-directions{display:flex;gap:9px}
 .game-touch-controls button{width:54px;height:54px;border:1px solid #ffffff66;border-radius:15px;background:#222638dc;color:#fff;font-size:25px;font-weight:700;box-shadow:0 3px 12px #0005;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -82,17 +92,89 @@ const EVENTS = ${safeJson(eventHandlers)};
   const costumeControlled = new Set();
   let instructionCount = 0;
   let stopped = false;
-  const timelineStartedAt = performance.now();
+  let timelineOffsetMs = 0;
+  let timelineAnchor = performance.now();
+  let timelinePaused = false;
   const timelineTimers = new Map();
   const timelineTasks = [];
+  const playbackToggle = document.getElementById("game-playback-toggle");
+  const timelineSeek = document.getElementById("game-timeline-seek");
+  const timelinePosition = document.getElementById("game-timeline-position");
+  const mediaPlayingBeforePause = new Set();
 
-  function timelineElapsed() { return Math.max(0, performance.now() - timelineStartedAt); }
+  function timelineElapsed() {
+    return Math.max(0, timelineOffsetMs + (timelinePaused ? 0 : performance.now() - timelineAnchor));
+  }
+
+  function updatePlaybackControls() {
+    if (playbackToggle) {
+      playbackToggle.textContent = timelinePaused ? "Reprendre" : "Pause";
+      playbackToggle.setAttribute("aria-pressed", String(timelinePaused));
+    }
+    if (timelineSeek) timelineSeek.value = String(Math.min(Number(timelineSeek.max) || 60000, timelineElapsed()));
+    if (timelinePosition) timelinePosition.textContent = (timelineElapsed() / 1000).toFixed(1).replace(".", ",") + " s";
+  }
+
+  function pauseTimeline() {
+    if (stopped || timelinePaused) return;
+    timelineOffsetMs = timelineElapsed();
+    timelinePaused = true;
+    for (const [key, player] of audioPlayers) {
+      if (!player.paused && !player.ended) mediaPlayingBeforePause.add("audio:" + key);
+      player.pause();
+    }
+    for (const [key, player] of videoPlayers) {
+      if (!player.paused && !player.ended) mediaPlayingBeforePause.add("video:" + key);
+      player.pause();
+    }
+    updatePlaybackControls();
+  }
+
+  function resumeTimeline() {
+    if (stopped || !timelinePaused) return;
+    timelineAnchor = performance.now();
+    timelinePaused = false;
+    for (const [key, player] of audioPlayers) {
+      if (mediaPlayingBeforePause.has("audio:" + key)) {
+        const playback = player.play();
+        if (playback && typeof playback.catch === "function") playback.catch(() => {});
+      }
+    }
+    for (const [key, player] of videoPlayers) {
+      if (mediaPlayingBeforePause.has("video:" + key)) {
+        const playback = player.play();
+        if (playback && typeof playback.catch === "function") playback.catch(() => {});
+      }
+    }
+    mediaPlayingBeforePause.clear();
+    updatePlaybackControls();
+  }
+
+  function seekTimeline(milliseconds) {
+    if (!timelinePaused || stopped) return false;
+    const target = Number(milliseconds);
+    if (!Number.isFinite(target) || target < 0 || target > 60000) return false;
+    timelineOffsetMs = target;
+    timelineAnchor = performance.now();
+    updatePlaybackControls();
+    return true;
+  }
 
   function timelineSleep(ms) {
     return new Promise((resolve) => {
       if (stopped || ms <= 0) { resolve(); return; }
-      const timer = window.setTimeout(() => { timelineTimers.delete(timer); resolve(); }, ms);
-      timelineTimers.set(timer, resolve);
+      const target = timelineElapsed() + ms;
+      let timer;
+      const check = () => {
+        if (stopped || timelineElapsed() >= target) {
+          if (timer !== undefined) { window.clearTimeout(timer); timelineTimers.delete(timer); }
+          resolve();
+          return;
+        }
+        timer = window.setTimeout(check, 16);
+        timelineTimers.set(timer, resolve);
+      };
+      check();
     });
   }
 
@@ -907,7 +989,13 @@ const EVENTS = ${safeJson(eventHandlers)};
     animationFrame = window.requestAnimationFrame(frame);
   }
 
+  if (playbackToggle) playbackToggle.addEventListener("click", () => timelinePaused ? resumeTimeline() : pauseTimeline());
+  if (timelineSeek) timelineSeek.addEventListener("input", () => {
+    if (!timelinePaused) pauseTimeline();
+    seekTimeline(Number(timelineSeek.value));
+  });
   window.addEventListener("resize", updateCamera);
+  window.setInterval(updatePlaybackControls, 100);
   switchScene(activeSceneId);
   runScript(PROGRAM).catch((error) => console.error("Erreur dans le programme Motamii :", error));
   viewport.focus({ preventScroll: true });
@@ -918,8 +1006,12 @@ const EVENTS = ${safeJson(eventHandlers)};
     getLevel: () => LEVEL,
     getVariables: () => ({ ...variables }),
     getLists: () => ({ ...lists }),
+    getPlaybackState: () => ({ paused: timelinePaused, elapsedMs: timelineElapsed() }),
+    pause: pauseTimeline,
+    resume: resumeTimeline,
+    seek: seekTimeline,
     run: () => runScript(PROGRAM),
-    stop: () => { stopped = true; if (animationFrame) window.cancelAnimationFrame(animationFrame); for (const [timer, resolve] of timelineTimers) { window.clearTimeout(timer); resolve(); } timelineTimers.clear(); keys.clear(); for (const player of audioPlayers.values()) player.pause(); audioPlayers.clear(); for (const player of videoPlayers.values()) { player.pause(); player.remove(); } videoPlayers.clear(); },
+    stop: () => { stopped = true; if (animationFrame) window.cancelAnimationFrame(animationFrame); for (const [timer, resolve] of timelineTimers) { window.clearTimeout(timer); resolve(); } timelineTimers.clear(); keys.clear(); for (const player of audioPlayers.values()) player.pause(); audioPlayers.clear(); for (const player of videoPlayers.values()) { player.pause(); player.remove(); } videoPlayers.clear(); mediaPlayingBeforePause.clear(); },
   };
 })();`;
 
