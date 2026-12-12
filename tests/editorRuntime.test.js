@@ -504,3 +504,11 @@ test("converts the authenticated email change block", () => {
   assert.deepEqual(converted.blocks, [{ type: "auth-update-email", email: { kind: "variable", name: "newEmail" }, statusVariable: "emailStatus" }]);
   assert.throws(() => convertEditorBlocks([{ type: "auth-update-email", email: "", statusVariable: "emailStatus" }]), /adresse e-mail/);
 });
+
+test("converts and runs the fictional phone number generator", async () => {
+  const result = await runEditorProject([{ type: "generate-phone-number", value: "telephoneTest" }], {
+    random: () => 0.4,
+  });
+  assert.equal(result.variables.telephoneTest, "+999 444 444 444");
+  assert.throws(() => convertEditorBlocks([{ type: "generate-phone-number", value: "" }]), /nom de variable de numéro/);
+});
