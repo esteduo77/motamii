@@ -684,6 +684,28 @@ function App() {
     dragId.current = null;
   };
 
+  const moveBlockByStep = (blockId, direction) => {
+    const find = (items, parentId = null, slot = null) => {
+      for (let index = 0; index < items.length; index += 1) {
+        const item = items[index];
+        if (item.id === blockId) return { parentId, slot, index };
+        for (const childSlot of ["then", "else", "body"]) {
+          const found = find(item[childSlot] || [], item.id, childSlot);
+          if (found) return found;
+        }
+      }
+      return null;
+    };
+    const location = find(blocks);
+    if (!location) return;
+    const siblings = location.parentId
+      ? (findBlockInTree(blocks, location.parentId)?.[location.slot] || [])
+      : blocks;
+    const targetIndex = Math.max(0, Math.min(location.index + direction, siblings.length - 1));
+    if (targetIndex === location.index) return;
+    setBlocks((old) => moveBlock(old, blockId, { parentId: location.parentId, slot: location.slot, index: targetIndex }));
+  };
+
   const renderBlock = (block, index, parentId = null, slot = null) => {
     const meta = catalog.flatMap((category) => category.items).find((item) => item[0] === block.type);
     const Icon = meta?.[3] || Blocks;
@@ -694,7 +716,6 @@ function App() {
       : block.type.startsWith("event-") ? [{ key: "body", label: "EXÉCUTER", items: block.body || [] }] : [];
 
     return <React.Fragment key={block.id}>
-      <div className="block-connector"/>
       <article draggable
         onDragStart={(event) => { event.stopPropagation(); dragId.current = block.id; event.dataTransfer?.setData("text/plain", String(block.id)); }}
         onDragEnd={() => { dragId.current = null; }}
@@ -702,7 +723,7 @@ function App() {
         onDrop={(event) => onDrop(event, { parentId, slot, index })}
         onClick={() => setSelected(block.id)}
         className={`workspace-block ${selected === block.id ? "selected" : ""} ${color}`}>
-        <div className="block-topline"><span className="drag-grip">⠿</span><span className="block-type-icon"><Icon size={15}/></span><b>{block.label}</b><span className="block-index">#{index + 1}</span><button className="delete-block" onClick={(event) => { event.stopPropagation(); removeBlock(block.id); }} title="Supprimer"><X size={14}/></button></div>
+        <div className="block-topline"><span className="drag-grip">⠿</span><span className="block-type-icon"><Icon size={15}/></span><b>{block.label}</b><span className="block-index">#{index + 1}</span><span className="block-order-controls"><button type="button" aria-label="Monter le bloc" onClick={(event) => { event.stopPropagation(); moveBlockByStep(block.id, -1); }}>↑</button><button type="button" aria-label="Descendre le bloc" onClick={(event) => { event.stopPropagation(); moveBlockByStep(block.id, 1); }}>↓</button></span><button className="delete-block" onClick={(event) => { event.stopPropagation(); removeBlock(block.id); }} title="Supprimer"><X size={14}/></button></div>
         <div className="block-summary">{block.type === "auth-require-user" ? "Si un utilisateur est connecté, exécuter CONNECTÉ ; sinon NON CONNECTÉ" : block.value || "Configurer ce bloc"}{block.action ? <span className="block-action"> → {block.action}</span> : null}</div>
         {slots.length > 0 && <div className="nested-slots">{slots.map((nested) =>
           <div className="nested-slot" key={nested.key} onDragOver={(event) => event.preventDefault()} onDrop={(event) => onDrop(event, { parentId: block.id, slot: nested.key })}>
@@ -1460,7 +1481,7 @@ function App() {
           <div className="block-canvas" onDragOver={(event) => event.preventDefault()} onDrop={(event) => onDrop(event, { index: blocks.length })}>
             <div className="canvas-grid"/>
             {blocks.length === 0 ? <div className="empty-workspace"><span className="empty-icon"><Blocks size={28}/></span><h3>Ton espace de création est vide</h3><p>Choisis un bloc dans la bibliothèque à gauche pour commencer.</p><button onClick={() => addBlock("heading")}><Plus size={16}/> Ajouter un titre</button></div> :
-              <div className="stack">{blocks.map((block, index) => renderBlock(block, index))}<div className="block-connector end-connector"/><button className="add-here" onClick={() => addBlock("text")}><Plus size={15}/> Ajouter un bloc ici</button></div>}
+              <div className="stack">{blocks.map((block, index) => renderBlock(block, index))}<button className="add-here" onClick={() => addBlock("text")}><Plus size={15}/> Ajouter un bloc ici</button></div>}
           </div>
           <div className="canvas-footer"><span>Exporte les fichiers pour récupérer ton code</span><span>Glisse les blocs pour les réorganiser</span></div>
         </section>
