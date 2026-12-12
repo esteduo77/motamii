@@ -525,3 +525,25 @@ test("converts and runs the email address format validation block", async () => 
   assert.equal(invalid.variables.isValid, false);
   assert.throws(() => convertEditorBlocks([{ type: "validate-email", value: "", address: "x@y.fr" }]), /adresse e-mail/);
 });
+
+
+test("converts cloud write, read and delete blocks and validates their configuration", () => {
+  const converted = convertEditorBlocks([
+    { type: "cloud-variable", appId: "game-one", key: "score", data: "12" },
+    { type: "cloud-read", appId: "game-one", key: "score", targetVariable: "scoreFromCloud" },
+    { type: "cloud-delete", appId: "game-one", key: "score" },
+  ]);
+  assert.deepEqual(converted.blocks.map((block) => block.type), ["cloud-variable", "cloud-read", "cloud-delete"]);
+  assert.equal(converted.blocks[0].data, 12);
+  assert.throws(() => convertEditorBlocks([{ type: "cloud-read", appId: "", key: "x", targetVariable: "value" }]), /paramètres de lecture cloud invalides/);
+});
+
+test("cloud write blocks resolve variable references", async () => {
+  let saved;
+  const result = await runEditorProject([
+    { type: "variable", value: "score", initial: "27" },
+    { type: "cloud-variable", appId: "game-one", key: "score", data: "$score" },
+  ], { auth: { setCloudVariable: async (...args) => { saved = args; } } });
+  assert.deepEqual(saved, ["game-one", "score", 27]);
+  assert.equal(result.variables.cloudStatus, "saved");
+});
