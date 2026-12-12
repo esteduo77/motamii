@@ -329,19 +329,28 @@ export function convertEditorBlocks(blocks = []) {
         return [{ type: "animate-sprite", name: String(block.name || "sprite").trim(), duration, loops }];
       }
       case "tween-sprite": {
-        const name = String(block.name || "sprite").trim(), duration = Number(block.duration);
-        const result = { type: "tween-sprite", name, duration, easing: String(block.easing || "linear") };
-        let targets = 0;
-        for (const field of ["x", "y", "width", "height", "degrees"]) {
-          if (block[field] === undefined || block[field] === null || block[field] === "") continue;
-          const value = Number(block[field]);
-          const max = field === "width" || field === "height" ? 2000 : 100000;
-          const min = field === "width" || field === "height" ? 1 : -100000;
-          if (!Number.isFinite(value) || value < min || value > max) throw new Error(where + " : valeur cible invalide pour " + field + ".");
-          result[field] = value; targets += 1;
+        const name = String(block.name || "sprite").trim();
+        const convertFrame = (frame, index) => {
+          const duration = Number(frame.duration ?? block.duration);
+          const easing = String(frame.easing || block.easing || "linear");
+          const result = { type: "tween-sprite", name, duration, easing };
+          let targets = 0;
+          for (const field of ["x", "y", "width", "height", "degrees"]) {
+            if (frame[field] === undefined || frame[field] === null || frame[field] === "") continue;
+            const value = Number(frame[field]);
+            const max = field === "width" || field === "height" ? 2000 : 100000;
+            const min = field === "width" || field === "height" ? 1 : -100000;
+            if (!Number.isFinite(value) || value < min || value > max) throw new Error(where + " : valeur cible invalide pour " + field + " dans l’image clé " + (index + 1) + ".");
+            result[field] = value; targets += 1;
+          }
+          if (!name || !Number.isFinite(duration) || duration < 40 || duration > 10000 || targets === 0 || !["linear", "ease-in", "ease-out", "ease-in-out"].includes(easing)) throw new Error(where + " : paramètres d’image clé invalides (durée 40 à 10 000 ms, au moins une cible et accélération reconnue).");
+          return result;
+        };
+        if (Array.isArray(block.keyframes)) {
+          if (block.keyframes.length < 1 || block.keyframes.length > 30) throw new Error(where + " : une séquence doit contenir de 1 à 30 images clés.");
+          return block.keyframes.map(convertFrame);
         }
-        if (!name || !Number.isFinite(duration) || duration < 40 || duration > 10000 || targets === 0 || !["linear", "ease-in", "ease-out", "ease-in-out"].includes(result.easing)) throw new Error(where + " : paramètres d’image clé invalides (durée 40 à 10 000 ms, au moins une cible et accélération reconnue).");
-        return [result];
+        return [convertFrame(block, 0)];
       }
       case "audio-play":
       case "music-play": {
