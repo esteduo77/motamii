@@ -230,6 +230,7 @@ const EVENTS = ${safeJson(eventHandlers)};
               y: Math.max(-100000, Math.min(100000, y)),
               direction: 0, appearance: String(block.appearance || "⭐"),
               costumes: Array.isArray(block.costumes) ? block.costumes.map(String) : [],
+              costumeDurations: Array.isArray(block.costumeDurations) ? block.costumeDurations.map(Number) : [],
               costumeIndex: 0, radius, sceneId: activeSceneId,
             };
             LEVEL.sprites[name] = sprite;
@@ -377,7 +378,9 @@ const EVENTS = ${safeJson(eventHandlers)};
                 entry.sprite.costumeIndex = index;
                 entry.sprite.appearance = costumes[index];
                 renderSprite(entry);
-                await new Promise((resolve) => window.setTimeout(resolve, duration));
+                const frameDuration = Number(entry.sprite.costumeDurations?.[index] ?? duration);
+                if (!Number.isFinite(frameDuration) || frameDuration < 40 || frameDuration > 5000) throw new Error("Durée de costume invalide.");
+                await new Promise((resolve) => window.setTimeout(resolve, frameDuration));
               }
             }
             break;
