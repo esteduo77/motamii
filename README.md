@@ -520,3 +520,6 @@ Le multijoueur rétablit automatiquement la présence après une reconnexion Sup
 
 
 Le bloc **Synchroniser l’état du jeu** envoie un instantané JSON (par exemple positions, scores et niveau) sous l’événement `motamii-state`. Le bloc **Écouter le salon** reçoit cet instantané dans sa variable `remoteGameState` (personnalisable). Cette première synchronisation est événementielle : elle transmet les instantanés au moment où le bloc est exécuté ; elle ne calcule pas automatiquement les mouvements et ne remplace pas une boucle de synchronisation adaptée au jeu.
+
+
+Le bloc **Synchroniser l’état du jeu** peut être placé dans la boucle principale du jeu pour publier des instantanés répétés. L’intervalle est configurable de 50 à 2 000 ms (100 ms par défaut, soit au plus 10 publications par seconde). Un limiteur évite les publications plus fréquentes que l’intervalle demandé. Les données reçues restent disponibles via la variable configurée du bloc **Écouter le salon**. Cette approche synchronise des instantanés ; elle ne fournit pas encore l’interpolation visuelle, la prédiction réseau ou une synchronisation spécialisée par type de jeu.
