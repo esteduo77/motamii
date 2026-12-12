@@ -238,6 +238,13 @@ test("exports synchronized timeline scheduling for sprite and audio clips", () =
   assert.match(output, /timelineDurationMs/);
   assert.match(output, /seekMs: elapsed/);
   assert.match(output, /await waitForTimelineTasks\(\)/);
+  assert.match(output, /game-playback-toggle/);
+  assert.match(output, /game-timeline-seek/);
+  assert.match(output, /getPlaybackState/);
+  assert.match(output, /pause: pauseTimeline/);
+  assert.match(output, /resume: resumeTimeline/);
+  assert.match(output, /seek: seekTimeline/);
+  assert.match(output, /function seekTimeline/);
 });
 
 test("exports sound effects and background music controls", () => {
