@@ -348,8 +348,16 @@ export async function runBlocks(blocks, options = {}) {
           const roomId = roomValue && typeof roomValue === "object" ? roomValue.room_id : roomValue;
           const state = getValue(block.state, context);
           if (!state || typeof state !== "object" || Array.isArray(state)) throw new Error("L’état du jeu doit être un objet (positions, score, niveau…).");
-          await options.auth.sendGameRoomEvent(roomId, "motamii-state", { state, sender: options.auth.getSession?.()?.user?.id || null, updated_at: new Date().toISOString() });
-          context.variables[block.statusVariable || "roomStatus"] = "state-sent";
+          const intervalMs = Math.max(50, Math.min(2000, Number(block.intervalMs) || 100));
+          const now = Date.now();
+          const lastSentAt = Number(context.variables.__motamiiLastStateSyncAt || 0);
+          if (now - lastSentAt >= intervalMs) {
+            await options.auth.sendGameRoomEvent(roomId, "motamii-state", { state, sender: options.auth.getSession?.()?.user?.id || null, updated_at: new Date().toISOString() });
+            context.variables.__motamiiLastStateSyncAt = now;
+            context.variables[block.statusVariable || "roomStatus"] = "state-sent";
+          } else {
+            context.variables[block.statusVariable || "roomStatus"] = "state-throttled";
+          }
           break;
         }
         case "room-send-event": {
