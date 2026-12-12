@@ -861,3 +861,18 @@ test("aborts a paused playback clock sleep immediately", async () => {
   controller.abort();
   await assert.rejects(waiting, /Exécution interrompue/);
 });
+
+
+test("can keep editor playback active until scheduled audio actions finish", async () => {
+  const calls = [];
+  const started = Date.now();
+  await runBlocks([
+    { type: "audio-play", name: "short", src: "short.mp3", timelineStartMs: 20, timelineDurationMs: 100 },
+  ], {
+    waitForTimelineActions: true,
+    onAudioAction: (action) => calls.push({ type: action.type, elapsed: Date.now() - started }),
+  });
+  assert.deepEqual(calls.map((item) => item.type), ["play", "stop"]);
+  assert.ok(calls[0].elapsed >= 10);
+  assert.ok(calls[1].elapsed >= 100);
+});
