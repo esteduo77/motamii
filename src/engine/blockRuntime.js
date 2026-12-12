@@ -342,6 +342,16 @@ export async function runBlocks(blocks, options = {}) {
           context.variables[block.statusVariable || "roomStatus"] = "players-loaded";
           break;
         }
+        case "room-sync-state": {
+          if (!options.auth?.sendGameRoomEvent) throw new Error("Configure Supabase Auth pour synchroniser l’état du jeu.");
+          const roomValue = getValue(block.roomId, context);
+          const roomId = roomValue && typeof roomValue === "object" ? roomValue.room_id : roomValue;
+          const state = getValue(block.state, context);
+          if (!state || typeof state !== "object" || Array.isArray(state)) throw new Error("L’état du jeu doit être un objet (positions, score, niveau…).");
+          await options.auth.sendGameRoomEvent(roomId, "motamii-state", { state, sender: options.auth.getSession?.()?.user?.id || null, updated_at: new Date().toISOString() });
+          context.variables[block.statusVariable || "roomStatus"] = "state-sent";
+          break;
+        }
         case "room-send-event": {
           if (!options.auth?.sendGameRoomEvent) throw new Error("Configure Supabase Auth pour envoyer un événement.");
           const roomValue = getValue(block.roomId, context);
@@ -359,6 +369,10 @@ export async function runBlocks(blocks, options = {}) {
               const event = change?.new || change;
               if (event && event.event_name) {
                 context.variables[block.eventVariable || "lastRoomEvent"] = cloneValue(event);
+                if (event.event_name === "motamii-state" && event.payload?.state) {
+                  context.variables[block.stateVariable || "remoteGameState"] = cloneValue(event.payload.state);
+                  options.onRoomState?.(cloneValue(event.payload.state), cloneValue(context.variables));
+                }
                 options.onRoomEvent?.(cloneValue(event), cloneValue(context.variables));
               }
             },
