@@ -306,6 +306,7 @@ function App() {
   const [mediaPreview, setMediaPreview] = useState(null);
   const inputResolver = useRef(null);
   const runControllerRef = useRef(null);
+  const playbackClockRef = useRef(null);
   const [executionLog, setExecutionLog] = useState([]);
   const [onlineRoomPlayers, setOnlineRoomPlayers] = useState([]);
   const [remoteRoomSprites, setRemoteRoomSprites] = useState([]);
@@ -364,6 +365,7 @@ function App() {
   const [keyframePreviewPlaying, setKeyframePreviewPlaying] = useState(false);
   const [keyframePreviewTime, setKeyframePreviewTime] = useState(0);
   const [globalTimelinePlaying, setGlobalTimelinePlaying] = useState(false);
+  const [projectPaused, setProjectPaused] = useState(false);
   const [globalTimelineTime, setGlobalTimelineTime] = useState(0);
   useEffect(() => {
     if (!isCostumePreviewPlaying || spriteCostumes.length < 2) return undefined;
@@ -948,7 +950,31 @@ function App() {
   const runProject = async ({ timeline = false } = {}) => {
     if (runControllerRef.current) runControllerRef.current.abort();
     const controller = new AbortController();
+    let elapsedBeforePause = 0;
+    let activeSince = Date.now();
+    let paused = false;
+    const playback = {
+      elapsed: () => elapsedBeforePause + (paused ? 0 : Date.now() - activeSince),
+      pause: () => { if (!paused) { elapsedBeforePause += Date.now() - activeSince; paused = true; } },
+      resume: () => { if (paused) { activeSince = Date.now(); paused = false; } },
+      sleep: async (milliseconds, signal) => {
+        let remaining = Math.max(0, milliseconds);
+        while (remaining > 0) {
+          if (signal?.aborted) throw new Error("Exécution interrompue.");
+          if (paused) { await new Promise((resolve) => setTimeout(resolve, 20)); continue; }
+          const slice = Math.min(20, remaining);
+          const started = Date.now();
+          await new Promise((resolve, reject) => {
+            const timer = setTimeout(resolve, slice);
+            signal?.addEventListener("abort", () => { clearTimeout(timer); reject(new Error("Exécution interrompue.")); }, { once: true });
+          });
+          remaining -= Math.min(slice, Date.now() - started);
+        }
+      },
+    };
+    playbackClockRef.current = playback;
     runControllerRef.current = controller;
+    setProjectPaused(false);
     if (timeline) { setGlobalTimelineTime(0); setGlobalTimelinePlaying(true); }
     setPhysicsRunning(false);
     const startedAt = Date.now();
@@ -957,7 +983,7 @@ function App() {
       const handlers = getEditorEventHandlers(blocks);
       if (authConfig?.provider === "supabase" && !authClientRef.current) authClientRef.current = createSupabaseAuthClient(authConfig);
       setActiveEventHandlers(handlers);
-      const result = await runEditorProject(blocks, { scenes: previewScenes, activeSceneId, platforms: previewPlatforms, onPlatformsChange: (platforms) => setPreviewPlatforms(platforms), onSpritesChange: (sprites) => setPreviewSprites(sprites), onScenesChange: (scenes, activeId, sprites) => { setPreviewScenes(scenes); setActiveSceneId(activeId); if (sprites) setPreviewSprites(sprites); }, onAudioAction: performAudioAction, onVideoAction: performVideoAction, input: requestProjectInput, mediaInput: requestMediaInput, onMediaSelected: setMediaPreview, onRoomSubscription: (unsubscribe) => { roomSubscriptionsRef.current.add(unsubscribe); }, onRoomEvent: handleRoomEvent, onRoomPlayersChange: (players) => addExecutionLog("info", "Multijoueur", players.length + " participant(s) dans le salon."), onRoomPresenceChange: (players) => { const online = Array.isArray(players) ? players : []; setOnlineRoomPlayers(online); const ids = new Set(online.map((player) => String(player.user_id || player.presence_key || ""))); setRemoteRoomSprites((current) => current.filter((player) => ids.has(player.id))); addExecutionLog("info", "Présence", players.length + " joueur(s) actuellement en ligne."); }, onRoomError: (error) => addExecutionLog("error", "Multijoueur", error.message), onRoomStatus: (status, error) => { if (status === "RECONNECTING") addExecutionLog("warning", "Multijoueur", "Connexion perdue, reconnexion automatique…"); else if (status === "RECONNECTED") addExecutionLog("success", "Multijoueur", "Connexion rétablie."); else if (status === "DISCONNECTED") addExecutionLog("warning", "Multijoueur", "Connexion au salon interrompue."); else if (status === "PRESENCE_ERROR") addExecutionLog("warning", "Multijoueur", error?.message || "Présence momentanément indisponible."); }, auth: authClientRef.current || undefined, signal: controller.signal });
+      const result = await runEditorProject(blocks, { scenes: previewScenes, activeSceneId, platforms: previewPlatforms, onPlatformsChange: (platforms) => setPreviewPlatforms(platforms), onSpritesChange: (sprites) => setPreviewSprites(sprites), onScenesChange: (scenes, activeId, sprites) => { setPreviewScenes(scenes); setActiveSceneId(activeId); if (sprites) setPreviewSprites(sprites); }, onAudioAction: performAudioAction, onVideoAction: performVideoAction, input: requestProjectInput, mediaInput: requestMediaInput, onMediaSelected: setMediaPreview, onRoomSubscription: (unsubscribe) => { roomSubscriptionsRef.current.add(unsubscribe); }, onRoomEvent: handleRoomEvent, onRoomPlayersChange: (players) => addExecutionLog("info", "Multijoueur", players.length + " participant(s) dans le salon."), onRoomPresenceChange: (players) => { const online = Array.isArray(players) ? players : []; setOnlineRoomPlayers(online); const ids = new Set(online.map((player) => String(player.user_id || player.presence_key || ""))); setRemoteRoomSprites((current) => current.filter((player) => ids.has(player.id))); addExecutionLog("info", "Présence", players.length + " joueur(s) actuellement en ligne."); }, onRoomError: (error) => addExecutionLog("error", "Multijoueur", error.message), onRoomStatus: (status, error) => { if (status === "RECONNECTING") addExecutionLog("warning", "Multijoueur", "Connexion perdue, reconnexion automatique…"); else if (status === "RECONNECTED") addExecutionLog("success", "Multijoueur", "Connexion rétablie."); else if (status === "DISCONNECTED") addExecutionLog("warning", "Multijoueur", "Connexion au salon interrompue."); else if (status === "PRESENCE_ERROR") addExecutionLog("warning", "Multijoueur", error?.message || "Présence momentanément indisponible."); }, auth: authClientRef.current || undefined, signal: controller.signal, playback });
       setPreviewSprites(result.sprites || {});
       setPreviewLists(result.lists || {});
       setPreviewPlatforms(result.platforms || {});
@@ -980,13 +1006,30 @@ function App() {
     } finally {
       if (runControllerRef.current === controller) {
         runControllerRef.current = null;
+        playbackClockRef.current = null;
+        setProjectPaused(false);
         setGlobalTimelinePlaying(false);
       }
     }
   };
 
+  const toggleProjectPause = () => {
+    const playback = playbackClockRef.current;
+    if (!playback) return;
+    if (playbackClockRef.current && !projectPaused) {
+      playback.pause();
+      setProjectPaused(true);
+      setGlobalTimelinePlaying(false);
+    } else {
+      playback.resume();
+      setProjectPaused(false);
+      setGlobalTimelinePlaying(true);
+    }
+  };
+
   const stopProject = () => {
     runControllerRef.current?.abort();
+    setProjectPaused(false);
     setGlobalTimelinePlaying(false);
   };
 
@@ -1482,7 +1525,7 @@ function App() {
       </main>
 
       <section className="global-timeline-panel">
-        <div className="global-timeline-heading"><div><b>Timeline globale</b><small>Vue synchronisée des animations, costumes et sons du projet</small></div><div className="global-timeline-transport"><button type="button" className="mini-control" onClick={() => { setGlobalTimelineTime(0); setGlobalTimelinePlaying(false); }}>Début</button><button type="button" className="mini-control" disabled={!globalTimelineTracks.length && !runControllerRef.current} onClick={() => { if (runControllerRef.current) stopProject(); else runProject({ timeline: true }); }}>{runControllerRef.current ? <Pause size={12}/> : <Play size={12}/>} {runControllerRef.current ? "Arrêter" : "Lire le projet"}</button><span>{(globalTimelineTime / 1000).toFixed(2)} s</span></div></div>
+        <div className="global-timeline-heading"><div><b>Timeline globale</b><small>Vue synchronisée des animations, costumes et sons du projet</small></div><div className="global-timeline-transport"><button type="button" className="mini-control" onClick={() => { setGlobalTimelineTime(0); setGlobalTimelinePlaying(false); }}>Début</button><button type="button" className="mini-control" disabled={!globalTimelineTracks.length && !runControllerRef.current} onClick={() => { if (runControllerRef.current) toggleProjectPause(); else runProject({ timeline: true }); }}>{runControllerRef.current ? (projectPaused ? <Play size={12}/> : <Pause size={12}/>) : <Play size={12}/>} {runControllerRef.current ? (projectPaused ? "Reprendre" : "Pause") : "Lire le projet"}</button><button type="button" className="mini-control" disabled={!runControllerRef.current} onClick={stopProject}>Arrêter</button><span>{(globalTimelineTime / 1000).toFixed(2)} s</span></div></div>
         {globalTimelineTracks.length ? <><div className="global-timeline-scrub"><input aria-label="Curseur de lecture de la timeline globale" type="range" min="0" max={globalTimelineDuration} step="10" value={Math.min(globalTimelineTime, globalTimelineDuration)} onChange={(event) => { setGlobalTimelinePlaying(false); setGlobalTimelineTime(Number(event.target.value)); }}/><div className="global-timeline-ruler">{Array.from({ length: Math.floor(globalTimelineDuration / 1000) + 1 }, (_, index) => <span key={index} style={{ left: (index * 1000 / globalTimelineDuration * 100) + "%" }}>{index}s</span>)}</div></div><div className="global-timeline-tracks">{globalTimelineTracks.map((track) => <div className="global-timeline-row" key={track.id}><div className="global-timeline-track-name"><span className={"global-track-icon " + track.kind}>{track.kind === "audio" ? <Volume2 size={12}/> : track.kind === "motion" ? <Move size={12}/> : <ImageIcon size={12}/>}</span><b>{track.name}</b></div><div className="global-timeline-lane" onDragOver={(event) => event.preventDefault()} onDrop={(event) => {
             event.preventDefault();
             const raw = event.dataTransfer?.getData("text/motamii-timeline");
