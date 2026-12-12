@@ -354,6 +354,8 @@ function App() {
   const [spriteCostumes, setSpriteCostumes] = useState([{ id: 1, name: "Costume 1", shapes: [], durationMs: 180 }]);
   const [activeCostume, setActiveCostume] = useState(1);
   const [isCostumePreviewPlaying, setIsCostumePreviewPlaying] = useState(false);
+  const [keyframePreviewPlaying, setKeyframePreviewPlaying] = useState(false);
+  const [keyframePreviewTime, setKeyframePreviewTime] = useState(0);
   useEffect(() => {
     if (!isCostumePreviewPlaying || spriteCostumes.length < 2) return undefined;
     const index = spriteCostumes.findIndex((costume) => costume.id === activeCostume);
@@ -398,6 +400,49 @@ function App() {
 
   const dragId = useRef(null);
   const current = findBlockInTree(blocks, selected);
+  const keyframeFrames = current?.type === "tween-sprite" ? (current.keyframes || []) : [];
+  const keyframeTotalDuration = useMemo(() => keyframeFrames.reduce((total, frame) => total + Math.min(10000, Math.max(40, Number(frame.duration) || 600)), 0), [keyframeFrames]);
+  useEffect(() => {
+    if (!keyframePreviewPlaying || keyframeTotalDuration <= 0) return undefined;
+    let startTime = null;
+    let frameId = 0;
+    const tick = (timestamp) => {
+      if (startTime === null) startTime = timestamp - keyframePreviewTime;
+      const elapsed = Math.min(keyframeTotalDuration, Math.max(0, timestamp - startTime));
+      setKeyframePreviewTime(elapsed);
+      if (elapsed >= keyframeTotalDuration) setKeyframePreviewPlaying(false);
+      else frameId = window.requestAnimationFrame(tick);
+    };
+    frameId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(frameId);
+  }, [keyframePreviewPlaying, keyframeTotalDuration, current?.id]);
+  useEffect(() => {
+    setKeyframePreviewPlaying(false);
+    setKeyframePreviewTime(0);
+  }, [current?.id]);
+  const keyframePreviewPosition = useMemo(() => {
+    let previous = { x: 40, y: 40, degrees: 0 };
+    let elapsed = Math.max(0, keyframePreviewTime);
+    for (const frame of keyframeFrames) {
+      const duration = Math.min(10000, Math.max(40, Number(frame.duration) || 600));
+      const target = {
+        x: frame.x === "" || frame.x == null ? previous.x : Number(frame.x),
+        y: frame.y === "" || frame.y == null ? previous.y : Number(frame.y),
+        degrees: frame.degrees === "" || frame.degrees == null ? previous.degrees : Number(frame.degrees),
+      };
+      if (elapsed <= duration) {
+        const progress = Math.min(1, elapsed / duration);
+        const eased = frame.easing === "ease-in" ? progress * progress
+          : frame.easing === "ease-out" ? 1 - (1 - progress) * (1 - progress)
+          : frame.easing === "ease-in-out" ? progress < 0.5 ? 2 * progress * progress : 1 - Math.pow(-2 * progress + 2, 2) / 2
+          : progress;
+        return { x: previous.x + (target.x - previous.x) * eased, y: previous.y + (target.y - previous.y) * eased, degrees: previous.degrees + (target.degrees - previous.degrees) * eased };
+      }
+      elapsed -= duration;
+      previous = target;
+    }
+    return previous;
+  }, [keyframeFrames, keyframePreviewTime]);
 
   const handleRoomEvent = (event) => {
     if (event?.event_name === "motamii-state" && event.payload?.sender && event.payload?.state) {
@@ -1298,7 +1343,7 @@ function App() {
           {current.type === "move-sprite" && <label className="field-label">Distance (pixels)<input type="number" value={current.distance ?? "20"} onChange={(e) => updateBlock("distance", e.target.value)}/></label>}
           {current.type === "set-sprite-position" && <><label className="field-label">Position X<input type="number" value={current.x ?? "100"} onChange={(e) => updateBlock("x", e.target.value)}/></label><label className="field-label">Position Y<input type="number" value={current.y ?? "100"} onChange={(e) => updateBlock("y", e.target.value)}/></label></>}
           {["turn-sprite","set-sprite-direction"].includes(current.type) && <label className="field-label">Angle (degrés)<input type="number" value={current.degrees ?? "15"} onChange={(e) => updateBlock("degrees", e.target.value)}/></label>}
-          {current.type === "tween-sprite" && <div className="keyframe-editor"><div className="property-subheading"><b>Timeline des images clés</b><small>Chaque image décrit une cible. Les étapes sont jouées dans l’ordre.</small></div><div className="keyframe-track" aria-label="Séquence d’images clés">{(current.keyframes || []).map((frame, index) => <section className="keyframe-card" key={index}><header className="keyframe-card-heading"><b>Image {index + 1}</b><div className="keyframe-card-actions"><button type="button" className="mini-control" aria-label={"Monter l’image " + (index + 1)} disabled={index === 0} onClick={() => moveKeyframe(index, -1)}>↑</button><button type="button" className="mini-control" aria-label={"Descendre l’image " + (index + 1)} disabled={index === (current.keyframes || []).length - 1} onClick={() => moveKeyframe(index, 1)}>↓</button><button type="button" className="mini-control danger" aria-label={"Supprimer l’image " + (index + 1)} disabled={(current.keyframes || []).length <= 1} onClick={() => removeKeyframe(index)}><Trash2 size={12}/></button></div></header><div className="bounds-fields"><label className="field-label">X (px)<input type="number" value={frame.x ?? ""} placeholder="—" onChange={(e) => updateKeyframe(index, "x", e.target.value)}/></label><label className="field-label">Y (px)<input type="number" value={frame.y ?? ""} placeholder="—" onChange={(e) => updateKeyframe(index, "y", e.target.value)}/></label><label className="field-label">Largeur<input type="number" min="1" max="2000" value={frame.width ?? ""} placeholder="—" onChange={(e) => updateKeyframe(index, "width", e.target.value)}/></label><label className="field-label">Hauteur<input type="number" min="1" max="2000" value={frame.height ?? ""} placeholder="—" onChange={(e) => updateKeyframe(index, "height", e.target.value)}/></label><label className="field-label">Rotation (°)<input type="number" value={frame.degrees ?? ""} placeholder="—" onChange={(e) => updateKeyframe(index, "degrees", e.target.value)}/></label></div><div className="bounds-fields"><label className="field-label">Durée (ms)<input type="number" min="40" max="10000" step="10" value={frame.duration ?? "600"} onChange={(e) => updateKeyframe(index, "duration", e.target.value)}/></label><label className="field-label">Transition<select value={frame.easing || "linear"} onChange={(e) => updateKeyframe(index, "easing", e.target.value)}><option value="linear">Linéaire</option><option value="ease-in">Démarrage doux</option><option value="ease-out">Arrêt doux</option><option value="ease-in-out">Doux des deux côtés</option></select></label></div></section>)}</div><button type="button" className="mini-control keyframe-add" disabled={(current.keyframes || []).length >= 30} onClick={addKeyframe}><Plus size={13}/> Ajouter une image clé</button><small>Les champs laissés vides conservent la valeur précédente. De 1 à 30 images clés, 40 à 10 000 ms par étape.</small></div>}
+          {current.type === "tween-sprite" && <div className="keyframe-editor"><div className="property-subheading"><b>Timeline des images clés</b><small>Chaque image décrit une cible. Les étapes sont jouées dans l’ordre.</small></div><div className="keyframe-preview"><div className="keyframe-preview-stage"><div className="keyframe-preview-grid"/><span className="keyframe-preview-sprite" style={{ left: Math.max(3, Math.min(97, keyframePreviewPosition.x / Math.max(1, worldSize.width) * 100)) + "%", top: Math.max(5, Math.min(95, keyframePreviewPosition.y / Math.max(1, worldSize.height) * 100)) + "%", transform: "translate(-50%, -50%) rotate(" + keyframePreviewPosition.degrees + "deg)" }}>{current.previewAppearance || "★"}</span></div><div className="keyframe-preview-controls"><button type="button" className="mini-control" onClick={() => { if (keyframePreviewTime >= keyframeTotalDuration) setKeyframePreviewTime(0); setKeyframePreviewPlaying((playing) => !playing); }} disabled={!keyframeFrames.length}>{keyframePreviewPlaying ? <Pause size={12}/> : <Play size={12}/>} {keyframePreviewPlaying ? "Pause" : "Lire"}</button><button type="button" className="mini-control" onClick={() => { setKeyframePreviewPlaying(false); setKeyframePreviewTime(0); }}>Début</button><span>{(keyframePreviewTime / 1000).toFixed(2)} s / {(keyframeTotalDuration / 1000).toFixed(2)} s</span></div><input className="keyframe-preview-scrubber" aria-label="Position de lecture de la séquence" type="range" min="0" max={Math.max(1, keyframeTotalDuration)} step="10" value={Math.min(keyframePreviewTime, keyframeTotalDuration)} onChange={(event) => { setKeyframePreviewPlaying(false); setKeyframePreviewTime(Number(event.target.value)); }}/><div className="keyframe-ruler">{keyframeFrames.map((frame, index) => { const before = keyframeFrames.slice(0, index).reduce((sum, item) => sum + (Number(item.duration) || 600), 0); return <button type="button" key={index} style={{ left: (keyframeTotalDuration ? before / keyframeTotalDuration * 100 : 0) + "%" }} title={"Aller à l’image " + (index + 1)} onClick={() => { setKeyframePreviewPlaying(false); setKeyframePreviewTime(before); }}>{index + 1}</button>; })}</div></div><div className="keyframe-track" aria-label="Séquence d’images clés">{(current.keyframes || []).map((frame, index) => <section className="keyframe-card" key={index}><header className="keyframe-card-heading"><b>Image {index + 1}</b><div className="keyframe-card-actions"><button type="button" className="mini-control" aria-label={"Monter l’image " + (index + 1)} disabled={index === 0} onClick={() => moveKeyframe(index, -1)}>↑</button><button type="button" className="mini-control" aria-label={"Descendre l’image " + (index + 1)} disabled={index === (current.keyframes || []).length - 1} onClick={() => moveKeyframe(index, 1)}>↓</button><button type="button" className="mini-control danger" aria-label={"Supprimer l’image " + (index + 1)} disabled={(current.keyframes || []).length <= 1} onClick={() => removeKeyframe(index)}><Trash2 size={12}/></button></div></header><div className="bounds-fields"><label className="field-label">X (px)<input type="number" value={frame.x ?? ""} placeholder="—" onChange={(e) => updateKeyframe(index, "x", e.target.value)}/></label><label className="field-label">Y (px)<input type="number" value={frame.y ?? ""} placeholder="—" onChange={(e) => updateKeyframe(index, "y", e.target.value)}/></label><label className="field-label">Largeur<input type="number" min="1" max="2000" value={frame.width ?? ""} placeholder="—" onChange={(e) => updateKeyframe(index, "width", e.target.value)}/></label><label className="field-label">Hauteur<input type="number" min="1" max="2000" value={frame.height ?? ""} placeholder="—" onChange={(e) => updateKeyframe(index, "height", e.target.value)}/></label><label className="field-label">Rotation (°)<input type="number" value={frame.degrees ?? ""} placeholder="—" onChange={(e) => updateKeyframe(index, "degrees", e.target.value)}/></label></div><div className="bounds-fields"><label className="field-label">Durée (ms)<input type="number" min="40" max="10000" step="10" value={frame.duration ?? "600"} onChange={(e) => updateKeyframe(index, "duration", e.target.value)}/></label><label className="field-label">Transition<select value={frame.easing || "linear"} onChange={(e) => updateKeyframe(index, "easing", e.target.value)}><option value="linear">Linéaire</option><option value="ease-in">Démarrage doux</option><option value="ease-out">Arrêt doux</option><option value="ease-in-out">Doux des deux côtés</option></select></label></div></section>)}</div><button type="button" className="mini-control keyframe-add" disabled={(current.keyframes || []).length >= 30} onClick={addKeyframe}><Plus size={13}/> Ajouter une image clé</button><small>Les champs laissés vides conservent la valeur précédente. De 1 à 30 images clés, 40 à 10 000 ms par étape.</small></div>}
           {current.type.startsWith("event-") && <small>Ce déclencheur s’active après avoir cliqué sur Exécuter. Son script s’exécute dans l’aperçu.</small>}
           {current.type === "change-variable" && <label className="field-label">Quantité à ajouter / retirer<input value={current.amount || ""} onChange={(e) => updateBlock("amount", e.target.value)}/></label>}
           {current.type === "list-add" && <label className="field-label">Élément à ajouter<input value={current.item || ""} onChange={(e) => updateBlock("item", e.target.value)}/><small>Écris $nomVariable pour utiliser la valeur d’une variable.</small></label>}
