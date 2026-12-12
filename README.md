@@ -541,3 +541,8 @@ L’Atelier graphique présente les costumes dans une timeline horizontale. On p
 Dans l’Atelier graphique, chaque costume dispose maintenant de sa propre durée d’affichage (40 à 5 000 ms). Règle cette durée après avoir sélectionné un costume, puis associe les costumes au bloc **Créer un objet** : Motamii enregistre les durées dans `costumeDurations`, dans le même ordre que `costumes`. Le bloc **Animer un objet** utilise ces durées image par image dans l’aperçu et dans le jeu 2D exporté ; si aucune durée individuelle n’est fournie, il conserve la durée générale du bloc. Les clones et les données de niveau conservent aussi cette propriété lorsqu’ils copient l’objet.
 
 Les états CSS `idle`, `walk`, `run` et `jump` restent des animations génériques ; l’éditeur ne propose pas encore de timeline avec images clés interpolées ni de synchronisation automatique des animations distantes.
+
+
+### Séquences d’images clés dans l’éditeur
+
+Le bloc **Séquence d’animation** permet maintenant de construire une trajectoire en plusieurs étapes depuis son inspecteur : ajouter jusqu’à 30 images clés, modifier les coordonnées, la taille et la rotation, régler la durée et la courbe de transition de chaque étape, puis réordonner ou supprimer les images. Les champs laissés vides conservent la valeur précédente. À l’exécution, l’éditeur compile la séquence en mouvements interpolés joués dans l’ordre ; les jeux 2D exportés utilisent le même runtime de mouvements.
