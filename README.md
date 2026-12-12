@@ -517,3 +517,6 @@ Le panneau de présence en direct affiche les participants connectés dans l'ape
 
 
 Le multijoueur rétablit automatiquement la présence après une reconnexion Supabase Realtime et actualise la variable de statut du bloc d'écoute. Les pertes et rétablissements de connexion sont également signalés dans le journal de l'aperçu. La synchronisation complète des états du jeu et les exports autonomes restent à développer.
+
+
+Le bloc **Synchroniser l’état du jeu** envoie un instantané JSON (par exemple positions, scores et niveau) sous l’événement `motamii-state`. Le bloc **Écouter le salon** reçoit cet instantané dans sa variable `remoteGameState` (personnalisable). Cette première synchronisation est événementielle : elle transmet les instantanés au moment où le bloc est exécuté ; elle ne calcule pas automatiquement les mouvements et ne remplace pas une boucle de synchronisation adaptée au jeu.
