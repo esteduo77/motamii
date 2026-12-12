@@ -566,3 +566,8 @@ Le bloc utilise un endpoint backend fourni par le créateur. Les clés API priv�
 ## Blocs d’intelligence artificielle
 
 La catégorie « IA & assistants » contient **Demander à l’IA** et **Résumer un texte avec l’IA**. Ces blocs envoient une requête POST JSON à un endpoint HTTP(S) configuré par le créateur, puis stockent la réponse dans une variable. Le bloc de résumé fournit des instructions de résumé par défaut, personnalisables dans l’inspecteur. Le service doit renvoyer un champ `text`, `output` ou `response`. Aucun fournisseur IA n’est activé automatiquement : l’endpoint doit être fourni et les secrets doivent rester côté serveur, jamais dans le navigateur ou dans un projet exporté. Les erreurs et statuts sont disponibles dans les variables configurées.
+
+
+### Édition directe des clips de la timeline globale
+
+Les clips de la timeline globale peuvent être déplacés par glisser-déposer dans leur piste. Les boutons − et + raccourcissent ou allongent chaque clip par pas de 100 ms. Les placements et durées sont enregistrés dans les données du bloc (durées des costumes, images clés et métadonnées des clips audio) afin de rester présents dans le projet. Cette édition règle pour l’instant l’arrangement visuel ; elle ne transforme pas encore l’ordre d’exécution des blocs ni ne déclenche les sons et animations selon le curseur global.
