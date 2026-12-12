@@ -932,16 +932,17 @@ export async function runBlocks(blocks, options = {}) {
             throw new Error("Paramètres audio invalides.");
           }
           const startMs = Number(block.timelineStartMs ?? 0);
+          const hasTimelineDuration = block.timelineDurationMs !== undefined;
           const durationMs = Number(block.timelineDurationMs ?? 700);
           if (!Number.isFinite(startMs) || startMs < 0 || startMs > 600000
-            || !Number.isFinite(durationMs) || durationMs < 100 || durationMs > 600000) {
+            || (hasTimelineDuration && (!Number.isFinite(durationMs) || durationMs < 100 || durationMs > 600000))) {
             throw new Error("Placement ou durée du clip audio invalide.");
           }
           const play = () => options.onAudioAction?.({ type: "play", channel, name, src: String(block.src), volume, loop: channel === "music" || Boolean(block.loop) });
           const stop = () => options.onAudioAction?.({ type: "stop", channel, name });
           if (startMs <= Date.now() - timelineStartedAt) play();
           else scheduleTimelineAction(startMs, play);
-          if (channel === "sound" || !Boolean(block.loop)) {
+          if (hasTimelineDuration && (channel === "sound" || !Boolean(block.loop))) {
             scheduleTimelineAction(startMs + durationMs, stop);
           }
           break;
