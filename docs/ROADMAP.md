@@ -75,3 +75,5 @@ Le moteur prend maintenant en charge le bloc `tween-sprite` pour interpoler prog
 
 
 La timeline d’images clés dispose maintenant d’une prévisualisation temporelle intégrée à l’inspecteur : lecture/pause, retour au début, curseur de lecture et repères cliquables. Le sprite de démonstration suit la position et la rotation interpolées. Une timeline globale multi-pistes synchronisée avec les costumes et les sons reste à développer.
+
+La première vue de **timeline globale multi-pistes** est ajoutée sous l’espace de travail. Elle regroupe les séquences de mouvement, les pistes de costumes et les événements de lecture audio/musique sur une échelle temporelle commune, avec lecture, pause, retour au début, curseur partagé et sélection des clips pour ouvrir le bloc source. Les repères audio sont actuellement indicatifs ; restent à construire l’édition des placements/durées audio et l’exécution réellement synchronisée de toutes les pistes dans le runtime.
