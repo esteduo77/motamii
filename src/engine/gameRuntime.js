@@ -981,7 +981,7 @@ const EVENTS = ${safeJson(eventHandlers)};
   function frame(timestamp) {
     const delta = previousFrame ? Math.min((timestamp - previousFrame) / 1000, 0.05) : 0;
     previousFrame = timestamp;
-    if (delta > 0) {
+    if (delta > 0 && !timelinePaused) {
       updatePhysics(delta);
       resolveSpriteCollisions();
       advanceCostumes(delta * 1000);
