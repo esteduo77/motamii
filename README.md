@@ -528,3 +528,6 @@ Le bloc **Synchroniser l’état du jeu** peut être placé dans la boucle princ
 ### Affichage des personnages distants dans l’aperçu multijoueur
 
 Quand un bloc **Synchroniser l’état du jeu** publie un objet `state` contenant `sprites`, Motamii affiche les sprites des autres joueurs dans l’aperçu du jeu. Chaque entrée de `sprites` est un objet indexé par nom et peut contenir `x`, `y`, `width`, `height`, `radius`, `direction`, `appearance`, `visible` et `sceneId`. Le nom du joueur peut être fourni dans `playerName` ou `displayName`. Les mises à jour reçues sont animées par une transition visuelle courte. Les sprites distants sont limités à 32 par joueur et 8 joueurs affichés ; les images d’apparence acceptées sont les Data URL et URL HTTP(S). Cela concerne l’aperçu Motamii : l’export autonome multijoueur et l’interpolation/prédiction réseau avancée restent à développer.
+
+
+Les sprites distants peuvent aussi transmettre `animation` (ou `animationState`) avec l’une des valeurs `idle`, `walk`, `run` ou `jump`. L’aperçu applique alors une animation CSS légère. Les animations sont visuelles et génériques : elles ne remplacent pas encore un système d’animation par costumes/images clés dans les exports autonomes.
