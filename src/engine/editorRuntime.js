@@ -144,7 +144,7 @@ export function convertEditorBlocks(blocks = []) {
         const roomId = parseTextValue(block.roomId ?? "$gameRoom.room_id");
         const state = parseTextValue(block.state ?? "$gameState");
         const statusVariable = String(block.statusVariable || "roomStatus").trim();
-        if (!roomId || !state || !/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(statusVariable)) throw new Error(where + " : paramètres de synchronisation invalides.");
+        if (!roomId || !state || !/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(statusVariable)) throw new Error(where + " : paramètres de synchronisation invalides.");
         return [{ type: "room-sync-state", roomId, state, statusVariable }];
       }
       case "room-send-event": {
