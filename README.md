@@ -488,3 +488,16 @@ Motamii dispose maintenant d’un premier module de transport pour les applicati
 - Le backend doit effectuer l’envoi avec le fournisseur choisi et garder ses clés/API secrets dans ses variables d’environnement.
 
 **Ce module n’est pas encore un fournisseur de messagerie et ne crée pas de boîte mail.** Il ne lit pas les messages entrants. Il fournit le contrat sécurisé entre une application Motamii et un backend contrôlé par son équipe. Le backend devra aussi appliquer authentification/autorisation, limitation de débit, contrôle anti-abus et journalisation minimale. Ne place jamais une clé SMTP, une clé API privée ou un mot de passe de boîte dans un projet exporté. L’envoi massif n’est pas pris en charge.
+
+
+## Variables cloud Supabase (première version)
+
+Les blocs **Enregistrer une variable cloud**, **Écrire dans le cloud**, **Lire une variable cloud** et **Supprimer une variable cloud** utilisent la table `public.motamii_user_variables`.
+
+- Chaque valeur est associée à un identifiant d’application, une clé et l’utilisateur actuellement connecté.
+- Les opérations utilisent la session Supabase Auth et la clé publique du projet ; aucune clé service-role n’est envoyée au navigateur.
+- La politique RLS limite chaque utilisateur à ses propres lignes.
+- Les valeurs sont stockées en JSONB. Un nom de variable peut être transmis avec une référence `$nomVariable`.
+- Les blocs fonctionnent dans l’aperçu de l’éditeur si Supabase Auth est configuré et si l’utilisateur est connecté.
+
+Cette première version ne fournit pas encore de variables partagées entre plusieurs comptes : chaque utilisateur lit et modifie uniquement ses propres valeurs. Elle n’est pas encore incluse dans les exports web ou jeu autonomes. L’identifiant d’application doit être identique dans tous les blocs qui partagent les mêmes données.
