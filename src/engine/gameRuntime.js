@@ -156,6 +156,7 @@ const EVENTS = ${safeJson(eventHandlers)};
     if (!Number.isFinite(target) || target < 0 || target > 60000) return false;
     timelineOffsetMs = target;
     timelineAnchor = performance.now();
+    restoreRuntimeCheckpoint(target);
     updatePlaybackControls();
     return true;
   }
@@ -678,6 +679,7 @@ const EVENTS = ${safeJson(eventHandlers)};
           case "stop": stoppedHere = true; break;
           default: break;
         }
+        recordRuntimeCheckpoint();
       }
     }
     await execute(script);
@@ -813,6 +815,71 @@ const EVENTS = ${safeJson(eventHandlers)};
     }
     renderNavigation();
     updateCamera();
+  }
+
+  const runtimeCheckpoints = [];
+  function cloneRuntimeValue(value) {
+    return JSON.parse(JSON.stringify(value === undefined ? null : value));
+  }
+
+  function recordRuntimeCheckpoint() {
+    const snapshot = {
+      atMs: timelineElapsed(),
+      variables: cloneRuntimeValue(variables),
+      lists: cloneRuntimeValue(lists),
+      sprites: Array.from(sprites.entries()).map(([key, entry]) => [key, cloneRuntimeValue(entry.sprite)]),
+      platforms: Array.from(platforms.entries()).map(([key, entry]) => [key, cloneRuntimeValue(entry.platform)]),
+      scenes: cloneRuntimeValue(LEVEL.scenes),
+      activeSceneId,
+      controlledName,
+      costumeControlled: Array.from(costumeControlled),
+    };
+    runtimeCheckpoints.push(snapshot);
+    if (runtimeCheckpoints.length > 500) runtimeCheckpoints.splice(1, runtimeCheckpoints.length - 500);
+  }
+
+  function restoreRuntimeCheckpoint(targetMs) {
+    let selected = runtimeCheckpoints[0];
+    for (const checkpoint of runtimeCheckpoints) {
+      if (checkpoint.atMs <= targetMs && (!selected || checkpoint.atMs >= selected.atMs)) selected = checkpoint;
+    }
+    if (!selected) return false;
+
+    for (const key of Object.keys(variables)) delete variables[key];
+    Object.assign(variables, cloneRuntimeValue(selected.variables));
+    for (const key of Object.keys(lists)) delete lists[key];
+    Object.assign(lists, cloneRuntimeValue(selected.lists));
+
+    for (const entry of sprites.values()) entry.node.remove();
+    sprites.clear();
+    for (const key of Object.keys(LEVEL.sprites)) delete LEVEL.sprites[key];
+    for (const [key, sprite] of selected.sprites) {
+      const restored = cloneRuntimeValue(sprite);
+      LEVEL.sprites[key] = restored;
+      createSpriteNode(key, restored);
+    }
+    for (const entry of platforms.values()) entry.node.remove();
+    platforms.clear();
+    for (const [key, platform] of selected.platforms) {
+      const node = document.createElement("div");
+      node.className = "game-platform";
+      node.style.left = platform.x + "px";
+      node.style.top = platform.y + "px";
+      node.style.width = platform.width + "px";
+      node.style.height = platform.height + "px";
+      world.append(node);
+      platforms.set(key, { node, platform: cloneRuntimeValue(platform) });
+    }
+    for (const key of Object.keys(LEVEL.scenes)) delete LEVEL.scenes[key];
+    Object.assign(LEVEL.scenes, cloneRuntimeValue(selected.scenes));
+    activeSceneId = selected.activeSceneId;
+    controlledName = selected.controlledName;
+    controlledPhysics = controlledName && sprites.get(controlledName)?.sprite.physics || null;
+    costumeControlled.clear();
+    for (const name of selected.costumeControlled) costumeControlled.add(name);
+    keys.clear();
+    switchScene(activeSceneId);
+    return true;
   }
 
   function isGameKeyTarget(target) {
@@ -999,6 +1066,7 @@ const EVENTS = ${safeJson(eventHandlers)};
   window.addEventListener("resize", updateCamera);
   const playbackUiTimer = window.setInterval(updatePlaybackControls, 100);
   switchScene(activeSceneId);
+  recordRuntimeCheckpoint();
   runScript(PROGRAM).catch((error) => console.error("Erreur dans le programme Motamii :", error));
   viewport.focus({ preventScroll: true });
   animationFrame = window.requestAnimationFrame(frame);
@@ -1009,6 +1077,16 @@ const EVENTS = ${safeJson(eventHandlers)};
     getVariables: () => ({ ...variables }),
     getLists: () => ({ ...lists }),
     getPlaybackState: () => ({ paused: timelinePaused, elapsedMs: timelineElapsed() }),
+    getCheckpoints: () => runtimeCheckpoints.map(({ atMs }, index) => ({ index, atMs })),
+    restoreCheckpoint: (index) => {
+      const checkpoint = runtimeCheckpoints[Number(index)];
+      if (!timelinePaused || !checkpoint) return false;
+      timelineOffsetMs = checkpoint.atMs;
+      timelineAnchor = performance.now();
+      const restored = restoreRuntimeCheckpoint(checkpoint.atMs);
+      updatePlaybackControls();
+      return restored;
+    },
     pause: pauseTimeline,
     resume: resumeTimeline,
     seek: seekTimeline,
