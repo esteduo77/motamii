@@ -356,6 +356,8 @@ function App() {
   const [isCostumePreviewPlaying, setIsCostumePreviewPlaying] = useState(false);
   const [keyframePreviewPlaying, setKeyframePreviewPlaying] = useState(false);
   const [keyframePreviewTime, setKeyframePreviewTime] = useState(0);
+  const [globalTimelinePlaying, setGlobalTimelinePlaying] = useState(false);
+  const [globalTimelineTime, setGlobalTimelineTime] = useState(0);
   useEffect(() => {
     if (!isCostumePreviewPlaying || spriteCostumes.length < 2) return undefined;
     const index = spriteCostumes.findIndex((costume) => costume.id === activeCostume);
@@ -420,6 +422,64 @@ function App() {
     setKeyframePreviewPlaying(false);
     setKeyframePreviewTime(0);
   }, [current?.id]);
+  const globalTimelineTracks = useMemo(() => {
+    const flat = [];
+    const visit = (items) => (items || []).forEach((block) => {
+      flat.push(block);
+      visit(block.then);
+      visit(block.else);
+      visit(block.body);
+    });
+    visit(blocks);
+    const tracks = [];
+    flat.filter((block) => block.type === "sprite-create" && Array.isArray(block.costumes) && block.costumes.length).forEach((block) => {
+      let offset = 0;
+      const clips = block.costumes.map((costume, index) => {
+        const duration = Math.min(5000, Math.max(40, Number(block.costumeDurations?.[index]) || 180));
+        const clip = { id: block.id + "-costume-" + index, label: "Costume " + (index + 1), start: offset, duration, kind: "costume", blockId: block.id };
+        offset += duration;
+        return clip;
+      });
+      tracks.push({ id: "costumes-" + block.id, name: "Costumes · " + (block.name || "Sprite"), kind: "costume", clips });
+    });
+    flat.filter((block) => block.type === "tween-sprite" && Array.isArray(block.keyframes)).forEach((block) => {
+      let offset = 0;
+      const clips = block.keyframes.map((frame, index) => {
+        const duration = Math.min(10000, Math.max(40, Number(frame.duration) || 600));
+        const clip = { id: block.id + "-key-" + index, label: "Image " + (index + 1), start: offset, duration, kind: "motion", blockId: block.id };
+        offset += duration;
+        return clip;
+      });
+      tracks.push({ id: "motion-" + block.id, name: "Mouvement · " + (block.name || "Sprite"), kind: "motion", clips });
+    });
+    const sounds = flat.filter((block) => ["audio-play", "music-play"].includes(block.type));
+    for (const [type, name] of [["audio-play", "Effets sonores"], ["music-play", "Musique"]]) {
+      let offset = 0;
+      const clips = sounds.filter((block) => block.type === type).map((block, index) => {
+        const duration = 700;
+        const clip = { id: block.id + "-audio", label: block.name || (type === "music-play" ? "Musique" : "Son " + (index + 1)), start: offset, duration, kind: "audio", blockId: block.id };
+        offset += duration;
+        return clip;
+      });
+      if (clips.length) tracks.push({ id: "audio-" + type, name, kind: "audio", clips });
+    }
+    return tracks;
+  }, [blocks]);
+  const globalTimelineDuration = Math.max(1000, ...globalTimelineTracks.flatMap((track) => track.clips.map((clip) => clip.start + clip.duration)));
+  useEffect(() => {
+    if (!globalTimelinePlaying) return undefined;
+    let start = null;
+    let frameId = 0;
+    const tick = (timestamp) => {
+      if (start === null) start = timestamp - globalTimelineTime;
+      const next = Math.min(globalTimelineDuration, timestamp - start);
+      setGlobalTimelineTime(next);
+      if (next >= globalTimelineDuration) setGlobalTimelinePlaying(false);
+      else frameId = window.requestAnimationFrame(tick);
+    };
+    frameId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(frameId);
+  }, [globalTimelinePlaying, globalTimelineDuration]);
   const keyframePreviewPosition = useMemo(() => {
     let previous = { x: 40, y: 40, degrees: 0 };
     let elapsed = Math.max(0, keyframePreviewTime);
@@ -1357,6 +1417,11 @@ function App() {
           <div className="right-bottom"><div className="mini-section-title">PROJET</div><div className="project-info"><span>Type</span><b>{projectType === "site" ? "Site web" : projectType === "app" ? "Application" : "Jeu"}</b></div><div className="project-info"><span>Blocs utilisés</span><b>{blocks.length}</b></div><div className="project-info"><span>Stockage</span><b><HardDrive size={13}/> Local</b></div></div></>}
         </aside>
       </main>
+
+      <section className="global-timeline-panel">
+        <div className="global-timeline-heading"><div><b>Timeline globale</b><small>Vue synchronisée des animations, costumes et sons du projet</small></div><div className="global-timeline-transport"><button type="button" className="mini-control" onClick={() => { setGlobalTimelineTime(0); setGlobalTimelinePlaying(false); }}>Début</button><button type="button" className="mini-control" disabled={!globalTimelineTracks.length} onClick={() => { if (globalTimelineTime >= globalTimelineDuration) setGlobalTimelineTime(0); setGlobalTimelinePlaying((playing) => !playing); }}>{globalTimelinePlaying ? <Pause size={12}/> : <Play size={12}/>} {globalTimelinePlaying ? "Pause" : "Lire"}</button><span>{(globalTimelineTime / 1000).toFixed(2)} s</span></div></div>
+        {globalTimelineTracks.length ? <><div className="global-timeline-scrub"><input aria-label="Curseur de lecture de la timeline globale" type="range" min="0" max={globalTimelineDuration} step="10" value={Math.min(globalTimelineTime, globalTimelineDuration)} onChange={(event) => { setGlobalTimelinePlaying(false); setGlobalTimelineTime(Number(event.target.value)); }}/><div className="global-timeline-ruler">{Array.from({ length: Math.floor(globalTimelineDuration / 1000) + 1 }, (_, index) => <span key={index} style={{ left: (index * 1000 / globalTimelineDuration * 100) + "%" }}>{index}s</span>)}</div></div><div className="global-timeline-tracks">{globalTimelineTracks.map((track) => <div className="global-timeline-row" key={track.id}><div className="global-timeline-track-name"><span className={"global-track-icon " + track.kind}>{track.kind === "audio" ? <Volume2 size={12}/> : track.kind === "motion" ? <Move size={12}/> : <ImageIcon size={12}/>}</span><b>{track.name}</b></div><div className="global-timeline-lane"><div className="global-timeline-playhead" style={{ left: (globalTimelineTime / globalTimelineDuration * 100) + "%" }}/>{track.clips.map((clip) => <button type="button" key={clip.id} className={"global-timeline-clip " + clip.kind} style={{ left: (clip.start / globalTimelineDuration * 100) + "%", width: Math.max(1.5, clip.duration / globalTimelineDuration * 100) + "%" }} title={clip.label + " · " + clip.duration + " ms"} onClick={() => { setGlobalTimelinePlaying(false); setGlobalTimelineTime(clip.start); setSelected(clip.blockId); }}>{clip.label}</button>)}</div></div>)}</div><small className="global-timeline-note">Les pistes regroupent les blocs présents dans le projet. Les repères sonores sont indicatifs ; le déclenchement audio réel reste piloté par les blocs du programme.</small></> : <div className="global-timeline-empty">Ajoute des blocs « Séquence d’animation », des costumes associés à un sprite ou des blocs audio pour remplir cette timeline.</div>}
+      </section>
 
       <section className="preview-section">
         <div className="preview-head"><div className="preview-label"><Eye size={16}/><b>Aperçu du projet</b><span className="preview-live">EN DIRECT</span></div><div className="preview-actions"><button className={device === "desktop" ? "device active-device" : "device"} onClick={() => setDevice("desktop")}><Globe2 size={15}/></button><button className={device === "mobile" ? "device active-device" : "device"} onClick={() => setDevice("mobile")}><Smartphone size={15}/></button><button className={physicsRunning ? "mini-control physics-toggle-active" : "mini-control physics-toggle"} onClick={() => setPhysicsRunning((running) => !running)} title={physicsRunning ? "Arrêter la simulation" : "Démarrer la simulation"}>{physicsRunning ? <Pause size={13}/> : <Play size={13}/>} {physicsRunning ? "Arrêter" : "Simuler"}</button><button className="run-button" onClick={runProject}><Play size={14} fill="currentColor"/> Exécuter</button></div></div>
