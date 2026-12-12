@@ -581,3 +581,11 @@ test("converts realtime multiplayer player and event blocks", () => {
   assert.throws(() => convertEditorBlocks([{ type: "room-send-event", roomId: "$gameRoom", eventName: "invalid event", payload: "{}" }]), /paramètres d’événement invalides/);
   assert.throws(() => convertEditorBlocks([{ type: "room-send-event", roomId: "$gameRoom", eventName: "ok", payload: "not-json" }]), /paramètres d’événement invalides/);
 });
+
+
+test("converts the online presence output of the room listener", () => {
+  const converted = convertEditorBlocks([
+    { type: "room-listen", roomId: "$gameRoom", presenceVariable: "joueursEnLigne" },
+  ]);
+  assert.equal(converted.blocks[0].presenceVariable, "joueursEnLigne");
+});
