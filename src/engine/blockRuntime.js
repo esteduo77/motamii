@@ -4,8 +4,8 @@ import { getJsonArrayItems, getJsonObjectKeys, getJsonPathValue, stringifyJsonPa
  * No eval(), Function(), or arbitrary source execution is used.
  */
 
-export function createPlaybackClock(initialRate = 1) {
-  let elapsedBeforePause = 0;
+export function createPlaybackClock(initialRate = 1, initialElapsed = 0) {
+  let elapsedBeforePause = Number.isFinite(Number(initialElapsed)) ? Math.max(0, Math.min(600000, Number(initialElapsed))) : 0;
   let activeSince = Date.now();
   let paused = false;
   let rate = Number.isFinite(Number(initialRate)) ? Math.min(2, Math.max(0.5, Number(initialRate))) : 1;
@@ -913,22 +913,27 @@ export async function runBlocks(blocks, options = {}) {
           const startMs = Number(block.timelineStartMs ?? 0);
           if (!Number.isFinite(duration) || duration < 40 || duration > 10000 || !targets.length || !["linear", "ease-in", "ease-out", "ease-in-out"].includes(block.easing || "linear")
             || !Number.isFinite(startMs) || startMs < 0 || startMs > 600000) throw new Error("Paramètres d’image clé invalides.");
-          const animate = async () => {
+          const animate = async (scheduledStart = startMs) => {
             const starts = Object.fromEntries(targets.map((field) => [field, field === "degrees" ? Number(sprite.direction) || 0 : Number(sprite[field] ?? (field === "width" || field === "height" ? sprite.radius * 2 : 0))]));
             const ends = Object.fromEntries(targets.map((field) => [field, Number(block[field])]));
             if (targets.some((field) => !Number.isFinite(ends[field]) || (["width", "height"].includes(field) && (ends[field] < 1 || ends[field] > 2000)))) throw new Error("Valeurs cibles d’image clé invalides.");
-            const steps = Math.max(1, Math.ceil(duration / 16));
             const ease = (t) => block.easing === "ease-in" ? t * t : block.easing === "ease-out" ? 1 - (1 - t) * (1 - t) : block.easing === "ease-in-out" ? t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2 : t;
-            for (let step = 1; step <= steps; step += 1) {
+            let progressMs = block.timelineStartMs !== undefined ? Math.max(0, Math.min(duration, timelineElapsed() - scheduledStart)) : 0;
+            while (true) {
               checkExecution();
-              const progress = ease(step / steps);
+              const progress = ease(Math.min(1, progressMs / duration));
               for (const field of targets) {
                 const value = starts[field] + (ends[field] - starts[field]) * progress;
                 if (field === "degrees") sprite.direction = ((value % 360) + 360) % 360;
                 else sprite[field] = value;
               }
               notifySpritesChange();
-              if (step < steps) await sleep(duration / steps, options.signal, options.playback);
+              if (progressMs >= duration) break;
+              const waitMs = Math.min(16, duration - progressMs);
+              await sleep(waitMs, options.signal, options.playback);
+              progressMs = block.timelineStartMs !== undefined
+                ? Math.max(progressMs, Math.min(duration, timelineElapsed() - scheduledStart))
+                : Math.min(duration, progressMs + waitMs);
             }
           };
           if (block.timelineStartMs !== undefined) scheduleTimelineTask(startMs, animate);
@@ -1021,10 +1026,19 @@ export async function runBlocks(blocks, options = {}) {
           }
           const play = () => options.onAudioAction?.({ type: "play", channel, name, src: String(block.src), volume, loop: channel === "music" || Boolean(block.loop) });
           const stop = () => options.onAudioAction?.({ type: "stop", channel, name });
-          if (startMs <= timelineElapsed()) play();
-          else scheduleTimelineAction(startMs, play);
-          if (hasTimelineDuration && (channel === "sound" || !Boolean(block.loop))) {
-            scheduleTimelineAction(startMs + durationMs, stop);
+          const elapsedAtStart = timelineElapsed();
+          const clipEnd = hasTimelineDuration ? startMs + durationMs : Infinity;
+          if (elapsedAtStart < clipEnd) {
+            const playAtOffset = () => options.onAudioAction?.({
+              type: "play", channel, name, src: String(block.src), volume,
+              loop: channel === "music" || Boolean(block.loop),
+              seekMs: Math.max(0, timelineElapsed() - startMs),
+            });
+            if (startMs <= elapsedAtStart) playAtOffset();
+            else scheduleTimelineAction(startMs, playAtOffset);
+            if (hasTimelineDuration && (channel === "sound" || !Boolean(block.loop))) {
+              if (startMs + durationMs > elapsedAtStart) scheduleTimelineAction(startMs + durationMs, stop);
+            }
           }
           break;
         }
