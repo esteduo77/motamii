@@ -841,6 +841,7 @@ function App() {
 
     return <React.Fragment key={block.id}>
       <article draggable data-block-id={block.id} data-parent-id={parentId || ""} data-slot={slot || ""} data-index={index}
+        onContextMenu={(event) => { if (dragId.current != null) event.preventDefault(); }}
         onDragStart={(event) => { event.stopPropagation(); dragId.current = block.type === "variable" ? "variable:" + block.value : block.id; event.dataTransfer?.setData("text/plain", String(dragId.current)); }}
         onDragEnd={() => { dragId.current = null; }}
         onDragOver={(event) => { event.preventDefault(); updateDropHint(event, { parentId, slot, blockId: block.id }); }}
@@ -848,7 +849,7 @@ function App() {
         onDrop={(event) => onDrop(event, { parentId, slot, index, blockId: block.id, chainId: event.currentTarget.closest?.(".code-chain-column")?.dataset.chainId || activeChainId || "main" })}
         onClick={() => setSelected(block.id)}
         className={`workspace-block type-${block.type} ${selected === block.id ? "selected" : ""} ${color} ${dropHint?.key.startsWith("block:" + block.id + ":") ? (dropHint.valid ? "drop-valid-" + dropHint.key.split(":").at(-1) : "drop-invalid") : ""}`}>
-        <div className="block-topline"><span className="drag-grip" role="button" tabIndex={0} aria-label="Déplacer le bloc" onTouchStart={(event) => { event.stopPropagation(); dragId.current = block.type === "variable" ? "variable:" + block.value : block.id; }} onTouchMove={(event) => {
+        <div className="block-topline"><span className="drag-grip" role="button" tabIndex={0} aria-label="Déplacer le bloc" onTouchStart={(event) => { event.stopPropagation(); event.preventDefault(); dragId.current = block.type === "variable" ? "variable:" + block.value : block.id; }} onTouchMove={(event) => {
           if (dragId.current == null) return;
           event.preventDefault();
           const touch = event.touches?.[0];
@@ -884,7 +885,7 @@ function App() {
           } else if (targetSlot) {
             setBlocks((old) => moveBlockToChain(old, sourceId, { parentId: targetSlot.dataset.dropParent || null, slot: targetSlot.dataset.dropSlot || null, chainId: targetSlot.closest?.(".code-chain-column")?.dataset.chainId || activeChainId || "main" }));
           }
-        }} onKeyDown={(event) => {
+        }} onTouchCancel={() => { dragId.current = null; setDropHint(null); }} onKeyDown={(event) => {
           if (event.key === "ArrowUp" || event.key === "ArrowDown") {
             event.preventDefault();
             moveBlockByStep(block.id, event.key === "ArrowUp" ? -1 : 1);
