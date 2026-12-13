@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { findBlock, moveBlock, moveBlockToChain, moveBlockWithinChain, moveBlockRelativeToChain, insertBlockRelativeToChain } from "../src/engine/blockTree.js";
+import { findBlock, moveBlock, moveBlockToChain, moveBlockWithinChain, moveBlockRelativeToChain, insertBlockRelativeToChain, getBlockConnectionProfile, canConnectBlocks, validateChainConnections } from "../src/engine/blockTree.js";
 
 const tree = () => [
   { id: "if", type: "condition", then: [{ id: "a", type: "text" }], else: [] },
@@ -143,4 +143,39 @@ test("inserts a newly created block before or after a target without changing ot
   const result = insertBlockRelativeToChain(original, { id: "new", type: "text" }, "target", "after", "a");
   assert.deepEqual(result.map((block) => block.id), ["target", "new", "other"]);
   assert.equal(result[1].chainId, "a");
+});
+
+
+test("describes hats, commands, reporters and caps with typed connectors", () => {
+  assert.deepEqual(getBlockConnectionProfile("event-click"), { kind: "hat", previous: false, next: true });
+  assert.deepEqual(getBlockConnectionProfile("text"), { kind: "command", previous: true, next: true });
+  assert.deepEqual(getBlockConnectionProfile("variable"), { kind: "reporter", previous: false, next: false });
+  assert.deepEqual(getBlockConnectionProfile("stop-script"), { kind: "cap", previous: true, next: false });
+});
+
+test("allows a hat to start a command stack but rejects a hat below another block", () => {
+  assert.equal(canConnectBlocks({ type: "event-click" }, { type: "text" }), true);
+  assert.equal(canConnectBlocks({ type: "text" }, { type: "event-click" }), false);
+  assert.equal(canConnectBlocks({ type: "text" }, { type: "variable" }), false);
+});
+
+test("validates all neighboring connectors in a script column", () => {
+  assert.deepEqual(validateChainConnections([
+    { id: "event", type: "event-click" },
+    { id: "say", type: "text" },
+    { id: "stop", type: "stop-script" },
+  ]), { valid: true, errors: [] });
+  assert.equal(validateChainConnections([
+    { id: "say", type: "text" },
+    { id: "event", type: "event-click" },
+  ]).valid, false);
+});
+
+test("refuses to insert a reporter or a second hat into a command stack", () => {
+  const original = [
+    { id: "event", type: "event-click", chainId: "main" },
+    { id: "say", type: "text", chainId: "main" },
+  ];
+  assert.equal(insertBlockRelativeToChain(original, { id: "reporter", type: "variable" }, "say", "before"), original);
+  assert.equal(insertBlockRelativeToChain(original, { id: "event2", type: "event-key-down" }, "say", "after"), original);
 });
