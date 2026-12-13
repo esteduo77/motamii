@@ -43,6 +43,20 @@ export function generateGameProject({ name = "Jeu Motamii", level, blocks = [] }
         <button type="button" class="game-touch-jump" data-game-key=" " aria-label="Sauter">SAUT</button>
       </div>
     </div>
+    <section class="sprite-script-panel" aria-label="Commandes des scripts de sprites">
+      <div class="sprite-script-heading"><strong>Scripts des sprites</strong><span id="sprite-script-status" aria-live="polite">Aucun script lancé</span></div>
+      <div class="sprite-script-actions">
+        <label for="sprite-script-picker">Sprite</label>
+        <select id="sprite-script-picker" aria-label="Choisir un sprite"></select>
+        <button type="button" id="sprite-script-start">Démarrer</button>
+        <button type="button" id="sprite-script-pause">Pause</button>
+        <button type="button" id="sprite-script-resume">Reprendre</button>
+        <button type="button" id="sprite-script-stop">Arrêter</button>
+        <button type="button" id="sprite-script-pause-all">Pause tout</button>
+        <button type="button" id="sprite-script-resume-all">Reprendre tout</button>
+        <button type="button" id="sprite-script-stop-all">Arrêter tout</button>
+      </div>
+    </section>
     <p class="game-help">Déplacement : ← → ou A / D · Saut : Espace (clavier ou commandes tactiles)</p>
   </main>
   <script src="./main.js"></script>
@@ -67,6 +81,16 @@ body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px}
 .game-playback-controls button{border:0;border-radius:7px;padding:7px 12px;background:#7658ee;color:white;font:inherit;cursor:pointer}
 .game-playback-controls input{flex:1;min-width:120px;accent-color:#9b87f5}
 .game-playback-controls output{min-width:48px;text-align:right;font-variant-numeric:tabular-nums}
+.sprite-script-panel{margin-top:12px;padding:14px;border:1px solid #dbe2ef;border-radius:12px;background:#fff;color:#1f2937}
+.sprite-script-heading{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px;font-size:14px}
+#sprite-script-status{color:#64748b}
+.sprite-script-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sprite-script-actions label{font-size:13px;color:#475569}
+.sprite-script-actions select,.sprite-script-actions button{min-height:36px;border:1px solid #cbd5e1;border-radius:8px;padding:6px 10px;background:#f8fafc;color:#1e293b;font:inherit}
+.sprite-script-actions button{cursor:pointer}
+.sprite-script-actions button:hover{background:#ede9fe;border-color:#a78bfa}
+.sprite-script-actions button:focus-visible,.sprite-script-actions select:focus-visible{outline:2px solid #8b5cf6;outline-offset:2px}
+@media(max-width:600px){.sprite-script-actions select{flex:1;min-width:130px}}
 .game-touch-controls{position:absolute;z-index:10;left:12px;right:12px;bottom:12px;display:flex;align-items:flex-end;justify-content:space-between;pointer-events:none;touch-action:none}
 .game-touch-directions{display:flex;gap:9px}
 .game-touch-controls button{width:54px;height:54px;border:1px solid #ffffff66;border-radius:15px;background:#222638dc;color:#fff;font-size:25px;font-weight:700;box-shadow:0 3px 12px #0005;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -840,6 +864,50 @@ const EVENTS = ${safeJson(eventHandlers)};
     }
   }
 
+  function updateSpriteScriptControls() {
+    const picker = document.getElementById("sprite-script-picker");
+    const status = document.getElementById("sprite-script-status");
+    if (!picker || !status) return;
+    const selected = picker.value;
+    const names = Object.keys(LEVEL.sprites);
+    picker.replaceChildren();
+    for (const name of names) {
+      const option = document.createElement("option");
+      option.value = name;
+      option.textContent = name;
+      picker.append(option);
+    }
+    if (names.includes(selected)) picker.value = selected;
+    const current = getSpriteScriptStatuses();
+    const activeCount = Object.values(current).filter((value) => value === "running" || value === "paused").length;
+    const selectedState = current[picker.value] || "non démarré";
+    status.textContent = activeCount + " script(s) actif(s) · " + (picker.value || "Aucun sprite") + " : " + selectedState;
+  }
+
+  function bindSpriteScriptControls() {
+    const picker = document.getElementById("sprite-script-picker");
+    if (!picker) return;
+    const bind = (id, action) => {
+      const button = document.getElementById(id);
+      if (button) button.addEventListener("click", () => {
+        const name = picker.value;
+        if (id.endsWith("-all")) action();
+        else if (name) action(name);
+        updateSpriteScriptControls();
+      });
+    };
+    bind("sprite-script-start", startSpriteScript);
+    bind("sprite-script-pause", pauseSpriteScript);
+    bind("sprite-script-resume", resumeSpriteScript);
+    bind("sprite-script-stop", stopSpriteScript);
+    bind("sprite-script-pause-all", pauseAllSpriteScripts);
+    bind("sprite-script-resume-all", resumeAllSpriteScripts);
+    bind("sprite-script-stop-all", stopAllSpriteScripts);
+    picker.addEventListener("change", updateSpriteScriptControls);
+    updateSpriteScriptControls();
+    window.setInterval(updateSpriteScriptControls, 250);
+  }
+
   let controlledName = LEVEL.controlledSpriteName;
   const controlledEntry = controlledName ? LEVEL.sprites[controlledName] : null;
   if (controlledEntry && !controlledEntry.physics) {
@@ -1278,6 +1346,7 @@ const EVENTS = ${safeJson(eventHandlers)};
   window.addEventListener("resize", updateCamera);
   const playbackUiTimer = window.setInterval(updatePlaybackControls, 100);
   switchScene(activeSceneId);
+  bindSpriteScriptControls();
   void (async () => {
     await runEvent("event-scene-enter", activeSceneId);
     if (activeSceneId === LEVEL.activeSceneId) await runSceneSpriteEvents(activeSceneId);
