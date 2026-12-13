@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { findBlock, moveBlock, moveBlockToChain } from "../src/engine/blockTree.js";
+import { findBlock, moveBlock, moveBlockToChain, moveBlockWithinChain } from "../src/engine/blockTree.js";
 
 const tree = () => [
   { id: "if", type: "condition", then: [{ id: "a", type: "text" }], else: [] },
@@ -96,4 +96,17 @@ test("does not overwrite column metadata when moving a block into a nested slot"
   const original = [{ id: "event", type: "event-click", chainId: "main", body: [] }, { id: "child", type: "text", chainId: "other" }];
   const result = moveBlockToChain(original, "child", { parentId: "event", slot: "body", chainId: "main" });
   assert.equal(result[0].body[0].chainId, "other");
+});
+
+
+test("reorders blocks inside their own column without crossing into another column", () => {
+  const original = [
+    { id: "a1", type: "text", chainId: "a" },
+    { id: "b1", type: "text", chainId: "b" },
+    { id: "a2", type: "text", chainId: "a" },
+    { id: "b2", type: "text", chainId: "b" },
+  ];
+  const result = moveBlockWithinChain(original, "a1", 1);
+  assert.deepEqual(result.map((block) => block.id), ["b1", "a2", "a1", "b2"]);
+  assert.deepEqual(result.filter((block) => block.chainId === "a").map((block) => block.id), ["a2", "a1"]);
 });
