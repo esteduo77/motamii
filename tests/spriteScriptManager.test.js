@@ -66,3 +66,24 @@ test("validates sprite names and requires a runner", () => {
   const manager = createSpriteScriptManager({ run: async () => {} });
   assert.throws(() => manager.start("", []), /Nom de sprite invalide/);
 });
+
+
+test("pauses and resumes every active sprite script without changing finished scripts", async () => {
+  const manager = createSpriteScriptManager({
+    run: async (_name, _script, { signal, playback }) => playback.sleep(10000, signal),
+  });
+  const first = manager.start("hero", []);
+  const second = manager.start("enemy", []);
+  await Promise.resolve();
+  assert.equal(manager.pauseAll(), 2);
+  assert.equal(manager.getStatus("hero"), "paused");
+  assert.equal(manager.getStatus("enemy"), "paused");
+  assert.equal(manager.resumeAll(), 2);
+  assert.equal(manager.getStatus("hero"), "running");
+  assert.equal(manager.getStatus("enemy"), "running");
+  assert.equal(manager.pauseAll(), 2);
+  assert.equal(manager.stopAll(), 2);
+  assert.equal(manager.getStatus("hero"), "stopped");
+  assert.equal(manager.getStatus("enemy"), "stopped");
+  await Promise.all([first, second]);
+});
