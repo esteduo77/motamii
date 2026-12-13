@@ -359,7 +359,7 @@ function App() {
   const [remoteRoomSprites, setRemoteRoomSprites] = useState([]);
   const [activeEventHandlers, setActiveEventHandlers] = useState([]);
   const activeEventHandlersRef = useRef([]);
-  const activeSceneEntryRef = useRef(activeSceneId);
+  const activeSceneEntryRef = useRef("scene-1");
   const [previewSprites, setPreviewSprites] = useState({});
   const [previewLists, setPreviewLists] = useState({});
   const [previewPlatforms, setPreviewPlatforms] = useState({});
