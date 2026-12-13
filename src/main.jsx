@@ -446,7 +446,7 @@ function App() {
       if (previousTime !== null) {
         const deltaMs = Math.min(50, Math.max(1, timestamp - previousTime));
         setPreviewSprites((current) => Object.values(current).some((sprite) =>
-          sprite.physics && (sprite.sceneId || "scene-1") === displayedPreviewSceneId
+          sprite.physics && (sprite.sceneId || "scene-1") === activeSceneId
         ) ? stepPhysicsWorld(current, deltaMs, {}, activeSceneId, Object.values(platformsRef.current)) : current);
       }
       previousTime = timestamp;
