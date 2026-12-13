@@ -735,7 +735,20 @@ test("registers background-entry handlers with their scene scope", () => {
     type: "event-scene-enter",
     key: "",
     sceneId: "forest",
+    spriteName: "",
     blocks: [{ type: "set-variable", name: "visits", value: 1, sceneId: "forest" }],
     warnings: [],
   });
+});
+
+
+test("registers sprite activation handlers with their sprite scope", () => {
+  const handlers = getEditorEventHandlers([
+    { type: "event-sprite-enter", spriteName: "hero", body: [{ type: "move-sprite", name: "hero", distance: 12 }] },
+  ]);
+  assert.equal(handlers.length, 1);
+  assert.equal(handlers[0].type, "event-sprite-enter");
+  assert.equal(handlers[0].spriteName, "hero");
+  assert.deepEqual(handlers[0].blocks, [{ type: "move-sprite", name: "hero", distance: 12 }]);
+  assert.deepEqual(handlers[0].warnings, []);
 });
