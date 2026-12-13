@@ -432,6 +432,7 @@ const EVENTS = ${safeJson(eventHandlers)};
             const name = String(block.name || "").trim();
             const entry = sprites.get(name);
             if (!entry) throw new Error("Objet introuvable : " + name);
+            stopSpriteScript(name);
             entry.node.remove();
             sprites.delete(name);
             delete LEVEL.sprites[name];
@@ -471,6 +472,9 @@ const EVENTS = ${safeJson(eventHandlers)};
             if (clone.visible !== false && String(clone.sceneId || "scene-1") === activeSceneId) {
               void runEvent("event-sprite-enter", cloneName);
             }
+            if (clone.visible !== false && String(clone.sceneId || "scene-1") === activeSceneId) {
+              void runEvent("event-sprite-enter", cloneName);
+            }
             break;
           }
           case "set-sprite-image": {
@@ -507,6 +511,10 @@ const EVENTS = ${safeJson(eventHandlers)};
             if (!entry) throw new Error("Objet introuvable : " + name);
             entry.sprite.visible = block.type === "show-sprite";
             renderSprite(entry);
+            if (block.type === "hide-sprite") stopSpriteScript(name);
+            else if (String(entry.sprite.sceneId || "scene-1") === activeSceneId) {
+              void runEvent("event-sprite-enter", name);
+            }
             break;
           }
           case "move-sprite": {
@@ -1025,7 +1033,14 @@ const EVENTS = ${safeJson(eventHandlers)};
   function switchScene(sceneId) {
     if (!LEVEL.scenes[sceneId]) return;
     const sceneChanged = activeSceneId !== sceneId;
+    const previousSceneId = activeSceneId;
     activeSceneId = sceneId;
+    for (const [spriteName, entry] of sprites.entries()) {
+      if (String(entry.sprite.sceneId || "scene-1") === String(previousSceneId) &&
+          String(entry.sprite.sceneId || "scene-1") !== String(sceneId)) {
+        stopSpriteScript(spriteName);
+      }
+    }
     keys.clear();
     viewport.style.background = LEVEL.scenes[sceneId].background || "#fff";
     for (const entry of sprites.values()) {
