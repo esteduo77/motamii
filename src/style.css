@@ -1053,3 +1053,17 @@ body { background: #d3d3d3; }
 .block-canvas{touch-action:pan-x pan-y}
 .stack{min-width:max-content;gap:2px}
 @media(max-width:900px){.workspace-block{width:min(100%,340px)}.sprite-code-tabs{min-height:34px}}
+
+/* Timeline: commandes compactes mais réellement utilisables sur écran tactile. */
+.global-timeline-panel{overflow:hidden}
+.global-timeline-heading{flex-wrap:wrap;align-items:flex-start}
+.global-timeline-transport{flex-wrap:wrap;justify-content:flex-end}
+.global-timeline-clip-tools{gap:2px;right:2px}
+.global-timeline-clip-tools button{width:12px;min-width:12px;font-weight:700}
+.global-timeline-clip-wrap>.global-timeline-clip{padding-right:82px}
+.timeline-add-sequence{background:#eee9ff!important;color:#654cc1!important;border-color:#d8cffb!important;font-weight:700}
+.global-timeline-empty{display:flex;align-items:center;justify-content:center;min-height:74px;padding:12px;border:1px dashed #cfd2df;border-radius:8px;background:#fafaff;color:#6d7185;font-size:10px;text-align:center}
+.global-timeline-scrub{overflow-x:auto}
+.global-timeline-ruler{min-width:420px}
+.global-timeline-tracks{max-height:300px;overflow:auto}
+@media(max-width:760px){.global-timeline-panel{margin:10px;padding:10px}.global-timeline-heading{display:flex;flex-direction:column}.global-timeline-transport{justify-content:flex-start}.global-timeline-row{grid-template-columns:105px minmax(360px,1fr);gap:5px}.global-timeline-clip-wrap>.global-timeline-clip{padding-right:74px}}
