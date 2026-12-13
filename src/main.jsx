@@ -294,6 +294,9 @@ function buildCostumeSvg(shapes) {
 }
 function App() {
   const [blocks, setBlocks] = useState(initialBlocks);
+  const [spriteWorkspaces, setSpriteWorkspaces] = useState({});
+  const [activeCodeSprite, setActiveCodeSprite] = useState("__global__");
+  const [canvasScale, setCanvasScale] = useState(0.9);
   const [selected, setSelected] = useState(1);
   const [activeGroup, setActiveGroup] = useState("Structure");
   const [tab, setTab] = useState("blocks");
@@ -586,6 +589,15 @@ function App() {
     setToast(message);
     window.clearTimeout(notify.timer);
     notify.timer = window.setTimeout(() => setToast(""), 2400);
+  };
+
+  const switchCodeWorkspace = (nextSprite) => {
+    if (nextSprite === activeCodeSprite) return;
+    setSpriteWorkspaces((old) => ({ ...old, [activeCodeSprite]: blocks }));
+    const nextBlocks = spriteWorkspaces[nextSprite] || [];
+    setBlocks(nextBlocks);
+    setActiveCodeSprite(nextSprite);
+    setSelected(nextBlocks[0]?.id ?? null);
   };
 
   const addBlock = (type, parentId = null, branch = "then") => {
