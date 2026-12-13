@@ -114,3 +114,8 @@ La première vue de **timeline globale multi-pistes** est ajoutée sous l’espa
 ## Scripts déclenchés à l’entrée d’un arrière-plan
 
 Chaque espace de codage d’arrière-plan peut commencer par le bloc **À l’entrée de l’arrière-plan**. Son corps s’exécute au démarrage pour la scène initiale, puis à chaque changement vers la scène correspondante, y compris lors d’un retour à une scène déjà visitée. Le déclenchement est filtré par identifiant de scène et disponible dans l’aperçu de l’éditeur et le runtime des jeux 2D exportés. Les autres scripts de l’arrière-plan ne sont pas rejoués automatiquement : ils doivent être placés dans ce déclencheur pour s’exécuter à chaque entrée. Pour les sprites, le bloc **À l’activation du sprite** lance le script associé au démarrage puis à chaque activation de sa scène. Les sprites visibles créés ou clonés pendant l’exécution déclenchent également leur script dès leur apparition dans la scène active, dans l’aperçu de l’éditeur et les jeux exportés. Les sprites restent en mémoire lorsqu’ils sont masqués par un changement de scène, afin de conserver leur position, leur costume et leurs propriétés pendant la session.
+
+
+## Cycle de vie des scripts de sprites
+
+Le moteur dispose d’un gestionnaire de cycle de vie indépendant par sprite : démarrer, mettre en pause, reprendre ou arrêter un script, individuellement ou pour tous les sprites. Chaque script possède sa propre horloge et son propre signal d’annulation. Cette brique moteur est testée ; son raccordement aux commandes visibles de l’éditeur et aux contrôles des jeux exportés reste à faire.
