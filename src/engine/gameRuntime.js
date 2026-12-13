@@ -867,8 +867,10 @@ const EVENTS = ${safeJson(eventHandlers)};
     renderNavigation();
     updateCamera();
     if (sceneChanged) {
-      void runEvent("event-scene-enter", sceneId);
-      void runSceneSpriteEvents(sceneId);
+      void (async () => {
+        await runEvent("event-scene-enter", sceneId);
+        if (activeSceneId === sceneId) await runSceneSpriteEvents(sceneId);
+      })();
     }
   }
 
@@ -1174,8 +1176,10 @@ const EVENTS = ${safeJson(eventHandlers)};
   window.addEventListener("resize", updateCamera);
   const playbackUiTimer = window.setInterval(updatePlaybackControls, 100);
   switchScene(activeSceneId);
-  void runEvent("event-scene-enter", activeSceneId);
-  void runSceneSpriteEvents(activeSceneId);
+  void (async () => {
+    await runEvent("event-scene-enter", activeSceneId);
+    if (activeSceneId === LEVEL.activeSceneId) await runSceneSpriteEvents(activeSceneId);
+  })();
   recordRuntimeCheckpoint();
   runScript(PROGRAM).catch((error) => console.error("Erreur dans le programme Motamii :", error));
   viewport.focus({ preventScroll: true });
