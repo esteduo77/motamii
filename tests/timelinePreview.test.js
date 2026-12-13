@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getTimelinePreviewSprites } from "../src/engine/timelinePreview.js";
+import { getTimelinePreviewState, getTimelinePreviewSprites } from "../src/engine/timelinePreview.js";
 
 test("shows the costume active at the selected timeline position", () => {
   const result = getTimelinePreviewSprites({
@@ -39,11 +39,35 @@ test("keeps the final keyframe values after its clip ends", () => {
 
 test("does not mutate the source sprites", () => {
   const sprites = { hero: { name: "hero", x: 0, y: 0, appearance: "⭐" } };
-  getTimelinePreviewSprites({
-    sprites,
-    blocks: [{ type: "sprite-create", name: "hero", costumes: ["⭐", "🚀"] }],
-    timeMs: 500,
-  });
+  getTimelinePreviewSprites({ sprites, blocks: [{ type: "sprite-create", name: "hero", costumes: ["⭐", "🚀"] }], timeMs: 500 });
   assert.equal(sprites.hero.appearance, "⭐");
   assert.equal(sprites.hero.costumeIndex, undefined);
+});
+
+test("switches the preview scene at the scene marker time", () => {
+  const result = getTimelinePreviewState({
+    scenes: { first: { id: "first", name: "Départ" }, second: { id: "second", name: "Niveau 2" } },
+    initialSceneId: "first",
+    blocks: [{ type: "scene-switch", name: "Niveau 2", timelineStartMs: 500 }],
+    timeMs: 499,
+  });
+  assert.equal(result.activeSceneId, "first");
+  const after = getTimelinePreviewState({
+    scenes: { first: { id: "first", name: "Départ" }, second: { id: "second", name: "Niveau 2" } },
+    initialSceneId: "first",
+    blocks: [{ type: "scene-switch", name: "Niveau 2", timelineStartMs: 500 }],
+    timeMs: 500,
+  });
+  assert.equal(after.activeSceneId, "second");
+});
+
+test("reports the audio clip active at the playhead without autoplaying it", () => {
+  const result = getTimelinePreviewState({
+    blocks: [{ id: "fx1", type: "audio-play", name: "clic", src: "assets/clic.mp3", timelineStartMs: 200, timelineDurationMs: 500 }],
+    timeMs: 400,
+  });
+  assert.equal(result.activeAudio.length, 1);
+  assert.equal(result.activeAudio[0].name, "clic");
+  assert.equal(result.activeAudio[0].src, "assets/clic.mp3");
+  assert.equal(result.nextAudio, null);
 });
