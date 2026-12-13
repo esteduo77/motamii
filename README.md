@@ -99,6 +99,7 @@ npm run preview
 - Ajout des blocs par clic ou glisser-déposer, réorganisation et suppression.
 - Les blocs de variable sont représentés par des reporters arrondis ; ils peuvent être glissés depuis leur bloc de déclaration vers une pastille `$variable` déjà présente dans un champ de bloc pour remplacer cette référence. Le glisser-déposer tactile sur les pastilles est également pris en charge.
 - Les blocs de script ont une taille plus compacte, avec des champs arrondis et une palette colorée inspirée des éditeurs à blocs.
+- Les piles de blocs utilisent des encoches supérieures et des languettes inférieures complémentaires pour matérialiser visuellement leur emboîtement. Les champs numériques des blocs de variable et de répétition sont modifiables directement dans les pastilles arrondies.
 - Panneau de propriétés et aperçu de page.
 - Générateur web séparé de l'interface React dans `src/engine/blockEngine.js`.
 - Export web en trois fichiers : `index.html`, `styles.css` et `main.js`, avec génération JavaScript des conditions, répétitions, variables, attentes et sorties texte imbriquées.
