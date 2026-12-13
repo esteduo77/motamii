@@ -696,19 +696,27 @@ export async function runBlocks(blocks, options = {}) {
         case "scene-create": {
           const name = String(block.name || "").trim();
           if (!name) throw new Error("Le nom de la scène est obligatoire.");
-          const existing = Object.values(context.scenes).find((scene) => scene.name === name);
-          const id = existing?.id || name;
-          if (!existing) context.scenes[id] = { id, name, background: String(block.background || "#ffffff") };
-          context.activeSceneId = id;
-          notifySceneChange();
+          const applySceneCreate = () => {
+            const existing = Object.values(context.scenes).find((scene) => scene.name === name);
+            const id = existing?.id || name;
+            if (!existing) context.scenes[id] = { id, name, background: String(block.background || "#ffffff") };
+            context.activeSceneId = id;
+            notifySceneChange();
+          };
+          if (block.timelineStartMs !== undefined) await scheduleTimelineTask(Number(block.timelineStartMs), applySceneCreate);
+          else applySceneCreate();
           break;
         }
         case "scene-switch": {
           const name = String(block.name || "").trim();
-          const scene = context.scenes[name] || Object.values(context.scenes).find((item) => item.name === name);
-          if (!scene) throw new Error("Scène introuvable : " + name);
-          context.activeSceneId = scene.id;
-          notifySceneChange();
+          const applySceneSwitch = () => {
+            const scene = context.scenes[name] || Object.values(context.scenes).find((item) => item.name === name);
+            if (!scene) throw new Error("Scène introuvable : " + name);
+            context.activeSceneId = scene.id;
+            notifySceneChange();
+          };
+          if (block.timelineStartMs !== undefined) await scheduleTimelineTask(Number(block.timelineStartMs), applySceneSwitch);
+          else applySceneSwitch();
           break;
         }
         case "scene-set-background": {
