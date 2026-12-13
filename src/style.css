@@ -1679,3 +1679,77 @@ body { background: #d3d3d3; }
     font-size: 11px;
   }
 }
+
+
+/* Aperçu en mode dédié : utiliser toute la hauteur disponible au lieu d'être coupé en bas. */
+.preview-section-focused {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - 124px);
+  min-height: 420px;
+  padding: 8px 14px 14px;
+  overflow: hidden;
+}
+.preview-section-focused .preview-head {
+  flex: 0 0 48px;
+  min-width: 0;
+  gap: 8px;
+}
+.preview-section-focused .preview-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.preview-section-focused .preview-mode-tabs {
+  flex: 0 0 auto;
+}
+.preview-section-focused .preview-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto;
+  overflow: auto;
+  align-items: stretch;
+  padding: 8px;
+}
+.preview-section-focused .preview-browser {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  min-height: 0;
+  height: 100%;
+}
+.preview-section-focused .browser-bar {
+  flex: 0 0 27px;
+}
+.preview-section-focused .game-camera-viewport {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+}
+.preview-section-focused .site-preview {
+  width: 100%;
+  max-width: 100%;
+  min-height: 100%;
+  overflow: auto;
+}
+@media (max-width: 760px) {
+  .preview-section-focused {
+    height: calc(100dvh - 132px);
+    min-height: 360px;
+    padding: 6px;
+  }
+  .preview-section-focused .preview-head {
+    height: auto;
+    min-height: 48px;
+    flex-basis: auto;
+    flex-wrap: wrap;
+    padding: 4px 0;
+  }
+  .preview-section-focused .preview-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .preview-section-focused .preview-stage {
+    padding: 5px;
+  }
+}
