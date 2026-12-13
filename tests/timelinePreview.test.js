@@ -1,0 +1,49 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { getTimelinePreviewSprites } from "../src/engine/timelinePreview.js";
+
+test("shows the costume active at the selected timeline position", () => {
+  const result = getTimelinePreviewSprites({
+    sprites: { hero: { name: "hero", appearance: "⭐", x: 10, y: 20 } },
+    blocks: [{ type: "sprite-create", name: "hero", costumes: ["⭐", "🚀"], costumeDurations: [200, 300] }],
+    timeMs: 250,
+  });
+  assert.equal(result.hero.costumeIndex, 1);
+  assert.equal(result.hero.appearance, "🚀");
+});
+
+test("interpolates sprite position and rotation between keyframes", () => {
+  const result = getTimelinePreviewSprites({
+    sprites: { hero: { name: "hero", x: 0, y: 20, radius: 10, direction: 0 } },
+    blocks: [{ type: "tween-sprite", name: "hero", keyframes: [
+      { x: "100", y: "60", degrees: "90", duration: "400", easing: "linear" },
+    ] }],
+    timeMs: 200,
+  });
+  assert.equal(result.hero.x, 50);
+  assert.equal(result.hero.y, 40);
+  assert.equal(result.hero.direction, 45);
+});
+
+test("keeps the final keyframe values after its clip ends", () => {
+  const result = getTimelinePreviewSprites({
+    sprites: { hero: { name: "hero", x: 0, y: 0, radius: 12 } },
+    blocks: [{ type: "tween-sprite", name: "hero", keyframes: [
+      { x: "180", y: "90", duration: "300" },
+    ] }],
+    timeMs: 800,
+  });
+  assert.equal(result.hero.x, 180);
+  assert.equal(result.hero.y, 90);
+});
+
+test("does not mutate the source sprites", () => {
+  const sprites = { hero: { name: "hero", x: 0, y: 0, appearance: "⭐" } };
+  getTimelinePreviewSprites({
+    sprites,
+    blocks: [{ type: "sprite-create", name: "hero", costumes: ["⭐", "🚀"] }],
+    timeMs: 500,
+  });
+  assert.equal(sprites.hero.appearance, "⭐");
+  assert.equal(sprites.hero.costumeIndex, undefined);
+});
