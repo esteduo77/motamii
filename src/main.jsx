@@ -682,6 +682,11 @@ function App() {
 
   const addBlock = (type, parentId = null, branch = "then", destinationChainId = null, placement = null) => {
     const next = makeBlock(type);
+    if (type === "set-sprite-scene") {
+      const availableScenes = Object.values(previewScenes);
+      const destination = availableScenes.find((scene) => scene.id !== activeSceneId) || availableScenes[0];
+      next.sceneId = destination ? destination.id : "";
+    }
     if (activeCodeSprite.startsWith("__scene__:")) next.sceneId = activeCodeSprite.slice("__scene__:".length);
     else if (activeCodeSprite !== "__global__") {
       if (next.type === "event-sprite-enter") next.spriteName = activeCodeSprite;
