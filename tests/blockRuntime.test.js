@@ -21,6 +21,38 @@ test("runs variables, arithmetic updates and conditions", async () => {
   assert.equal(result.variables.status, "validé");
 });
 
+test("runs only the active background scripts and switches to the next scene's scripts", async () => {
+  const result = await runBlocks([
+    { type: "set-variable", name: "forestRuns", value: 1, sceneId: "forest" },
+    { type: "set-variable", name: "cityRuns", value: 99, sceneId: "city" },
+  ], {
+    scenes: {
+      forest: { id: "forest", name: "Forêt", background: "#123456" },
+      city: { id: "city", name: "Ville", background: "#654321" },
+    },
+    activeSceneId: "forest",
+  });
+  assert.equal(result.variables.forestRuns, 1);
+  assert.equal(result.variables.cityRuns, undefined);
+});
+
+test("scene-scoped scripts run after a scene-switch reaches their background", async () => {
+  const result = await runBlocks([
+    { type: "set-variable", name: "forestRuns", value: 1, sceneId: "forest" },
+    { type: "scene-switch", name: "Ville" },
+    { type: "set-variable", name: "cityRuns", value: 1, sceneId: "city" },
+  ], {
+    scenes: {
+      forest: { id: "forest", name: "Forêt", background: "#123456" },
+      city: { id: "city", name: "Ville", background: "#654321" },
+    },
+    activeSceneId: "forest",
+  });
+  assert.equal(result.variables.forestRuns, 1);
+  assert.equal(result.variables.cityRuns, 1);
+  assert.equal(result.activeSceneId, "city");
+});
+
 test("supports nested repeat blocks and lists", async () => {
   const result = await runBlocks([
     { type: "list-create", name: "items" },
