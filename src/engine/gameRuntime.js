@@ -732,6 +732,7 @@ const EVENTS = ${safeJson(eventHandlers)};
       if (handler.type !== type) continue;
       if ((type === "event-key-down" || type === "event-key-up") &&
           handler.key && handler.key.toLowerCase() !== String(key || "").toLowerCase()) continue;
+      if (type === "event-scene-enter" && handler.sceneId !== String(key || "")) continue;
       try { await runScript(handler.blocks); }
       catch (error) { console.error("Erreur dans un bloc Motamii :", error); }
     }
@@ -855,6 +856,7 @@ const EVENTS = ${safeJson(eventHandlers)};
     }
     renderNavigation();
     updateCamera();
+    void runEvent("event-scene-enter", sceneId);
   }
 
   const runtimeCheckpoints = [];
