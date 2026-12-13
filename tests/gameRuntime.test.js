@@ -196,6 +196,10 @@ test("exports runtime scene creation, switching and background changes", () => {
   assert.match(output, /case "scene-switch"/);
   assert.match(output, /case "scene-set-background"/);
   assert.match(output, /runtime-scene-/);
+  assert.match(output, /const createScene = \(\) =>/);
+  assert.match(output, /scheduleTimelineTask\(block\.timelineStartMs, createScene\)/);
+  assert.match(output, /const switchToScene = \(\) =>/);
+  assert.match(output, /scheduleTimelineTask\(block\.timelineStartMs, switchToScene\)/);
   assert.match(output, /LEVEL\.scenes\[activeSceneId\]\.background = background/);
   assert.match(output, /switchScene\(scene\.id\)/);
 });
