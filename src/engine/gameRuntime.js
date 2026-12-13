@@ -9,7 +9,7 @@ const safeJson = (value) => JSON.stringify(value)
 export function generateGameProject({ name = "Jeu Motamii", level, blocks = [] } = {}) {
   const project = parseLevelProject(level);
   const compiled = convertEditorBlocks(blocks);
-  const eventHandlers = getEditorEventHandlers(blocks).map(({ type, key, blocks: body }) => ({ type, key, blocks: body }));
+  const eventHandlers = getEditorEventHandlers(blocks).map(({ type, key, sceneId, spriteName, blocks: body }) => ({ type, key, sceneId, spriteName, blocks: body }));
   const escape = (value) => String(value).replace(/[&<>"']/g, (character) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
   })[character]);
@@ -733,6 +733,7 @@ const EVENTS = ${safeJson(eventHandlers)};
       if ((type === "event-key-down" || type === "event-key-up") &&
           handler.key && handler.key.toLowerCase() !== String(key || "").toLowerCase()) continue;
       if (type === "event-scene-enter" && handler.sceneId !== String(key || "")) continue;
+      if (type === "event-sprite-enter" && handler.spriteName !== String(key || "")) continue;
       try { await runScript(handler.blocks); }
       catch (error) { console.error("Erreur dans un bloc Motamii :", error); }
     }
@@ -843,6 +844,14 @@ const EVENTS = ${safeJson(eventHandlers)};
     world.style.transform = "translate(" + (-x) + "px," + (-y) + "px)";
   }
 
+  async function runSceneSpriteEvents(sceneId) {
+    for (const [spriteName, entry] of sprites.entries()) {
+      if (entry.sprite.visible !== false && String(entry.sprite.sceneId || "scene-1") === String(sceneId)) {
+        await runEvent("event-sprite-enter", spriteName);
+      }
+    }
+  }
+
   function switchScene(sceneId) {
     if (!LEVEL.scenes[sceneId]) return;
     const sceneChanged = activeSceneId !== sceneId;
@@ -857,7 +866,10 @@ const EVENTS = ${safeJson(eventHandlers)};
     }
     renderNavigation();
     updateCamera();
-    if (sceneChanged) void runEvent("event-scene-enter", sceneId);
+    if (sceneChanged) {
+      void runEvent("event-scene-enter", sceneId);
+      void runSceneSpriteEvents(sceneId);
+    }
   }
 
   const runtimeCheckpoints = [];
@@ -1163,6 +1175,7 @@ const EVENTS = ${safeJson(eventHandlers)};
   const playbackUiTimer = window.setInterval(updatePlaybackControls, 100);
   switchScene(activeSceneId);
   void runEvent("event-scene-enter", activeSceneId);
+  void runSceneSpriteEvents(activeSceneId);
   recordRuntimeCheckpoint();
   runScript(PROGRAM).catch((error) => console.error("Erreur dans le programme Motamii :", error));
   viewport.focus({ preventScroll: true });
