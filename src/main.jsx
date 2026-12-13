@@ -1749,10 +1749,6 @@ function App() {
             {Object.values(previewSprites).map((sprite) => <button type="button" key={sprite.name} className={activeCodeSprite === sprite.name ? "sprite-picker-item active" : "sprite-picker-item"} onClick={() => switchCodeWorkspace(sprite.name)} title={"Ouvrir le code de " + sprite.name}><span className="sprite-picker-avatar">{/^(?:data:image\/|https?:\/)/i.test(String(sprite.appearance || "")) ? <img src={sprite.appearance} alt=""/> : (sprite.appearance || "🎭")}</span><span>{sprite.name}</span><small>{(spriteWorkspaces[sprite.name] || (activeCodeSprite === sprite.name ? blocks : [])).length} blocs</small></button>)}
             {Object.keys(previewSprites).length === 0 && <span className="sprite-picker-empty">Crée un sprite dans l’onglet Sprites pour ouvrir son espace de codage.</span>}
           </div>
-          <div className="sprite-code-tabs" role="tablist" aria-label="Espaces de codage">
-            <button className={activeCodeSprite === "__global__" ? "active" : ""} onClick={() => switchCodeWorkspace("__global__")}>Projet global</button>
-            {Object.keys(previewSprites).map((name) => <button key={name} className={activeCodeSprite === name ? "active" : ""} onClick={() => switchCodeWorkspace(name)}>{name}</button>)}
-          </div>
           <div className="block-canvas" data-drop-parent="" data-drop-slot="" onDragOver={(event) => event.preventDefault()} onDrop={(event) => onDrop(event, { index: blocks.length, chainId: activeChainId || "main" })}>
             <div className="canvas-grid"/>
             {blocks.length === 0 ? <div className="empty-workspace"><span className="empty-icon"><Blocks size={28}/></span><h3>{activeCodeSprite === "__global__" ? "Espace global vide" : "Code de " + activeCodeSprite}</h3><p>Crée une colonne pour commencer. Tu peux en ajouter plusieurs dans cet espace.</p><button onClick={() => addBlock("event-key-down")}><Plus size={15}/> Créer une colonne</button></div> :
