@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { findBlock, moveBlock, moveBlockToChain, moveBlockWithinChain } from "../src/engine/blockTree.js";
+import { findBlock, moveBlock, moveBlockToChain, moveBlockWithinChain, moveBlockRelativeToChain, insertBlockRelativeToChain } from "../src/engine/blockTree.js";
 
 const tree = () => [
   { id: "if", type: "condition", then: [{ id: "a", type: "text" }], else: [] },
@@ -109,4 +109,38 @@ test("reorders blocks inside their own column without crossing into another colu
   const result = moveBlockWithinChain(original, "a1", 1);
   assert.deepEqual(result.map((block) => block.id), ["b1", "a2", "a1", "b2"]);
   assert.deepEqual(result.filter((block) => block.chainId === "a").map((block) => block.id), ["a2", "a1"]);
+});
+
+
+test("moves a block immediately after the chosen block in its destination column", () => {
+  const original = [
+    { id: "first", type: "text", chainId: "a" },
+    { id: "other", type: "text", chainId: "b" },
+    { id: "target", type: "text", chainId: "a" },
+    { id: "last", type: "text", chainId: "a" },
+  ];
+  const result = moveBlockRelativeToChain(original, "last", "first", "after", "a");
+  assert.deepEqual(result.filter((block) => block.chainId === "a").map((block) => block.id), ["first", "last", "target"]);
+  assert.equal(result.find((block) => block.id === "last").chainId, "a");
+});
+
+test("moves a nested block to the root immediately before the target", () => {
+  const original = [
+    { id: "event", type: "event-click", chainId: "a", body: [{ id: "nested", type: "text" }] },
+    { id: "target", type: "text", chainId: "b" },
+  ];
+  const result = moveBlockRelativeToChain(original, "nested", "target", "before", "b");
+  assert.deepEqual(result.map((block) => block.id), ["event", "nested", "target"]);
+  assert.deepEqual(result[0].body, []);
+  assert.equal(result[1].chainId, "b");
+});
+
+test("inserts a newly created block before or after a target without changing other columns", () => {
+  const original = [
+    { id: "target", type: "text", chainId: "a" },
+    { id: "other", type: "text", chainId: "b" },
+  ];
+  const result = insertBlockRelativeToChain(original, { id: "new", type: "text" }, "target", "after", "a");
+  assert.deepEqual(result.map((block) => block.id), ["target", "new", "other"]);
+  assert.equal(result[1].chainId, "a");
 });
