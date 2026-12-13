@@ -1435,6 +1435,41 @@ function App() {
   const renameCostume = (id, name) => setSpriteCostumes((old) => old.map((costume) => costume.id === id ? { ...costume, name: name.slice(0, 40) } : costume));
   const deleteCostume = (id) => { if (spriteCostumes.length <= 1) { notify("Conserve au moins un costume dans la timeline."); return; } const index = spriteCostumes.findIndex((costume) => costume.id === id); const next = spriteCostumes.filter((costume) => costume.id !== id); if (id === activeCostume) setActiveCostume(next[Math.max(0, index - 1)]?.id ?? next[0].id); setSpriteCostumes(next); setSelectedShapeId(null); };
   const addSpritePreset = (name, emoji) => { setSpriteName(name); const shape = { id: Date.now() + Math.random(), type: "emoji", emoji, x: 150, y: 110, color: spriteColor, size: 52 }; updateCostumeShapes((shapes) => [...shapes, shape]); setSelectedShapeId(shape.id); };
+
+  const saveSpriteToProject = () => {
+    const name = spriteName.trim();
+    if (!name) { notify("Donne un nom à ton sprite avant de l’enregistrer."); return; }
+    if (name.length > 80) { notify("Le nom du sprite doit contenir 80 caractères maximum."); return; }
+    const costumes = spriteCostumes.map((costume) => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(buildCostumeSvg(costume.shapes || [])));
+    const costumeDurations = spriteCostumes.map((costume) => Math.min(5000, Math.max(40, Number(costume.durationMs) || 180)));
+    const appearance = costumes[0] || "⭐";
+    setPreviewSprites((old) => {
+      const previous = old[name];
+      return {
+        ...old,
+        [name]: {
+          ...(previous || {}),
+          name,
+          sceneId: previous?.sceneId || activeSceneId || "scene-1",
+          x: Number.isFinite(Number(previous?.x)) ? previous.x : 150,
+          y: Number.isFinite(Number(previous?.y)) ? previous.y : 110,
+          direction: previous?.direction || 0,
+          appearance,
+          costumes,
+          costumeDurations,
+          costumeIndex: 0,
+          radius: previous?.radius || 24
+        }
+      };
+    });
+    if (!Object.prototype.hasOwnProperty.call(spriteWorkspaces, name)) {
+      setSpriteWorkspaces((old) => ({ ...old, [name]: [] }));
+    }
+    setSpriteName(name);
+    if (activeCodeSprite !== name) switchCodeWorkspace(name);
+    setRightTab("properties");
+    notify("Sprite « " + name + " » enregistré et ajouté à la barre des sprites.");
+  };
   const importSpriteImage = (event) => {
     const file = event.target.files?.[0]; if (!file) return;
     if (!file.type.startsWith("image/")) { notify("Choisis un fichier image."); event.target.value = ""; return; }
@@ -1496,6 +1531,7 @@ function App() {
       </g>)}
     </svg>{!currentCostume?.shapes.length && <span className="sprite-board-hint">Choisis un outil puis clique pour dessiner</span>}</div>
     <div className="sprite-board-actions"><label className="sprite-import-button"><Upload size={13}/> Importer une image<input type="file" accept="image/*" onChange={importSpriteImage}/></label><button onClick={exportCostume}><DownloadIcon size={13}/> Exporter SVG</button><button onClick={() => {updateCostumeShapes(() => []);setSelectedShapeId(null);}}><Trash2 size={13}/> Tout effacer</button><button onClick={addCostume}><Plus size={13}/> Nouveau costume</button></div>
+    <button className="sprite-save-project-button" onClick={saveSpriteToProject}><Save size={14}/> Enregistrer le sprite dans le projet</button>
     {selectedShape && <div className="sprite-size-control"><label>Taille : {selectedShape.size}px<input type="range" min="8" max="120" value={selectedShape.size} onChange={(e)=>resizeSelectedShape(e.target.value)}/></label><button onClick={()=>{updateCostumeShapes((shapes)=>shapes.filter((shape)=>shape.id!==selectedShapeId));setSelectedShapeId(null);}}>Supprimer la sélection</button></div>}
     <div className="sprite-timeline-heading"><b>Timeline des animations</b><div><button onClick={() => setActiveCostume(spriteCostumes[0]?.id)}>Début</button><button className="sprite-preview-toggle" disabled={spriteCostumes.length < 2} onClick={() => setIsCostumePreviewPlaying((playing) => !playing)}>{isCostumePreviewPlaying ? <><Pause size={12}/> Pause</> : <><Play size={12}/> Prévisualiser</>}</button></div></div>
     <div className="sprite-timeline">{spriteCostumes.map((costume,index)=><div key={costume.id} className={"sprite-timeline-frame" + (activeCostume===costume.id?" active-costume":"")}><button className="sprite-frame-select" onClick={()=>{setActiveCostume(costume.id);setSelectedShapeId(null);}}><img src={"data:image/svg+xml;charset=utf-8,"+encodeURIComponent(buildCostumeSvg(costume.shapes||[]))} alt=""/><span>Image {index+1}</span></button><input aria-label={"Nom de l’image "+(index+1)} value={costume.name} onChange={(event)=>renameCostume(costume.id,event.target.value)}/><small>{Math.min(5000,Math.max(40,Number(costume.durationMs)||180))} ms</small><div className="sprite-frame-actions"><button disabled={index===0} onClick={()=>moveCostume(costume.id,-1)} title="Déplacer avant">↑</button><button disabled={index===spriteCostumes.length-1} onClick={()=>moveCostume(costume.id,1)} title="Déplacer après">↓</button><button disabled={spriteCostumes.length<=1} onClick={()=>deleteCostume(costume.id)} title="Supprimer l’image"><Trash2 size={11}/></button></div></div>)}</div>
