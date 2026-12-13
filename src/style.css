@@ -1468,3 +1468,37 @@ body { background: #d3d3d3; }
   .execution-console-entry{grid-template-columns:50px 52px 1fr;gap:6px}
   .execution-console-entry p,.execution-console-entry small{grid-column:1/-1}
 }
+
+
+.scene-background-import{
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  position:relative;
+  overflow:hidden;
+  border:1px solid #d8d1f3;
+  border-radius:8px;
+  background:#fff;
+  color:#6954ad!important;
+  padding:8px 11px;
+  cursor:pointer;
+  font-size:10px!important;
+}
+.scene-background-import input{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  opacity:0;
+  cursor:pointer;
+}
+.scene-background-remove{
+  border:1px solid #ead4d4!important;
+  color:#a34c58!important;
+  background:#fff!important;
+}
+.game-camera-viewport{
+  background-size:cover;
+  background-position:center;
+  background-repeat:no-repeat;
+}
