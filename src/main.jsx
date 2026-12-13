@@ -438,6 +438,7 @@ function App() {
     setKeyframePreviewPlaying(false);
     setKeyframePreviewTime(0);
   }, [current?.id]);
+  const timelineSourceBlocks = useMemo(() => [...Object.values(spriteWorkspaces).flatMap((items) => items || []), ...blocks], [blocks, spriteWorkspaces]);
   const globalTimelineTracks = useMemo(() => {
     const flat = [];
     const visit = (items) => (items || []).forEach((block) => {
@@ -446,7 +447,7 @@ function App() {
       visit(block.else);
       visit(block.body);
     });
-    visit(blocks);
+    visit(timelineSourceBlocks);
     const tracks = [];
     flat.filter((block) => block.type === "sprite-create" && Array.isArray(block.costumes) && block.costumes.length).forEach((block) => {
       let offset = 0;
@@ -486,7 +487,7 @@ function App() {
       if (clips.length) tracks.push({ id: "audio-" + type, name, kind: "audio", clips });
     }
     return tracks;
-  }, [blocks]);
+  }, [timelineSourceBlocks]);
   const globalTimelineDuration = Math.max(1000, ...globalTimelineTracks.flatMap((track) => track.clips.map((clip) => clip.start + clip.duration)));
   useEffect(() => {
     if (!globalTimelinePlaying) return undefined;
@@ -636,10 +637,11 @@ function App() {
   };
 
   const updateTimelineBlock = (blockId, transform) => {
-    const update = (items) => items.map((block) => block.id === blockId
+    const update = (items) => (items || []).map((block) => block.id === blockId
       ? transform(block)
       : { ...block, then: block.then ? update(block.then) : block.then, else: block.else ? update(block.else) : block.else, body: block.body ? update(block.body) : block.body });
     setBlocks((old) => update(old));
+    setSpriteWorkspaces((old) => Object.fromEntries(Object.entries(old).map(([name, items]) => [name, update(items)])));
   };
   const updateTimelineClip = (clip, changes) => {
     updateTimelineBlock(clip.blockId, (block) => {
