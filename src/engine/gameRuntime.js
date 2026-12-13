@@ -324,7 +324,7 @@ const EVENTS = ${safeJson(eventHandlers)};
     }
   }
 
-  async function runScript(script) {
+  async function runScript(script, lifecycle = null) {
     const generation = timelineGeneration;
     let steps = 0;
     let stoppedHere = false;
@@ -334,7 +334,9 @@ const EVENTS = ${safeJson(eventHandlers)};
         steps += 1;
         instructionCount += 1;
         if (steps > 10000 || instructionCount > 100000) throw new Error("Limite d’instructions atteinte.");
-        if (stoppedHere || generation !== timelineGeneration) return;
+        if (stoppedHere || generation !== timelineGeneration || lifecycle?.stopped) return;
+        if (lifecycle) await lifecycle.waitWhilePaused();
+        if (stoppedHere || generation !== timelineGeneration || lifecycle?.stopped) return;
         switch (block.type) {
           case "set-variable": variables[block.name] = valueOf(block.value); break;
           case "change-variable": variables[block.name] = (Number(variables[block.name]) || 0) + (Number(valueOf(block.value)) || 0); break;
@@ -719,7 +721,8 @@ const EVENTS = ${safeJson(eventHandlers)};
           case "wait": {
             const ms = Math.max(0, Number(valueOf(block.milliseconds)) || 0);
             if (ms > 30000) throw new Error("Durée d’attente trop longue.");
-            await new Promise((resolve) => window.setTimeout(resolve, ms));
+            if (lifecycle) await lifecycle.wait(ms);
+            else await new Promise((resolve) => window.setTimeout(resolve, ms));
             break;
           }
           case "stop": stoppedHere = true; break;
@@ -733,6 +736,96 @@ const EVENTS = ${safeJson(eventHandlers)};
     return { stopped: stoppedHere };
   }
 
+  const spriteScriptLifecycles = new Map();
+
+  function createSpriteLifecycle(name) {
+    const lifecycle = {
+      paused: false, stopped: false, elapsed: 0, pauseStarted: 0,
+      async waitWhilePaused() {
+        while (lifecycle.paused && !lifecycle.stopped && !stopped) {
+          await new Promise((resolve) => window.setTimeout(resolve, 16));
+        }
+      },
+      async wait(milliseconds) {
+        let remaining = Math.max(0, Number(milliseconds) || 0);
+        let previous = performance.now();
+        while (remaining > 0 && !lifecycle.stopped && !stopped) {
+          await lifecycle.waitWhilePaused();
+          if (lifecycle.stopped || stopped) return;
+          const started = performance.now();
+          await new Promise((resolve) => window.setTimeout(resolve, Math.min(16, remaining)));
+          const now = performance.now();
+          if (!lifecycle.paused) remaining -= Math.max(0, now - started);
+          previous = now;
+        }
+      },
+    };
+    return lifecycle;
+  }
+
+  function startSpriteScript(spriteName) {
+    const name = String(spriteName || "");
+    const handler = EVENTS.find((item) => item.type === "event-sprite-enter" &&
+      item.spriteName === name && (!item.sceneId || item.sceneId === activeSceneId));
+    if (!handler) return false;
+    const current = spriteScriptLifecycles.get(name);
+    if (current && !current.stopped) return false;
+    const lifecycle = createSpriteLifecycle(name);
+    spriteScriptLifecycles.set(name, lifecycle);
+    Promise.resolve(runScript(handler.blocks, lifecycle)).catch((error) => {
+      console.error("Erreur dans le script du sprite " + name + " :", error);
+    }).finally(() => {
+      if (spriteScriptLifecycles.get(name) === lifecycle) lifecycle.finished = true;
+    });
+    return true;
+  }
+
+  function pauseSpriteScript(name) {
+    const entry = spriteScriptLifecycles.get(String(name || ""));
+    if (!entry || entry.stopped || entry.finished || entry.paused) return false;
+    entry.paused = true;
+    return true;
+  }
+
+  function resumeSpriteScript(name) {
+    const entry = spriteScriptLifecycles.get(String(name || ""));
+    if (!entry || entry.stopped || entry.finished || !entry.paused) return false;
+    entry.paused = false;
+    return true;
+  }
+
+  function stopSpriteScript(name) {
+    const entry = spriteScriptLifecycles.get(String(name || ""));
+    if (!entry || entry.stopped || entry.finished) return false;
+    entry.stopped = true;
+    entry.paused = false;
+    return true;
+  }
+
+  function pauseAllSpriteScripts() {
+    let count = 0;
+    for (const name of spriteScriptLifecycles.keys()) if (pauseSpriteScript(name)) count += 1;
+    return count;
+  }
+
+  function resumeAllSpriteScripts() {
+    let count = 0;
+    for (const name of spriteScriptLifecycles.keys()) if (resumeSpriteScript(name)) count += 1;
+    return count;
+  }
+
+  function stopAllSpriteScripts() {
+    let count = 0;
+    for (const name of spriteScriptLifecycles.keys()) if (stopSpriteScript(name)) count += 1;
+    return count;
+  }
+
+  function getSpriteScriptStatuses() {
+    return Object.fromEntries([...spriteScriptLifecycles].map(([name, entry]) => [name,
+      entry.stopped ? "stopped" : entry.finished ? "finished" : entry.paused ? "paused" : "running"
+    ]));
+  }
+
   async function runEvent(type, key) {
     for (const handler of EVENTS) {
       if (handler.type !== type) continue;
@@ -740,8 +833,10 @@ const EVENTS = ${safeJson(eventHandlers)};
           handler.key && handler.key.toLowerCase() !== String(key || "").toLowerCase()) continue;
       if (type === "event-scene-enter" && handler.sceneId !== String(key || "")) continue;
       if (type === "event-sprite-enter" && handler.spriteName !== String(key || "")) continue;
-      try { await runScript(handler.blocks); }
-      catch (error) { console.error("Erreur dans un bloc Motamii :", error); }
+      try {
+        if (type === "event-sprite-enter") startSpriteScript(handler.spriteName || key);
+        else await runScript(handler.blocks);
+      } catch (error) { console.error("Erreur dans un bloc Motamii :", error); }
     }
   }
 
@@ -1198,6 +1293,14 @@ const EVENTS = ${safeJson(eventHandlers)};
     getVariables: () => ({ ...variables }),
     getLists: () => ({ ...lists }),
     getPlaybackState: () => ({ paused: timelinePaused, elapsedMs: timelineElapsed() }),
+    startSpriteScript,
+    pauseSpriteScript,
+    resumeSpriteScript,
+    stopSpriteScript,
+    pauseAllSpriteScripts,
+    resumeAllSpriteScripts,
+    stopAllSpriteScripts,
+    getSpriteScriptStatuses,
     getCheckpoints: () => runtimeCheckpoints.map(({ atMs, sequence, blockType, replaySafe }, index) => ({ index, atMs, sequence, blockType, replaySafe })),
     getReplayJournal: () => runtimeCheckpoints
       .map((checkpoint, index) => checkpoint.blockType ? ({
@@ -1242,7 +1345,7 @@ const EVENTS = ${safeJson(eventHandlers)};
     resume: resumeTimeline,
     seek: seekTimeline,
     run: () => runScript(PROGRAM),
-    stop: () => { stopped = true; window.clearInterval(playbackUiTimer); if (animationFrame) window.cancelAnimationFrame(animationFrame); for (const [timer, resolve] of timelineTimers) { window.clearTimeout(timer); resolve(); } timelineTimers.clear(); keys.clear(); for (const player of audioPlayers.values()) player.pause(); audioPlayers.clear(); for (const player of videoPlayers.values()) { player.pause(); player.remove(); } videoPlayers.clear(); mediaPlayingBeforePause.clear(); },
+    stop: () => { stopped = true; stopAllSpriteScripts(); window.clearInterval(playbackUiTimer); if (animationFrame) window.cancelAnimationFrame(animationFrame); for (const [timer, resolve] of timelineTimers) { window.clearTimeout(timer); resolve(); } timelineTimers.clear(); keys.clear(); for (const player of audioPlayers.values()) player.pause(); audioPlayers.clear(); for (const player of videoPlayers.values()) { player.pause(); player.remove(); } videoPlayers.clear(); mediaPlayingBeforePause.clear(); },
   };
 })();`;
 
