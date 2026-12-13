@@ -69,7 +69,8 @@ export function convertEditorBlocks(blocks = []) {
       warnings.push(where + " (" + (block.label || block.type || "inconnu") + ") n'est pas encore exécutable.");
       return [];
     }
-    switch (block.type) {
+    const converted = (() => {
+      switch (block.type) {
       case "condition":
         return [{
           type: "if",
@@ -600,7 +601,9 @@ export function convertEditorBlocks(blocks = []) {
         return [{ type: "log", value: String(block.value ?? "") }];
       default:
         return [];
-    }
+      }
+    })();
+    return converted.map((item) => block.sceneId ? { ...item, sceneId: block.sceneId } : item);
   });
   return { blocks: convert(blocks), warnings };
 }
