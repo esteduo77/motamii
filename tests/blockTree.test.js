@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { findBlock, moveBlock } from "../src/engine/blockTree.js";
+import { findBlock, moveBlock, moveBlockToChain } from "../src/engine/blockTree.js";
 
 const tree = () => [
   { id: "if", type: "condition", then: [{ id: "a", type: "text" }], else: [] },
@@ -76,4 +76,24 @@ test("supports authenticated and unauthenticated branch slots", () => {
   const result = moveBlock(original, "private", { parentId: "guard", slot: "then" });
   assert.deepEqual(result[0].then.map((block) => block.id), ["private"]);
   assert.equal(result[1], undefined);
+});
+
+
+test("moves root blocks into another script column without losing the column identity", () => {
+  const original = [{ id: "a", type: "text", chainId: "main" }, { id: "b", type: "text", chainId: "other" }];
+  const result = moveBlockToChain(original, "a", { index: 2, chainId: "other" });
+  assert.deepEqual(result.map((block) => [block.id, block.chainId]), [["b", "other"], ["a", "other"]]);
+});
+
+test("assigns a column when a nested block is moved back to the root", () => {
+  const original = [{ id: "event", type: "event-click", chainId: "main", body: [{ id: "child", type: "text" }] }];
+  const result = moveBlockToChain(original, "child", { index: 1, chainId: "chain-two" });
+  assert.equal(result.find((block) => block.id === "child").chainId, "chain-two");
+  assert.deepEqual(result[0].body, []);
+});
+
+test("does not overwrite column metadata when moving a block into a nested slot", () => {
+  const original = [{ id: "event", type: "event-click", chainId: "main", body: [] }, { id: "child", type: "text", chainId: "other" }];
+  const result = moveBlockToChain(original, "child", { parentId: "event", slot: "body", chainId: "main" });
+  assert.equal(result[0].body[0].chainId, "other");
 });
