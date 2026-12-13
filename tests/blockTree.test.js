@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { findBlock, moveBlock, moveBlockToChain, moveBlockWithinChain, moveBlockRelativeToChain, insertBlockRelativeToChain, getBlockConnectionProfile, canConnectBlocks, validateChainConnections } from "../src/engine/blockTree.js";
+import { findBlock, moveBlock, moveBlockToChain, moveBlockWithinChain, moveBlockRelativeToChain, insertBlockRelativeToChain, insertBlockIntoSlot, getBlockConnectionProfile, canConnectBlocks, validateChainConnections } from "../src/engine/blockTree.js";
 
 const tree = () => [
   { id: "if", type: "condition", then: [{ id: "a", type: "text" }], else: [] },
@@ -178,4 +178,29 @@ test("refuses to insert a reporter or a second hat into a command stack", () => 
   ];
   assert.equal(insertBlockRelativeToChain(original, { id: "reporter", type: "variable" }, "say", "before"), original);
   assert.equal(insertBlockRelativeToChain(original, { id: "event2", type: "event-key-down" }, "say", "after"), original);
+});
+
+
+test("adds command blocks to supported condition and repeat sockets", () => {
+  const original = [
+    { id: "condition", type: "condition", then: [], else: [] },
+    { id: "repeat", type: "repeat", body: [] },
+  ];
+  const withThen = insertBlockIntoSlot(original, "condition", "then", { id: "a", type: "text" });
+  const withRepeat = insertBlockIntoSlot(withThen, "repeat", "body", { id: "b", type: "text" });
+  assert.deepEqual(withRepeat[0].then.map((block) => block.id), ["a"]);
+  assert.deepEqual(withRepeat[1].body.map((block) => block.id), ["b"]);
+});
+
+test("rejects unsupported sockets and incompatible blocks inside nested slots", () => {
+  const original = [{ id: "condition", type: "condition", then: [], else: [] }];
+  assert.equal(insertBlockIntoSlot(original, "condition", "body", { id: "x", type: "text" }), original);
+  assert.equal(insertBlockIntoSlot(original, "condition", "then", { id: "report", type: "variable" }), original);
+  const started = insertBlockIntoSlot(original, "condition", "then", { id: "a", type: "text" });
+  assert.equal(moveBlock(started, "a", { parentId: "condition", slot: "else" })[0].else[0].id, "a");
+});
+
+test("rejects a second event hat inside a nested command stack", () => {
+  const original = [{ id: "repeat", type: "repeat", body: [{ id: "say", type: "text" }] }];
+  assert.equal(insertBlockIntoSlot(original, "repeat", "body", { id: "event", type: "event-click" }), original);
 });
