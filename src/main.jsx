@@ -675,6 +675,12 @@ function App() {
     event.stopPropagation();
     const source = dragId.current;
     if (source == null) return;
+    const targetSocket = event.target?.closest?.("[data-socket-block]");
+    if (typeof source === "string" && source.startsWith("variable:") && targetSocket) {
+      insertVariableReference(targetSocket.dataset.socketBlock, targetSocket.dataset.socketName, source.slice(9));
+      dragId.current = null;
+      return;
+    }
     if (typeof source === "string" && source.startsWith("new:")) {
       addBlock(source.slice(4), target.parentId ?? null, target.slot ?? "then");
     } else {
@@ -706,10 +712,18 @@ function App() {
     setBlocks((old) => moveBlock(old, blockId, { parentId: location.parentId, slot: location.slot, index: targetIndex }));
   };
 
-  const renderBlockValue = (value) => {
+  const insertVariableReference = (targetId, previousName, nextName) => {
+    const replace = (items) => (items || []).map((item) => item.id === targetId
+      ? { ...item, value: String(item.value || "").replace("$" + previousName, "$" + nextName) }
+      : { ...item, then: item.then ? replace(item.then) : item.then, else: item.else ? replace(item.else) : item.else, body: item.body ? replace(item.body) : item.body });
+    setBlocks((old) => replace(old));
+    notify("Variable insérée dans le bloc.");
+  };
+
+  const renderBlockValue = (value, ownerBlockId = null) => {
     const parts = String(value || "Configurer ce bloc").split(/(\$[\wÀ-ÿ-]+)/g);
     return parts.map((part, index) => part.startsWith("$")
-      ? <span className="block-variable-socket" key={index}>{part.slice(1)}</span>
+      ? <span className="block-variable-socket" key={index} data-socket-block={ownerBlockId || ""} data-socket-name={part.slice(1)} title="Dépose une variable ici">{part.slice(1)}</span>
       : part);
   };
 
@@ -724,19 +738,24 @@ function App() {
 
     return <React.Fragment key={block.id}>
       <article draggable data-block-id={block.id} data-parent-id={parentId || ""} data-slot={slot || ""} data-index={index}
-        onDragStart={(event) => { event.stopPropagation(); dragId.current = block.id; event.dataTransfer?.setData("text/plain", String(block.id)); }}
+        onDragStart={(event) => { event.stopPropagation(); dragId.current = block.type === "variable" ? "variable:" + block.value : block.id; event.dataTransfer?.setData("text/plain", String(dragId.current)); }}
         onDragEnd={() => { dragId.current = null; }}
         onDragOver={(event) => event.preventDefault()}
         onDrop={(event) => onDrop(event, { parentId, slot, index })}
         onClick={() => setSelected(block.id)}
         className={`workspace-block type-${block.type} ${selected === block.id ? "selected" : ""} ${color}`}>
-        <div className="block-topline"><span className="drag-grip" role="button" tabIndex={0} aria-label="Déplacer le bloc" onTouchStart={(event) => { event.stopPropagation(); dragId.current = block.id; }} onTouchMove={(event) => { if (dragId.current != null) event.preventDefault(); }} onTouchEnd={(event) => {
+        <div className="block-topline"><span className="drag-grip" role="button" tabIndex={0} aria-label="Déplacer le bloc" onTouchStart={(event) => { event.stopPropagation(); dragId.current = block.type === "variable" ? "variable:" + block.value : block.id; }} onTouchMove={(event) => { if (dragId.current != null) event.preventDefault(); }} onTouchEnd={(event) => {
           event.stopPropagation();
           const sourceId = dragId.current;
           dragId.current = null;
           if (sourceId == null) return;
           const touch = event.changedTouches?.[0];
           const targetElement = touch ? document.elementFromPoint(touch.clientX, touch.clientY) : null;
+          const targetSocket = targetElement?.closest?.("[data-socket-block]");
+          if (typeof sourceId === "string" && sourceId.startsWith("variable:") && targetSocket) {
+            insertVariableReference(targetSocket.dataset.socketBlock, targetSocket.dataset.socketName, sourceId.slice(9));
+            return;
+          }
           const targetBlock = targetElement?.closest?.("[data-block-id]");
           const targetSlot = targetElement?.closest?.("[data-drop-parent]");
           if (targetBlock) {
@@ -752,7 +771,7 @@ function App() {
             moveBlockByStep(block.id, event.key === "ArrowUp" ? -1 : 1);
           }
         }}>⠿</span><span className="block-type-icon"><Icon size={15}/></span><b>{block.label}</b><span className="block-index">#{index + 1}</span><span className="block-order-controls"><button type="button" aria-label="Monter le bloc" onClick={(event) => { event.stopPropagation(); moveBlockByStep(block.id, -1); }}>↑</button><button type="button" aria-label="Descendre le bloc" onClick={(event) => { event.stopPropagation(); moveBlockByStep(block.id, 1); }}>↓</button></span><button className="delete-block" onClick={(event) => { event.stopPropagation(); removeBlock(block.id); }} title="Supprimer"><X size={14}/></button></div>
-        <div className="block-summary">{block.type === "auth-require-user" ? "Si un utilisateur est connecté, exécuter CONNECTÉ ; sinon NON CONNECTÉ" : ["variable", "change-variable"].includes(block.type) ? <>{renderBlockValue("$" + block.value)}{block.type === "variable" ? <> initialisée à <span className="block-number-socket">{block.initial}</span></> : <> modifier de <span className="block-number-socket">{block.amount}</span></>}</> : renderBlockValue(block.value)}{block.action ? <span className="block-action"> → {block.action}</span> : null}</div>
+        <div className="block-summary">{block.type === "auth-require-user" ? "Si un utilisateur est connecté, exécuter CONNECTÉ ; sinon NON CONNECTÉ" : ["variable", "change-variable"].includes(block.type) ? <>{renderBlockValue("$" + block.value, block.id)}{block.type === "variable" ? <> initialisée à <span className="block-number-socket">{block.initial}</span></> : <> modifier de <span className="block-number-socket">{block.amount}</span></>}</> : renderBlockValue(block.value, block.id)}{block.action ? <span className="block-action"> → {block.action}</span> : null}</div>
         {slots.length > 0 && <div className="nested-slots">{slots.map((nested) =>
           <div className="nested-slot" key={nested.key} data-drop-parent={block.id} data-drop-slot={nested.key} onDragOver={(event) => event.preventDefault()} onDrop={(event) => onDrop(event, { parentId: block.id, slot: nested.key })}>
             <b>{nested.label}</b>
