@@ -1093,14 +1093,15 @@ test("notifies sprite activation for newly created visible sprites and clones", 
   await runBlocks([
     { type: "sprite-create", name: "hero", x: 10, y: 20 },
     { type: "sprite-clone", name: "hero", cloneName: "hero-copy", offsetX: 5, offsetY: 0 },
-    { type: "sprite-create", name: "hidden", x: 0, y: 0, visible: false },
+    { type: "hide-sprite", name: "hero" },
+    { type: "sprite-clone", name: "hero", cloneName: "hidden-copy", offsetX: 0, offsetY: 0 },
   ], {
     activeSceneId: "scene-1",
     onSpriteActivated: (name, sprite, sceneId, sprites) => {
       activated.push({ name, sprite, sceneId, spriteNames: Object.keys(sprites) });
     },
   });
-  assert.deepEqual(activated.map((item) => item.name), ["hero", "hero-copy", "hidden"]);
+  assert.deepEqual(activated.map((item) => item.name), ["hero", "hero-copy"]);
   assert.equal(activated[0].sceneId, "scene-1");
   assert.equal(activated[1].sprite.x, 15);
   assert.deepEqual(activated[1].spriteNames, ["hero", "hero-copy"]);
