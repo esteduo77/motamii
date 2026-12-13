@@ -1593,3 +1593,48 @@ body { background: #d3d3d3; }
 .timeline-preview-status>span{display:inline-flex;align-items:center;gap:5px}
 .timeline-preview-status b{color:var(--text,#202938)}
 .timeline-preview-status audio{width:min(230px,100%);height:30px}
+
+
+/* iPad: keep the result preview and global timeline in the visible workspace */
+@media (min-width: 701px) and (max-width: 1100px) {
+  .global-timeline-panel {
+    position: sticky;
+    bottom: 0;
+    z-index: 40;
+    max-height: 34vh;
+    overflow-y: auto;
+    margin: 8px 12px;
+    padding: 10px;
+    box-shadow: 0 -8px 24px #20243a18;
+  }
+  .global-timeline-heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .global-timeline-transport {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+  .global-timeline-scrub { padding-left: 0; }
+  .global-timeline-note { margin-left: 0; }
+  .preview-section {
+    position: sticky;
+    bottom: 34vh;
+    z-index: 30;
+    max-height: 42vh;
+    overflow-y: auto;
+    margin: 8px 12px;
+    border: 1px solid #e3e5ed;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 -5px 20px #20243a12;
+  }
+  .preview-stage { min-height: 180px; max-height: 28vh; overflow: auto; }
+}
+@media (max-width: 700px) {
+  .global-timeline-heading { align-items: stretch; }
+  .global-timeline-transport { flex-wrap: wrap; width: 100%; }
+  .global-timeline-transport .mini-control { min-height: 36px; }
+  .preview-section { margin: 10px; }
+  .preview-stage { min-height: 220px; }
+}
