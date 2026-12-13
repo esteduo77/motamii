@@ -397,6 +397,9 @@ const EVENTS = ${safeJson(eventHandlers)};
             };
             LEVEL.sprites[name] = sprite;
             createSpriteNode(name, sprite);
+            if (sprite.visible !== false && String(sprite.sceneId || "scene-1") === activeSceneId) {
+              void runEvent("event-sprite-enter", name);
+            }
             break;
           }
           case "sprite-delete": {
@@ -439,6 +442,9 @@ const EVENTS = ${safeJson(eventHandlers)};
             LEVEL.sprites[cloneName] = clone;
             createSpriteNode(cloneName, clone);
             if (costumeControlled.has(sourceName)) costumeControlled.add(cloneName);
+            if (clone.visible !== false && String(clone.sceneId || "scene-1") === activeSceneId) {
+              void runEvent("event-sprite-enter", cloneName);
+            }
             break;
           }
           case "set-sprite-image": {
