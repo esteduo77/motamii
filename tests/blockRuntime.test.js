@@ -1086,3 +1086,22 @@ test("scene creation and switching wait for their timeline markers", async () =>
   assert.equal(result.activeSceneId, "Forêt");
   assert.equal(result.variables.sceneAtEnd, "after-switch");
 });
+
+
+test("notifies sprite activation for newly created visible sprites and clones", async () => {
+  const activated = [];
+  await runBlocks([
+    { type: "sprite-create", name: "hero", x: 10, y: 20 },
+    { type: "sprite-clone", name: "hero", cloneName: "hero-copy", offsetX: 5, offsetY: 0 },
+    { type: "sprite-create", name: "hidden", x: 0, y: 0, visible: false },
+  ], {
+    activeSceneId: "scene-1",
+    onSpriteActivated: (name, sprite, sceneId, sprites) => {
+      activated.push({ name, sprite, sceneId, spriteNames: Object.keys(sprites) });
+    },
+  });
+  assert.deepEqual(activated.map((item) => item.name), ["hero", "hero-copy", "hidden"]);
+  assert.equal(activated[0].sceneId, "scene-1");
+  assert.equal(activated[1].sprite.x, 15);
+  assert.deepEqual(activated[1].spriteNames, ["hero", "hero-copy"]);
+});
