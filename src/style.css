@@ -1596,41 +1596,7 @@ body { background: #d3d3d3; }
 
 
 /* iPad: keep the result preview and global timeline in the visible workspace */
-@media (min-width: 701px) and (max-width: 1100px) {
-  .global-timeline-panel {
-    position: sticky;
-    bottom: 0;
-    z-index: 40;
-    max-height: 34vh;
-    overflow-y: auto;
-    margin: 8px 12px;
-    padding: 10px;
-    box-shadow: 0 -8px 24px #20243a18;
-  }
-  .global-timeline-heading {
-    align-items: flex-start;
-    flex-wrap: wrap;
-  }
-  .global-timeline-transport {
-    flex-wrap: wrap;
-    max-width: 100%;
-  }
-  .global-timeline-scrub { padding-left: 0; }
-  .global-timeline-note { margin-left: 0; }
-  .preview-section {
-    position: sticky;
-    bottom: 34vh;
-    z-index: 30;
-    max-height: 42vh;
-    overflow-y: auto;
-    margin: 8px 12px;
-    border: 1px solid #e3e5ed;
-    border-radius: 12px;
-    background: #fff;
-    box-shadow: 0 -5px 20px #20243a12;
-  }
-  .preview-stage { min-height: 180px; max-height: 28vh; overflow: auto; }
-}
+
 @media (max-width: 700px) {
   .global-timeline-heading { align-items: stretch; }
   .global-timeline-transport { flex-wrap: wrap; width: 100%; }
@@ -1642,66 +1608,7 @@ body { background: #d3d3d3; }
 
 /* Dock persistant pour iPad : l'aperçu et la timeline restent visibles
    sans devoir faire défiler jusqu'au bas du document. */
-@media (min-width: 701px) and (max-width: 1100px) {
-  .preview-section {
-    position: fixed !important;
-    left: 0;
-    right: 0;
-    bottom: 25vh !important;
-    z-index: 80;
-    width: 100%;
-    max-height: 39vh !important;
-    overflow: auto;
-    margin: 0 !important;
-    padding: 8px 14px 10px;
-    border: 1px solid #dfe2eb;
-    border-radius: 12px 12px 0 0;
-    box-shadow: 0 -8px 24px #20243a20;
-  }
-  .preview-head { gap: 8px; flex-wrap: wrap; }
-  .preview-mode-tabs { padding-bottom: 6px; margin-bottom: 7px; }
-  .preview-mode-tabs button { padding: 6px 9px; }
-  .preview-stage {
-    min-height: 130px !important;
-    max-height: 21vh !important;
-    padding: 6px;
-    overflow: auto;
-  }
-  .preview-browser { min-height: 130px; }
-  .game-camera-viewport {
-    min-height: 115px;
-    height: 17vh;
-  }
-  .preview-browser.mobile-preview .game-camera-viewport {
-    min-height: 115px;
-    height: 17vh;
-  }
-  .global-timeline-panel {
-    position: fixed !important;
-    left: 0;
-    right: 0;
-    bottom: 0 !important;
-    z-index: 81;
-    width: 100%;
-    max-height: 25vh !important;
-    overflow: auto;
-    margin: 0 !important;
-    padding: 7px 12px max(8px, env(safe-area-inset-bottom));
-    border: 1px solid #dfe2eb;
-    border-radius: 12px 12px 0 0;
-    background: #fff;
-    box-shadow: 0 -8px 24px #20243a20;
-  }
-  .global-timeline-heading { gap: 6px; }
-  .global-timeline-heading > div:first-child b { font-size: 11px; }
-  .global-timeline-heading > div:first-child small { font-size: 9px; }
-  .global-timeline-transport { gap: 5px; flex-wrap: wrap; }
-  .global-timeline-transport .mini-control { min-height: 28px; padding: 4px 7px; }
-  .global-timeline-tracks { max-height: 9vh !important; overflow: auto; }
-  .global-timeline-row { min-height: 22px; }
-  .global-timeline-lane { height: 19px; }
-  .global-timeline-note { display: none; }
-}
+
 
 
 .workspace-view-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
