@@ -371,3 +371,17 @@ test("exports sprite activation handlers and dispatches them for visible scene s
   assert.match(output, /await runEvent\("event-sprite-enter", spriteName\)/);
   assert.match(output, /entry\.sprite\.visible !== false/);
 });
+
+
+test("runs sprite activation handlers when the exported program creates or clones visible sprites", () => {
+  const blocks = [
+    { type: "event-sprite-enter", spriteName: "bonus", body: [{ type: "move-sprite", name: "bonus", distance: 5 }] },
+    { type: "event-sprite-enter", spriteName: "bonus-copy", body: [{ type: "move-sprite", name: "bonus-copy", distance: 5 }] },
+    { type: "sprite-create", name: "bonus", x: 40, y: 50, appearance: "⭐" },
+    { type: "sprite-clone", name: "hero", cloneName: "bonus-copy", offsetX: 10, offsetY: 0 },
+  ];
+  const output = generateGameProject({ level, blocks }).files["main.js"];
+  assert.doesNotThrow(() => new vm.Script(output));
+  assert.match(output, /if \(sprite\.visible !== false && String\(sprite\.sceneId \|\| "scene-1"\) === activeSceneId\) \{\s*void runEvent\("event-sprite-enter", name\);/);
+  assert.match(output, /if \(clone\.visible !== false && String\(clone\.sceneId \|\| "scene-1"\) === activeSceneId\) \{\s*void runEvent\("event-sprite-enter", cloneName\);/);
+});
