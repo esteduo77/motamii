@@ -12,7 +12,7 @@ import { generateWebProject } from "./engine/blockEngine.js";
 import { generateGameProject } from "./engine/gameRuntime.js";
 import { convertEditorBlocks, getEditorEventHandlers, runEditorProject } from "./engine/editorRuntime.js";
 import { createPlaybackClock, runBlocks, stepPhysicsWorld } from "./engine/blockRuntime.js";
-import { findBlock as findBlockInTree, moveBlock, moveBlockToChain, moveBlockWithinChain } from "./engine/blockTree.js";
+import { findBlock as findBlockInTree, moveBlock, moveBlockToChain, moveBlockWithinChain, moveBlockRelativeToChain, insertBlockRelativeToChain } from "./engine/blockTree.js";
 import { estimateProjectCosts, getCostServiceCatalog } from "./engine/costEstimator.js";
 import { getHorizontalSpeed, isJumpKey } from "./engine/gameControls.js";
 import { validateApiConnection, testPublicApiRequest } from "./engine/apiConnections.js";
@@ -603,10 +603,10 @@ function App() {
     setSelected(nextBlocks[0]?.id ?? null);
   };
 
-  const addBlock = (type, parentId = null, branch = "then", destinationChainId = null) => {
+  const addBlock = (type, parentId = null, branch = "then", destinationChainId = null, placement = null) => {
     const next = makeBlock(type);
     if (activeCodeSprite !== "__global__" && Object.prototype.hasOwnProperty.call(next, "name")) next.name = activeCodeSprite;
-    if (!parentId) { next.chainId = destinationChainId || activeChainId || "main"; setBlocks((old) => [...old, next]); }
+    if (!parentId) { next.chainId = destinationChainId || activeChainId || "main"; setBlocks((old) => placement?.targetId ? insertBlockRelativeToChain(old, next, placement.targetId, placement.position, next.chainId) : [...old, next]); }
     else {
       const insert = (items) => items.map((item) => item.id === parentId
         ? { ...item, [branch]: [...(item[branch] || []), next] }
@@ -700,10 +700,17 @@ function App() {
       dragId.current = null;
       return;
     }
+    const targetElement = event.currentTarget?.matches?.("[data-block-id]") ? event.currentTarget : event.target?.closest?.("[data-block-id]");
+    const targetId = target.blockId ?? targetElement?.dataset.blockId;
+    const rect = targetElement?.getBoundingClientRect?.();
+    const position = rect && event.clientY >= rect.top + rect.height / 2 ? "after" : "before";
     if (typeof source === "string" && source.startsWith("new:")) {
-      addBlock(source.slice(4), target.parentId ?? null, target.slot ?? "then", destinationChainId);
+      addBlock(source.slice(4), target.parentId ?? null, target.slot ?? "then", destinationChainId,
+        target.parentId == null && targetId ? { targetId, position } : null);
     } else {
-      setBlocks((old) => moveBlockToChain(old, source, { ...target, chainId: destinationChainId }));
+      setBlocks((old) => target.parentId == null && targetId
+        ? moveBlockRelativeToChain(old, source, targetId, position, destinationChainId)
+        : moveBlockToChain(old, source, { ...target, chainId: destinationChainId }));
       setSelected(source);
     }
     dragId.current = null;
@@ -762,7 +769,7 @@ function App() {
         onDragStart={(event) => { event.stopPropagation(); dragId.current = block.type === "variable" ? "variable:" + block.value : block.id; event.dataTransfer?.setData("text/plain", String(dragId.current)); }}
         onDragEnd={() => { dragId.current = null; }}
         onDragOver={(event) => event.preventDefault()}
-        onDrop={(event) => onDrop(event, { parentId, slot, index, chainId: event.currentTarget.closest?.(".code-chain-column")?.dataset.chainId || activeChainId || "main" })}
+        onDrop={(event) => onDrop(event, { parentId, slot, index, blockId: block.id, chainId: event.currentTarget.closest?.(".code-chain-column")?.dataset.chainId || activeChainId || "main" })}
         onClick={() => setSelected(block.id)}
         className={`workspace-block type-${block.type} ${selected === block.id ? "selected" : ""} ${color}`}>
         <div className="block-topline"><span className="drag-grip" role="button" tabIndex={0} aria-label="Déplacer le bloc" onTouchStart={(event) => { event.stopPropagation(); dragId.current = block.type === "variable" ? "variable:" + block.value : block.id; }} onTouchMove={(event) => { if (dragId.current != null) event.preventDefault(); }} onTouchEnd={(event) => {
@@ -782,7 +789,11 @@ function App() {
           if (targetBlock) {
             const parentId = targetBlock.dataset.parentId || null;
             const target = { parentId, slot: targetBlock.dataset.slot || null, index: Number(targetBlock.dataset.index), chainId: targetBlock.closest?.(".code-chain-column")?.dataset.chainId || activeChainId || "main" };
-            setBlocks((old) => moveBlockToChain(old, sourceId, target));
+            const rect = targetBlock.getBoundingClientRect();
+            const position = touch.clientY >= rect.top + rect.height / 2 ? "after" : "before";
+            setBlocks((old) => parentId == null
+              ? moveBlockRelativeToChain(old, sourceId, targetBlock.dataset.blockId, position, target.chainId)
+              : moveBlockToChain(old, sourceId, target));
           } else if (targetSlot) {
             setBlocks((old) => moveBlockToChain(old, sourceId, { parentId: targetSlot.dataset.dropParent || null, slot: targetSlot.dataset.dropSlot || null, chainId: targetSlot.closest?.(".code-chain-column")?.dataset.chainId || activeChainId || "main" }));
           }
