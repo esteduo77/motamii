@@ -845,6 +845,7 @@ const EVENTS = ${safeJson(eventHandlers)};
 
   function switchScene(sceneId) {
     if (!LEVEL.scenes[sceneId]) return;
+    const sceneChanged = activeSceneId !== sceneId;
     activeSceneId = sceneId;
     keys.clear();
     viewport.style.background = LEVEL.scenes[sceneId].background || "#fff";
@@ -856,7 +857,7 @@ const EVENTS = ${safeJson(eventHandlers)};
     }
     renderNavigation();
     updateCamera();
-    void runEvent("event-scene-enter", sceneId);
+    if (sceneChanged) void runEvent("event-scene-enter", sceneId);
   }
 
   const runtimeCheckpoints = [];
