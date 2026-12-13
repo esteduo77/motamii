@@ -1184,3 +1184,79 @@ body { background: #d3d3d3; }
   letter-spacing: .8px;
   align-self: flex-end;
 }
+
+
+/* Les piles imbriquées utilisent exactement les mêmes jonctions que les colonnes.
+   Les marges restent à l'intérieur du logement pour éviter les languettes coupées. */
+.nested-slot{
+  overflow:visible;
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:7px;
+}
+.nested-stack{
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:0;
+  min-height:22px;
+  padding:7px 3px 9px;
+  overflow:visible;
+  border-radius:7px;
+}
+.nested-stack:empty{
+  min-height:30px;
+  border:1px dashed rgba(255,255,255,.38);
+  background:rgba(255,255,255,.06);
+}
+.nested-stack>.workspace-block{
+  position:relative;
+  flex:none;
+  width:100%;
+  max-width:100%;
+  margin:0 0 7px!important;
+  padding:8px 10px 13px;
+  border-radius:7px;
+  clip-path:polygon(
+    0 0, 100% 0, 100% 100%,
+    48px 100%, 44px calc(100% + 4px),
+    40px calc(100% + 7px), 25px calc(100% + 7px),
+    21px calc(100% + 4px), 21px 100%, 0 100%
+  );
+}
+.nested-stack>.workspace-block+.workspace-block{
+  clip-path:polygon(
+    0 0, 21px 0, 25px 4px, 40px 4px, 44px 0,
+    100% 0, 100% 100%,
+    48px 100%, 44px calc(100% + 4px),
+    40px calc(100% + 7px), 25px calc(100% + 7px),
+    21px calc(100% + 4px), 21px 100%, 0 100%
+  );
+}
+.nested-stack>.workspace-block:last-child{
+  margin-bottom:0!important;
+  padding-bottom:8px;
+  clip-path:polygon(
+    0 0, 21px 0, 25px 4px, 40px 4px, 44px 0,
+    100% 0, 100% 100%, 0 100%
+  );
+}
+.nested-stack>.workspace-block:only-child{
+  margin:0!important;
+  padding:8px 10px;
+  clip-path:none;
+  border-radius:7px;
+}
+.nested-stack>.workspace-block.type-variable{
+  width:max-content;
+  max-width:100%;
+  margin:5px 0!important;
+  padding:7px 14px;
+  clip-path:none;
+  border-radius:999px;
+}
+@media(max-width:760px){
+  .nested-stack{padding-inline:1px}
+  .nested-stack>.workspace-block{width:100%;margin-bottom:7px!important}
+}
