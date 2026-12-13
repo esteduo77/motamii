@@ -293,6 +293,7 @@ export async function runBlocks(blocks, options = {}) {
     if (!Array.isArray(stack)) throw new Error("Un groupe de blocs doit être une liste.");
     for (let blockIndex = startIndex; blockIndex < stack.length; blockIndex += 1) {
       const block = stack[blockIndex];
+      if (block && typeof block === "object" && isRoot && block.sceneId && block.sceneId !== context.activeSceneId) continue;
       checkExecution();
       if (!block || typeof block !== "object") throw new Error("Bloc invalide.");
 
