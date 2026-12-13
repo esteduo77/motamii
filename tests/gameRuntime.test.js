@@ -195,7 +195,10 @@ test("exports runtime scene creation, switching and background changes", () => {
   assert.match(output, /case "scene-create"/);
   assert.match(output, /case "scene-switch"/);
   assert.match(output, /handler\.sceneId !== String\(key \|\| ""\)/);
+  assert.match(output, /handler\.spriteName !== String\(key \|\| ""\)/);
   assert.match(output, /runEvent\("event-scene-enter", sceneId\)/);
+  assert.match(output, /runSceneSpriteEvents\(sceneId\)/);
+  assert.match(output, /runSceneSpriteEvents\(activeSceneId\)/);
   assert.match(output, /switchScene\(activeSceneId\);\s*void runEvent\("event-scene-enter", activeSceneId\)/);
   assert.match(output, /case "scene-set-background"/);
   assert.match(output, /runtime-scene-/);
@@ -354,4 +357,17 @@ test("exports video playback and controls with valid generated JavaScript", () =
   assert.match(output, /player\.playsInline = true/);
   assert.match(output, /player\.controls = action\.controls !== false/);
   assert.match(output, /player\.remove\(\)/);
+});
+
+
+test("exports sprite activation handlers and dispatches them for visible scene sprites", () => {
+  const blocks = [
+    { type: "event-sprite-enter", spriteName: "hero", body: [{ type: "move-sprite", name: "hero", distance: 12 }] },
+  ];
+  const output = generateGameProject({ level, blocks }).files["main.js"];
+  assert.doesNotThrow(() => new vm.Script(output));
+  assert.match(output, /"type":"event-sprite-enter","key":"","sceneId":"","spriteName":"hero"/);
+  assert.match(output, /handler\.spriteName !== String\(key \|\| ""\)/);
+  assert.match(output, /await runEvent\("event-sprite-enter", spriteName\)/);
+  assert.match(output, /entry\.sprite\.visible !== false/);
 });
