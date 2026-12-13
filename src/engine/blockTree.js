@@ -181,7 +181,8 @@ export function insertBlockRelativeToChain(tree, block, targetId, position = "af
   if (targetIndex < 0) return tree;
   const next = [...tree];
   next.splice(targetIndex + (position === "after" ? 1 : 0), 0, { ...block, chainId: chainId || "main" });
-  return next;
+  const destination = next.filter((item) => (item.chainId || "main") === (chainId || "main"));
+  return validateChainConnections(destination).valid ? next : tree;
 }
 
 /** Move a block to the root and place it immediately before or after a target block. */
@@ -194,7 +195,8 @@ export function moveBlockRelativeToChain(tree, sourceId, targetId, position = "a
   if (targetIndex < 0) return tree;
   const next = [...extracted.items];
   next.splice(targetIndex + (position === "after" ? 1 : 0), 0, { ...extracted.moved, chainId: chainId || "main" });
-  return next;
+  const destination = next.filter((item) => (item.chainId || "main") === (chainId || "main"));
+  return validateChainConnections(destination).valid ? next : tree;
 }
 
 
