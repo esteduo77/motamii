@@ -1639,7 +1639,7 @@ function App() {
               <span className="canvas-zoom">{Math.round(canvasScale * 100)}%</span>
               <button className="mini-control" onClick={() => setCanvasScale((v) => Math.min(1.2, +(v + .1).toFixed(2)))} aria-label="Zoom avant">+</button>
               <button className="mini-control" onClick={() => setBlocks([])}><Trash2 size={13}/> Vider</button>
-              <button className="mini-control" onClick={() => addBlock("event-key-down")}><Plus size={13}/> Nouvelle chaîne</button>
+              <button className="mini-control" onClick={() => addBlock("event-key-down")}><Plus size={13}/> Nouvelle colonne</button>
             </div>
           </div>
           <div className="sprite-code-tabs" role="tablist" aria-label="Espaces de codage">
@@ -1648,8 +1648,8 @@ function App() {
           </div>
           <div className="block-canvas" data-drop-parent="" data-drop-slot="" onDragOver={(event) => event.preventDefault()} onDrop={(event) => onDrop(event, { index: blocks.length })}>
             <div className="canvas-grid"/>
-            {blocks.length === 0 ? <div className="empty-workspace"><span className="empty-icon"><Blocks size={28}/></span><h3>{activeCodeSprite === "__global__" ? "Espace global vide" : "Code de " + activeCodeSprite}</h3><p>Ajoute une chaîne de blocs ou glisse des blocs ici.</p><button onClick={() => addBlock("event-key-down")}><Plus size={15}/> Créer une chaîne</button></div> :
-              <div className="stack" style={{ transform: `scale(${canvasScale})`, transformOrigin: "top left" }}>{blocks.map((block, index) => renderBlock(block, index))}<button className="add-here" onClick={() => addBlock("event-key-down")}><Plus size={14}/> Nouvelle chaîne de code</button></div>}
+            {blocks.length === 0 ? <div className="empty-workspace"><span className="empty-icon"><Blocks size={28}/></span><h3>{activeCodeSprite === "__global__" ? "Espace global vide" : "Code de " + activeCodeSprite}</h3><p>Crée une colonne pour commencer. Tu peux en ajouter plusieurs dans cet espace.</p><button onClick={() => addBlock("event-key-down")}><Plus size={15}/> Créer une colonne</button></div> :
+              <div className="stack-columns" style={{ "--canvas-scale": canvasScale }}>{blocks.map((block, index) => <section className="code-chain-column" key={block.id} aria-label={`Colonne de code ${index + 1}`}><div className="chain-column-heading"><span>Colonne {index + 1}</span><button type="button" onClick={() => removeBlock(block.id)} aria-label={`Supprimer la colonne ${index + 1}`} title="Supprimer cette colonne">×</button></div>{renderBlock(block, index)}</section>)}<button className="add-chain-column" onClick={() => addBlock("event-key-down")}><Plus size={15}/> Nouvelle colonne</button></div>}
           </div>
           <div className="canvas-footer"><span>{activeCodeSprite === "__global__" ? "Scripts globaux du projet" : "Scripts indépendants : " + activeCodeSprite}</span><span>Zoom et défilement de la toile disponibles</span></div>
         </section>
