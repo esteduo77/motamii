@@ -12,7 +12,7 @@ import { generateWebProject } from "./engine/blockEngine.js";
 import { generateGameProject } from "./engine/gameRuntime.js";
 import { convertEditorBlocks, getEditorEventHandlers, runEditorProject } from "./engine/editorRuntime.js";
 import { createPlaybackClock, runBlocks, stepPhysicsWorld } from "./engine/blockRuntime.js";
-import { findBlock as findBlockInTree, moveBlock, moveBlockToChain, moveBlockWithinChain, moveBlockRelativeToChain, insertBlockRelativeToChain } from "./engine/blockTree.js";
+import { findBlock as findBlockInTree, moveBlock, moveBlockToChain, moveBlockWithinChain, moveBlockRelativeToChain, insertBlockRelativeToChain, insertBlockIntoSlot } from "./engine/blockTree.js";
 import { estimateProjectCosts, getCostServiceCatalog } from "./engine/costEstimator.js";
 import { getHorizontalSpeed, isJumpKey } from "./engine/gameControls.js";
 import { validateApiConnection, testPublicApiRequest } from "./engine/apiConnections.js";
@@ -608,10 +608,11 @@ function App() {
     if (activeCodeSprite !== "__global__" && Object.prototype.hasOwnProperty.call(next, "name")) next.name = activeCodeSprite;
     if (!parentId) { next.chainId = destinationChainId || activeChainId || "main"; setBlocks((old) => { const updated = placement?.targetId ? insertBlockRelativeToChain(old, next, placement.targetId, placement.position, next.chainId) : [...old, next]; if (updated === old) notify("Connexion incompatible : ce bloc ne peut pas être placé ici."); return updated; }); }
     else {
-      const insert = (items) => items.map((item) => item.id === parentId
-        ? { ...item, [branch]: [...(item[branch] || []), next] }
-        : { ...item, then: item.then ? insert(item.then) : item.then, else: item.else ? insert(item.else) : item.else, body: item.body ? insert(item.body) : item.body });
-      setBlocks((old) => insert(old));
+      setBlocks((old) => {
+        const updated = insertBlockIntoSlot(old, parentId, branch, next);
+        if (updated === old) notify("Ce bloc n’est pas compatible avec cet emplacement.");
+        return updated;
+      });
     }
     setSelected(next.id);
   };
