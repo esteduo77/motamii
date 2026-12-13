@@ -432,3 +432,16 @@ test("cleans up sprite scripts when sprites are cloned hidden deleted or change 
   assert.match(output, /stopSpriteScript\(spriteName\)/);
   assert.match(output, /previousSceneId/);
 });
+
+
+test("runs inherited sprite-enter scripts independently for each clone", () => {
+  const output = generateGameProject({ level, blocks: [
+    { type: "event-sprite-enter", spriteName: "hero", body: [{ type: "wait", milliseconds: 100 }] },
+  ] }).files["main.js"];
+  assert.match(output, /const spriteScriptOrigins = new Map\(\)/);
+  assert.match(output, /spriteScriptOrigins\.set\(cloneName, spriteScriptOrigins\.get\(sourceName\) \|\| sourceName\)/);
+  assert.match(output, /const originName = spriteScriptOrigins\.get\(name\) \|\| name/);
+  assert.match(output, /const lifecycle = createSpriteLifecycle\(name\)/);
+  assert.match(output, /spriteScriptOrigins\.delete\(name\)/);
+  assert.match(output, /if \(type === "event-sprite-enter"\) \{\s*startSpriteScript\(String\(key \|\| ""\)\)/);
+});
