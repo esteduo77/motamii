@@ -810,10 +810,21 @@ function App() {
         onDrop={(event) => onDrop(event, { parentId, slot, index, blockId: block.id, chainId: event.currentTarget.closest?.(".code-chain-column")?.dataset.chainId || activeChainId || "main" })}
         onClick={() => setSelected(block.id)}
         className={`workspace-block type-${block.type} ${selected === block.id ? "selected" : ""} ${color} ${dropHint?.key.startsWith("block:" + block.id + ":") ? (dropHint.valid ? "drop-valid-" + dropHint.key.split(":").at(-1) : "drop-invalid") : ""}`}>
-        <div className="block-topline"><span className="drag-grip" role="button" tabIndex={0} aria-label="Déplacer le bloc" onTouchStart={(event) => { event.stopPropagation(); dragId.current = block.type === "variable" ? "variable:" + block.value : block.id; }} onTouchMove={(event) => { if (dragId.current != null) event.preventDefault(); }} onTouchEnd={(event) => {
+        <div className="block-topline"><span className="drag-grip" role="button" tabIndex={0} aria-label="Déplacer le bloc" onTouchStart={(event) => { event.stopPropagation(); dragId.current = block.type === "variable" ? "variable:" + block.value : block.id; }} onTouchMove={(event) => {
+          if (dragId.current == null) return;
+          event.preventDefault();
+          const touch = event.touches?.[0];
+          const targetElement = touch ? document.elementFromPoint(touch.clientX, touch.clientY) : null;
+          const targetBlock = targetElement?.closest?.("[data-block-id]");
+          const targetSlot = targetElement?.closest?.("[data-drop-parent]");
+          if (targetSlot) updateDropHint({ currentTarget: targetSlot, clientY: touch.clientY }, { parentId: targetSlot.dataset.dropParent, slot: targetSlot.dataset.dropSlot });
+          else if (targetBlock) updateDropHint({ currentTarget: targetBlock, clientY: touch.clientY }, { blockId: targetBlock.dataset.blockId, parentId: targetBlock.dataset.parentId || null, slot: targetBlock.dataset.slot || null });
+          else setDropHint(null);
+        }} onTouchEnd={(event) => {
           event.stopPropagation();
           const sourceId = dragId.current;
           dragId.current = null;
+          setDropHint(null);
           if (sourceId == null) return;
           const touch = event.changedTouches?.[0];
           const targetElement = touch ? document.elementFromPoint(touch.clientX, touch.clientY) : null;
