@@ -56,7 +56,7 @@ function parseInitialValue(value) {
   return String(value);
 }
 
-const supported = new Set(["condition", "repeat", "media-input", "cloud-variable", "cloud-save", "cloud-read", "cloud-delete", "room-create", "room-join", "room-leave", "room-get-players", "room-send-event", "room-sync-state", "room-listen", "variable", "change-variable", "list-create", "list-add", "list-remove", "text-input", "ai-generate", "ai-summarize", "validate-email", "generate-phone-number", "text-concat", "text-length", "text-replace", "text-split", "wait", "text", "heading", "event-key-down", "event-key-up", "event-click", "event-double-click", "event-pointer-down", "event-pointer-up", "event-scene-enter", "sprite-create", "sprite-delete", "sprite-clone", "set-sprite-image", "set-sprite-size", "show-sprite", "hide-sprite", "move-sprite", "set-sprite-position", "turn-sprite", "set-sprite-direction", "set-sprite-costume", "next-sprite-costume", "animate-sprite", "tween-sprite", "scene-create", "scene-switch", "scene-set-background", "if-sprite-touching", "if-sprite-grounded", "keep-sprite-in-bounds", "enable-sprite-physics", "physics-step", "jump-sprite", "platform-create", "set-sprite-horizontal-speed", "audio-play", "audio-stop", "audio-volume", "music-play", "music-stop", "video-play", "video-pause", "video-resume", "video-stop", "video-volume", "api-request", "api-json-value", "api-json-keys", "api-json-to-list", "api-json-stringify", "api-json-display", "auth-sign-up", "auth-sign-in", "auth-sign-out", "auth-get-profile", "auth-require-user", "auth-update-profile", "auth-update-email", "auth-reset-password", "auth-resend-verification", "data-table", "data-cards", "form-view", "scroll-page", "scroll-to-element", "open-url", "navigate-url", "get-current-url", "get-url-parameter"]);
+const supported = new Set(["condition", "repeat", "media-input", "cloud-variable", "cloud-save", "cloud-read", "cloud-delete", "room-create", "room-join", "room-leave", "room-get-players", "room-send-event", "room-sync-state", "room-listen", "variable", "change-variable", "list-create", "list-add", "list-remove", "text-input", "ai-generate", "ai-summarize", "validate-email", "generate-phone-number", "text-concat", "text-length", "text-replace", "text-split", "wait", "text", "heading", "event-key-down", "event-key-up", "event-click", "event-double-click", "event-pointer-down", "event-pointer-up", "event-scene-enter", "event-sprite-enter", "sprite-create", "sprite-delete", "sprite-clone", "set-sprite-image", "set-sprite-size", "show-sprite", "hide-sprite", "move-sprite", "set-sprite-position", "turn-sprite", "set-sprite-direction", "set-sprite-costume", "next-sprite-costume", "animate-sprite", "tween-sprite", "scene-create", "scene-switch", "scene-set-background", "if-sprite-touching", "if-sprite-grounded", "keep-sprite-in-bounds", "enable-sprite-physics", "physics-step", "jump-sprite", "platform-create", "set-sprite-horizontal-speed", "audio-play", "audio-stop", "audio-volume", "music-play", "music-stop", "video-play", "video-pause", "video-resume", "video-stop", "video-volume", "api-request", "api-json-value", "api-json-keys", "api-json-to-list", "api-json-stringify", "api-json-display", "auth-sign-up", "auth-sign-in", "auth-sign-out", "auth-get-profile", "auth-require-user", "auth-update-profile", "auth-update-email", "auth-reset-password", "auth-resend-verification", "data-table", "data-cards", "form-view", "scroll-page", "scroll-to-element", "open-url", "navigate-url", "get-current-url", "get-url-parameter"]);
 
 export function convertEditorBlocks(blocks = []) {
   if (!Array.isArray(blocks)) throw new Error("Les blocs du projet doivent être une liste.");
@@ -618,12 +618,16 @@ export async function runEditorProject(blocks, options = {}) {
 /** Return validated event scripts declared at the project root. */
 export function getEditorEventHandlers(blocks = []) {
   if (!Array.isArray(blocks)) throw new Error("Les blocs du projet doivent être une liste.");
-  return blocks.filter((block) => block && ["event-key-down", "event-key-up", "event-click", "event-double-click", "event-pointer-down", "event-pointer-up", "event-scene-enter"].includes(block.type))
-    .map((block) => ({
-      type: block.type,
-      key: String(block.key || "").trim(),
-      sceneId: block.type === "event-scene-enter" ? String(block.sceneId || "") : "",
-      blocks: convertEditorBlocks(block.body || []).blocks,
-      warnings: convertEditorBlocks(block.body || []).warnings,
-    }));
+  return blocks.filter((block) => block && ["event-key-down", "event-key-up", "event-click", "event-double-click", "event-pointer-down", "event-pointer-up", "event-scene-enter", "event-sprite-enter"].includes(block.type))
+    .map((block) => {
+      const converted = convertEditorBlocks(block.body || []);
+      return {
+        type: block.type,
+        key: String(block.key || "").trim(),
+        sceneId: block.type === "event-scene-enter" ? String(block.sceneId || "") : "",
+        spriteName: block.type === "event-sprite-enter" ? String(block.spriteName || "").trim() : "",
+        blocks: converted.blocks,
+        warnings: converted.warnings,
+      };
+    });
 }
