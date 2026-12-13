@@ -406,3 +406,17 @@ test("exports independent sprite script lifecycle controls", () => {
   assert.match(output, /lifecycle\?\.stopped/);
   assert.match(output, /if \(type === "event-sprite-enter"\) startSpriteScript/);
 });
+
+
+test("includes accessible sprite script controls in exported game HTML", () => {
+  const output = generateGameProject({ level, blocks: [
+    { type: "event-sprite-enter", spriteName: "hero", body: [{ type: "wait", milliseconds: 100 }] },
+  ] });
+  for (const id of ["sprite-script-picker", "sprite-script-start", "sprite-script-pause",
+    "sprite-script-resume", "sprite-script-stop", "sprite-script-pause-all",
+    "sprite-script-resume-all", "sprite-script-stop-all", "sprite-script-status"]) {
+    assert.match(output.files["index.html"], new RegExp('id="' + id + '"'));
+  }
+  assert.match(output.files["styles.css"], /sprite-script-panel/);
+  assert.match(output.files["main.js"], /bindSpriteScriptControls\(\)/);
+});
