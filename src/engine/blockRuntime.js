@@ -660,6 +660,9 @@ export async function runBlocks(blocks, options = {}) {
           if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(radius) || radius < 1 || radius > 500) throw new Error("La position de l’objet doit être numérique et son rayon valide.");
           context.sprites[name] = { name, sceneId: context.activeSceneId, x: Math.max(-100000, Math.min(100000, x)), y: Math.max(-100000, Math.min(100000, y)), direction: 0, appearance: String(block.appearance || "⭐"), radius, costumes: Array.isArray(block.costumes) ? block.costumes.map((item) => String(item)) : [], costumeDurations: Array.isArray(block.costumeDurations) ? block.costumeDurations.map(Number) : [], costumeTimelineStarts: Array.isArray(block.costumeTimelineStarts) ? block.costumeTimelineStarts.map(Number) : [], costumeIndex: 0 };
           notifySpritesChange();
+          if (context.sprites[name].visible !== false && String(context.sprites[name].sceneId || "scene-1") === context.activeSceneId) {
+            options.onSpriteActivated?.(name, cloneValue(context.sprites[name]), context.activeSceneId, cloneValue(context.sprites));
+          }
           break;
         }
         case "sprite-delete": {
@@ -691,6 +694,9 @@ export async function runBlocks(blocks, options = {}) {
           clone.y = Math.max(-100000, Math.min(100000, clone.y + offsetY));
           context.sprites[cloneName] = clone;
           notifySpritesChange();
+          if (clone.visible !== false && String(clone.sceneId || "scene-1") === context.activeSceneId) {
+            options.onSpriteActivated?.(cloneName, cloneValue(clone), context.activeSceneId, cloneValue(context.sprites));
+          }
           break;
         }
         case "scene-create": {
