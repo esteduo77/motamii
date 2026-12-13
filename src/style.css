@@ -1582,3 +1582,8 @@ body { background: #d3d3d3; }
 @media (pointer:coarse) {
   .global-timeline-clip-tools .timeline-select-handle { width:26px; min-width:26px; min-height:26px; }
 }
+
+@media (pointer:coarse) {
+  .global-timeline-clip { touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+  .global-timeline-clip-wrap { touch-action:pan-y; }
+}
