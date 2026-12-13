@@ -321,6 +321,7 @@ function App() {
   const [selectedLevelItem, setSelectedLevelItem] = useState(null);
   const levelDrag = useRef(null);
   const levelFileInput = useRef(null);
+  const projectFileInput = useRef(null);
   const blockImageFileInput = useRef(null);
   const blockVideoFileInput = useRef(null);
   const videoPlayersRef = useRef(new Map());
@@ -794,6 +795,82 @@ function App() {
       return "";
     }).join("\n");
   }, [blocks]);
+
+  const normalizeImportedBlocks = (items, depth = 0) => {
+    if (!Array.isArray(items) || depth > 20 || items.length > 2000) throw new Error("Structure des blocs invalide ou trop volumineuse.");
+    return items.map((item, index) => {
+      if (!item || typeof item !== "object" || Array.isArray(item) || typeof item.type !== "string") throw new Error("Bloc invalide à la position " + (index + 1) + ".");
+      const clean = { ...item };
+      for (const key of ["then", "else", "body"]) {
+        if (clean[key] !== undefined) clean[key] = normalizeImportedBlocks(clean[key], depth + 1);
+      }
+      if (clean.id == null) clean.id = Date.now() + index;
+      return clean;
+    });
+  };
+
+  const exportProjectFile = () => {
+    try {
+      const project = {
+        format: "motamii-project",
+        version: 1,
+        name: projectName || "Mon projet",
+        blocks,
+        level: { worldSize, scenes: previewScenes, activeSceneId, sprites: previewSprites, platforms: previewPlatforms, controlledSpriteName, parallaxPreset },
+        exportedAt: new Date().toISOString(),
+      };
+      const url = URL.createObjectURL(new Blob([JSON.stringify(project, null, 2)], { type: "application/json" }));
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = (projectName || "motamii").trim().replace(/[^a-z0-9-_]+/gi, "-") + ".motamii";
+      anchor.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      notify("Projet Motamii exporté. Tu pourras le réimporter pour continuer.");
+    } catch (error) {
+      notify("Export du projet impossible : " + error.message);
+    }
+  };
+
+  const importProjectFile = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      if (file.size > 15 * 1024 * 1024) throw new Error("Le fichier dépasse la limite de 15 Mo.");
+      const parsed = JSON.parse(await file.text());
+      if (!parsed || parsed.format !== "motamii-project" || parsed.version !== 1) throw new Error("Ce fichier n’est pas un projet Motamii compatible.");
+      const importedBlocks = normalizeImportedBlocks(parsed.blocks);
+      if (typeof parsed.name !== "string" || parsed.name.length > 120) throw new Error("Nom de projet invalide.");
+      setBlocks(importedBlocks);
+      setProjectName(parsed.name || "Projet importé");
+      setSelected(importedBlocks[0]?.id ?? null);
+      if (parsed.level && typeof parsed.level === "object") {
+        try {
+          const level = parseLevelProject(JSON.stringify(parsed.level));
+          setPhysicsRunning(false);
+          setLevelEditMode(false);
+          setLevelTool("select");
+          setSelectedLevelItem(null);
+          levelDrag.current = null;
+          setWorldSize(level.worldSize);
+          setPreviewScenes(level.scenes);
+          setActiveSceneId(level.activeSceneId);
+          setPreviewSprites(level.sprites);
+          setPreviewPlatforms(level.platforms);
+          setControlledSpriteName(level.controlledSpriteName);
+          setParallaxPreset(level.parallaxPreset);
+        } catch (levelError) {
+          notify("Blocs importés, mais niveau ignoré : " + levelError.message);
+        }
+      }
+      setRunMessage("");
+      setExecutionLog([]);
+      notify("Projet importé : " + importedBlocks.length + " bloc(s). Tu peux reprendre sa modification.");
+    } catch (error) {
+      notify("Import impossible : " + error.message);
+    } finally {
+      event.target.value = "";
+    }
+  };
 
   const exportLevel = () => {
     try {
@@ -1498,10 +1575,13 @@ function App() {
 
   return (
     <div className="app-shell">
+      <input ref={projectFileInput} type="file" accept=".motamii,.json,application/json" hidden onChange={importProjectFile} />
       <header className="topbar">
         <a className="brand" href="#" aria-label="Motamii Studio"><span className="brand-mark"><Blocks size={21}/></span><span>motamii<span className="brand-light"> studio</span></span></a>
         <div className="project-title"><span className="status-dot"/><input value={projectName} onChange={(e) => setProjectName(e.target.value)} aria-label="Nom du projet"/><span className="saved-label">Session temporaire</span></div>
         <div className="top-actions">
+          <button className="top-button export" onClick={() => projectFileInput.current?.click()}><Upload size={16}/> Importer un projet</button>
+          <button className="top-button export" onClick={exportProjectFile}><Download size={16}/> Sauvegarder projet</button>
           <button className="top-button export" onClick={exportHtml}><Download size={16}/> Exporter</button><button className="top-button export" onClick={exportGame} title="Générer un jeu 2D autonome"><Gamepad2 size={16}/> Exporter jeu 2D</button>
           <button className="top-button publish" onClick={() => { setRightTab("costs"); notify("La publication n’est pas encore activée. Vérifie les coûts estimés ici."); }}><Rocket size={16}/> Publier</button>
         </div>
