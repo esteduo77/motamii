@@ -1162,6 +1162,7 @@ const EVENTS = ${safeJson(eventHandlers)};
   window.addEventListener("resize", updateCamera);
   const playbackUiTimer = window.setInterval(updatePlaybackControls, 100);
   switchScene(activeSceneId);
+  void runEvent("event-scene-enter", activeSceneId);
   recordRuntimeCheckpoint();
   runScript(PROGRAM).catch((error) => console.error("Erreur dans le programme Motamii :", error));
   viewport.focus({ preventScroll: true });
