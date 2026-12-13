@@ -21,6 +21,23 @@ test("converts nested editor conditions and loops into runtime instructions", as
   assert.equal(result.warnings.length, 0);
 });
 
+test("preserves the scene scope of background workspace blocks", async () => {
+  const converted = convertEditorBlocks([
+    { type: "variable", value: "cityReady", initial: "false", sceneId: "city" },
+  ]);
+  assert.equal(converted.blocks[0].sceneId, "city");
+  const result = await runEditorProject([
+    { type: "variable", value: "cityReady", initial: "true", sceneId: "city" },
+  ], {
+    scenes: {
+      forest: { id: "forest", name: "Forêt", background: "#123456" },
+      city: { id: "city", name: "Ville", background: "#654321" },
+    },
+    activeSceneId: "forest",
+  });
+  assert.equal(result.variables.cityReady, undefined);
+});
+
 test("parses numeric, boolean, string and variable operands", () => {
   assert.deepEqual(parseEditorCondition('score >= 10'), {
     left: { kind: "variable", name: "score" }, operator: ">=", right: 10,
