@@ -603,10 +603,10 @@ function App() {
     setSelected(nextBlocks[0]?.id ?? null);
   };
 
-  const addBlock = (type, parentId = null, branch = "then") => {
+  const addBlock = (type, parentId = null, branch = "then", destinationChainId = null) => {
     const next = makeBlock(type);
     if (activeCodeSprite !== "__global__" && Object.prototype.hasOwnProperty.call(next, "name")) next.name = activeCodeSprite;
-    if (!parentId) { next.chainId = activeChainId; setBlocks((old) => [...old, next]); }
+    if (!parentId) { next.chainId = destinationChainId || activeChainId || "main"; setBlocks((old) => [...old, next]); }
     else {
       const insert = (items) => items.map((item) => item.id === parentId
         ? { ...item, [branch]: [...(item[branch] || []), next] }
@@ -693,6 +693,7 @@ function App() {
     event.stopPropagation();
     const source = dragId.current;
     if (source == null) return;
+    const destinationChainId = event.target?.closest?.(".code-chain-column")?.dataset.chainId || target.chainId || activeChainId || "main";
     const targetSocket = event.target?.closest?.("[data-socket-block]");
     if (typeof source === "string" && source.startsWith("variable:") && targetSocket) {
       insertVariableReference(targetSocket.dataset.socketBlock, targetSocket.dataset.socketName, source.slice(9));
@@ -700,9 +701,9 @@ function App() {
       return;
     }
     if (typeof source === "string" && source.startsWith("new:")) {
-      addBlock(source.slice(4), target.parentId ?? null, target.slot ?? "then");
+      addBlock(source.slice(4), target.parentId ?? null, target.slot ?? "then", destinationChainId);
     } else {
-      setBlocks((old) => moveBlockToChain(old, source, { ...target, chainId: target.chainId || activeChainId || "main" }));
+      setBlocks((old) => moveBlockToChain(old, source, { ...target, chainId: destinationChainId }));
       setSelected(source);
     }
     dragId.current = null;
