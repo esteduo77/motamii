@@ -385,3 +385,24 @@ test("runs sprite activation handlers when the exported program creates or clone
   assert.match(output, /if \(sprite\.visible !== false && String\(sprite\.sceneId \|\| "scene-1"\) === activeSceneId\) \{\s*void runEvent\("event-sprite-enter", name\);/);
   assert.match(output, /if \(clone\.visible !== false && String\(clone\.sceneId \|\| "scene-1"\) === activeSceneId\) \{\s*void runEvent\("event-sprite-enter", cloneName\);/);
 });
+
+
+test("exports independent sprite script lifecycle controls", () => {
+  const blocks = [
+    { type: "event-sprite-enter", spriteName: "hero", body: [
+      { type: "wait", milliseconds: 500 },
+      { type: "move-sprite", name: "hero", distance: 12 },
+    ] },
+  ];
+  const output = generateGameProject({ level, blocks }).files["main.js"];
+  assert.doesNotThrow(() => new vm.Script(output));
+  for (const api of ["startSpriteScript", "pauseSpriteScript", "resumeSpriteScript",
+    "stopSpriteScript", "pauseAllSpriteScripts", "resumeAllSpriteScripts",
+    "stopAllSpriteScripts", "getSpriteScriptStatuses"]) {
+    assert.match(output, new RegExp(api));
+  }
+  assert.match(output, /async function runScript\(script, lifecycle = null\)/);
+  assert.match(output, /lifecycle\.wait\(ms\)/);
+  assert.match(output, /lifecycle\?\.stopped/);
+  assert.match(output, /if \(type === "event-sprite-enter"\) startSpriteScript/);
+});
