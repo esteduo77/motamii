@@ -599,6 +599,7 @@ function App() {
     const nextBlocks = spriteWorkspaces[nextSprite] || [];
     setBlocks(nextBlocks);
     setActiveCodeSprite(nextSprite);
+    setActiveChainId("main");
     setSelected(nextBlocks[0]?.id ?? null);
   };
 
