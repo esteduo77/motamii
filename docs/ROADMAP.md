@@ -110,3 +110,7 @@ La première vue de **timeline globale multi-pistes** est ajoutée sous l’espa
 - [x] Enregistrer un journal de checkpoints avec séquence, type de bloc et indicateur de sûreté de relecture ; exposer `motamiiGame.getReplayJournal()` pour identifier les blocs réexécutables sans effet externe.
 - [x] Corriger les indices du journal pour qu’ils correspondent aux vrais checkpoints et exposer `getReplaySafetySummary()` avec le décompte des blocs sûrs/non sûrs et le dernier bloc non sûr.
 - [ ] Étendre le retour arrière aux effets externes (réseau, médias et autres actions non réversibles) et à une relecture déterministe des blocs.
+
+## Scripts déclenchés à l’entrée d’un arrière-plan
+
+Chaque espace de codage d’arrière-plan peut commencer par le bloc **À l’entrée de l’arrière-plan**. Son corps s’exécute à chaque changement vers la scène correspondante, y compris lors d’un retour à une scène déjà visitée. Le déclenchement est filtré par identifiant de scène et disponible dans l’aperçu de l’éditeur et le runtime des jeux 2D exportés. Les autres scripts de l’arrière-plan ne sont pas rejoués automatiquement : ils doivent être placés dans ce déclencheur pour s’exécuter à chaque entrée.
