@@ -5,7 +5,7 @@ import { createLevelProject, parseLevelProject, serializeLevelProject } from "..
 const sample = {
   worldSize: { width: 2400, height: 1400 },
   scenes: {
-    "scene-1": { id: "scene-1", name: "Forêt", background: "#aabbcc" },
+    "scene-1": { id: "scene-1", name: "Forêt", background: "#aabbcc", backgroundImage: "data:image/png;base64,Zm9yZXN0" },
     cave: { id: "cave", name: "Grotte", background: "#222222" },
   },
   activeSceneId: "cave",
@@ -38,6 +38,13 @@ test("serializes and restores the complete level state", () => {
   assert.equal(restored.controlledSpriteName, "hero");
   assert.equal(restored.parallaxPreset, "sunset");
   assert.deepEqual(restored.camera, { follow: "hero" });
+});
+
+test("preserves imported scene background images and rejects invalid ones", () => {
+  const base = createLevelProject(sample);
+  const restored = parseLevelProject(base);
+  assert.equal(restored.scenes["scene-1"].backgroundImage, sample.scenes["scene-1"].backgroundImage);
+  assert.throws(() => parseLevelProject({ ...base, scenes: { ...base.scenes, "scene-1": { ...base.scenes["scene-1"], backgroundImage: "javascript:alert(1)" } } }), /Image d’arrière-plan invalide/);
 });
 
 test("supports automatic camera following and an empty level", () => {
