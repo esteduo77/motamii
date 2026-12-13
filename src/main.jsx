@@ -606,7 +606,7 @@ function App() {
   const addBlock = (type, parentId = null, branch = "then", destinationChainId = null, placement = null) => {
     const next = makeBlock(type);
     if (activeCodeSprite !== "__global__" && Object.prototype.hasOwnProperty.call(next, "name")) next.name = activeCodeSprite;
-    if (!parentId) { next.chainId = destinationChainId || activeChainId || "main"; setBlocks((old) => placement?.targetId ? insertBlockRelativeToChain(old, next, placement.targetId, placement.position, next.chainId) : [...old, next]); }
+    if (!parentId) { next.chainId = destinationChainId || activeChainId || "main"; setBlocks((old) => { const updated = placement?.targetId ? insertBlockRelativeToChain(old, next, placement.targetId, placement.position, next.chainId) : [...old, next]; if (updated === old) notify("Connexion incompatible : ce bloc ne peut pas être placé ici."); return updated; }); }
     else {
       const insert = (items) => items.map((item) => item.id === parentId
         ? { ...item, [branch]: [...(item[branch] || []), next] }
@@ -708,9 +708,13 @@ function App() {
       addBlock(source.slice(4), target.parentId ?? null, target.slot ?? "then", destinationChainId,
         target.parentId == null && targetId ? { targetId, position } : null);
     } else {
-      setBlocks((old) => target.parentId == null && targetId
-        ? moveBlockRelativeToChain(old, source, targetId, position, destinationChainId)
-        : moveBlockToChain(old, source, { ...target, chainId: destinationChainId }));
+      setBlocks((old) => {
+        const updated = target.parentId == null && targetId
+          ? moveBlockRelativeToChain(old, source, targetId, position, destinationChainId)
+          : moveBlockToChain(old, source, { ...target, chainId: destinationChainId });
+        if (updated === old) notify("Connexion incompatible ou déplacement impossible.");
+        return updated;
+      });
       setSelected(source);
     }
     dragId.current = null;
