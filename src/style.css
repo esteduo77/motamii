@@ -1702,3 +1702,11 @@ body { background: #d3d3d3; }
   .global-timeline-lane { height: 19px; }
   .global-timeline-note { display: none; }
 }
+
+
+.workspace-view-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.workspace-view-button{min-height:30px;padding:5px 10px;border:1px solid #dfe2eb;border-radius:8px;background:#fff;color:#626a7e;font-size:10px;font-weight:650;cursor:pointer}
+.workspace-view-button.active{border-color:#c9bdf8;background:#eeeaff;color:#634bc0}
+.workspace-view-button:focus-visible{outline:2px solid #8c76e8;outline-offset:2px}
+.workspace-view-all{background:#f7f8fc}
+@media(max-width:760px){.subbar-right{flex-wrap:wrap}.workspace-view-actions{order:2;width:100%}.workspace-view-button{flex:1}}
