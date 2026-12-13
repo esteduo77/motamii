@@ -474,9 +474,6 @@ const EVENTS = ${safeJson(eventHandlers)};
             if (clone.visible !== false && String(clone.sceneId || "scene-1") === activeSceneId) {
               void runEvent("event-sprite-enter", cloneName);
             }
-            if (clone.visible !== false && String(clone.sceneId || "scene-1") === activeSceneId) {
-              void runEvent("event-sprite-enter", cloneName);
-            }
             break;
           }
           case "set-sprite-image": {
@@ -517,6 +514,14 @@ const EVENTS = ${safeJson(eventHandlers)};
             else if (String(entry.sprite.sceneId || "scene-1") === activeSceneId) {
               void runEvent("event-sprite-enter", name);
             }
+            break;
+          }
+          case "set-sprite-scene": {
+            const name = String(block.name || "sprite").trim();
+            const sceneId = String(valueOf(block.sceneId) || "").trim();
+            if (!sprites.has(name)) throw new Error("Objet introuvable : " + name);
+            if (!LEVEL.scenes[sceneId]) throw new Error("Scène introuvable : " + sceneId);
+            moveSpriteToScene(name, sceneId);
             break;
           }
           case "move-sprite": {
@@ -1042,6 +1047,28 @@ const EVENTS = ${safeJson(eventHandlers)};
     }
   }
 
+  function moveSpriteToScene(spriteName, sceneId) {
+    const name = String(spriteName || "");
+    const targetSceneId = String(sceneId || "");
+    const entry = sprites.get(name);
+    if (!entry || !LEVEL.scenes[targetSceneId]) return false;
+    const previousSceneId = String(entry.sprite.sceneId || "scene-1");
+    if (previousSceneId === targetSceneId) return true;
+    stopSpriteScript(name);
+    entry.sprite.sceneId = targetSceneId;
+    renderSprite(entry);
+    if (name === controlledName && targetSceneId !== activeSceneId) {
+      controlledName = null;
+      controlledPhysics = null;
+      keys.clear();
+    }
+    if (entry.sprite.visible !== false && targetSceneId === String(activeSceneId)) {
+      startSpriteScript(name);
+    }
+    updateCamera();
+    return true;
+  }
+
   function switchScene(sceneId) {
     if (!LEVEL.scenes[sceneId]) return;
     const sceneChanged = activeSceneId !== sceneId;
@@ -1384,6 +1411,7 @@ const EVENTS = ${safeJson(eventHandlers)};
   animationFrame = window.requestAnimationFrame(frame);
   window.motamiiGame = {
     switchScene,
+    moveSpriteToScene,
     getActiveScene: () => activeSceneId,
     getLevel: () => LEVEL,
     getVariables: () => ({ ...variables }),
