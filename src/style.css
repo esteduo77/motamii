@@ -1078,3 +1078,51 @@ body { background: #d3d3d3; }
 .chain-block-stack>.workspace-block+.workspace-block{margin-top:-1px!important;border-top-left-radius:3px;border-top-right-radius:3px}
 .chain-block-stack>.workspace-block:not(:last-child)::after{content:"";position:absolute;z-index:2;left:25px;bottom:-6px;width:10px;height:10px;border-radius:0 0 3px 3px;background:var(--block);clip-path:polygon(0 0,100% 0,100% 100%,0 100%);pointer-events:none}
 .chain-block-stack>.workspace-block:not(:first-child)::before{content:"";position:absolute;z-index:2;left:27px;top:-1px;width:6px;height:5px;background:var(--block);border-radius:0 0 3px 3px;pointer-events:none}
+
+
+/* Live feedback while positioning blocks: green is compatible, red is rejected. */
+.workspace-block.drop-valid-before::before,
+.workspace-block.drop-valid-after::after {
+  content: "";
+  position: absolute;
+  left: -5px;
+  right: -5px;
+  height: 5px;
+  border-radius: 6px;
+  background: #35d49a;
+  box-shadow: 0 0 0 3px #35d49a33, 0 0 14px #35d49a99;
+  z-index: 8;
+  pointer-events: none;
+}
+.workspace-block.drop-valid-before::before { top: -7px; }
+.workspace-block.drop-valid-after::after { bottom: -7px; }
+.workspace-block.drop-invalid {
+  outline: 2px dashed #ff7272;
+  outline-offset: 3px;
+  filter: saturate(.72);
+}
+.nested-slot.drop-valid {
+  border: 2px solid #35d49a;
+  background: #35d49a18;
+  box-shadow: inset 0 0 0 1px #35d49a22, 0 0 0 3px #35d49a22;
+}
+.nested-slot.drop-valid::after {
+  content: "EMPLACEMENT COMPATIBLE";
+  color: #35d49a;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .8px;
+  align-self: flex-end;
+}
+.nested-slot.drop-invalid {
+  border: 2px dashed #ff7272;
+  background: #ff727212;
+}
+.nested-slot.drop-invalid::after {
+  content: "BLOC INCOMPATIBLE";
+  color: #ff8585;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .8px;
+  align-self: flex-end;
+}
