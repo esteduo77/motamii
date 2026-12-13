@@ -328,8 +328,9 @@ const EVENTS = ${safeJson(eventHandlers)};
     const generation = timelineGeneration;
     let steps = 0;
     let stoppedHere = false;
-    async function execute(stack) {
+    async function execute(stack, isRoot = false) {
       for (const block of stack || []) {
+        if (isRoot && block && block.sceneId && block.sceneId !== activeSceneId) continue;
         steps += 1;
         instructionCount += 1;
         if (steps > 10000 || instructionCount > 100000) throw new Error("Limite d’instructions atteinte.");
@@ -713,7 +714,7 @@ const EVENTS = ${safeJson(eventHandlers)};
         recordRuntimeCheckpoint(block.type);
       }
     }
-    await execute(script);
+    await execute(script, true);
     await waitForTimelineTasks();
     return { stopped: stoppedHere };
   }
