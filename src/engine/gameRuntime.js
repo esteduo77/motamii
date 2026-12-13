@@ -659,17 +659,25 @@ const EVENTS = ${safeJson(eventHandlers)};
           case "scene-create": {
             const name = String(block.name || "").trim();
             if (!name) throw new Error("Nom de scène manquant.");
-            const id = "runtime-scene-" + name.toLowerCase().replace(/[^a-z0-9_-]+/g, "-");
-            if (LEVEL.scenes[id] || Object.values(LEVEL.scenes).some((scene) => scene.name === name)) throw new Error("Cette scène existe déjà : " + name);
-            LEVEL.scenes[id] = { id, name, background: String(block.background || "#ffffff") };
-            renderNavigation();
+            const createScene = () => {
+              const id = "runtime-scene-" + name.toLowerCase().replace(/[^a-z0-9_-]+/g, "-");
+              if (LEVEL.scenes[id] || Object.values(LEVEL.scenes).some((scene) => scene.name === name)) throw new Error("Cette scène existe déjà : " + name);
+              LEVEL.scenes[id] = { id, name, background: String(block.background || "#ffffff") };
+              renderNavigation();
+            };
+            if (block.timelineStartMs !== undefined) scheduleTimelineTask(block.timelineStartMs, createScene);
+            else createScene();
             break;
           }
           case "scene-switch": {
             const name = String(block.name || "").trim();
-            const scene = Object.values(LEVEL.scenes).find((item) => item.id === name || item.name === name);
-            if (!scene) throw new Error("Scène introuvable : " + name);
-            switchScene(scene.id);
+            const switchToScene = () => {
+              const scene = Object.values(LEVEL.scenes).find((item) => item.id === name || item.name === name);
+              if (!scene) throw new Error("Scène introuvable : " + name);
+              switchScene(scene.id);
+            };
+            if (block.timelineStartMs !== undefined) scheduleTimelineTask(block.timelineStartMs, switchToScene);
+            else switchToScene();
             break;
           }
           case "scene-set-background": {
