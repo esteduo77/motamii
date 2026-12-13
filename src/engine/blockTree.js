@@ -159,3 +159,16 @@ export function findBlock(tree, id) {
   }
   return null;
 }
+
+/** Reorder a root block without allowing it to jump into a neighboring script column. */
+export function moveBlockWithinChain(tree, sourceId, direction) {
+  if (!Array.isArray(tree)) return tree;
+  const sourceIndex = tree.findIndex((block) => block.id === sourceId);
+  if (sourceIndex < 0) return tree;
+  const chainId = tree[sourceIndex].chainId || "main";
+  const peers = tree.map((block, index) => ({ block, index })).filter(({ block }) => (block.chainId || "main") === chainId);
+  const peerPosition = peers.findIndex(({ block }) => block.id === sourceId);
+  const targetPeer = peers[Math.max(0, Math.min(peers.length - 1, peerPosition + Math.sign(direction)))];
+  if (!targetPeer || targetPeer.block.id === sourceId) return tree;
+  return moveBlock(tree, sourceId, { index: targetPeer.index + (direction > 0 ? 1 : 0) });
+}
