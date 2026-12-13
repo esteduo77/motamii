@@ -1910,3 +1910,16 @@ body { background: #d3d3d3; }
   max-height: none;
   overflow: auto;
 }
+
+
+/* Format fixe de l’aperçu ordinateur : 480 × 360 px. */
+.preview-browser:not(.mobile-preview) .game-camera-viewport:not(:has(.site-preview[style*="height: auto"])) {
+  width: 480px;
+  min-width: 480px;
+  max-width: 480px;
+  height: 360px;
+  min-height: 360px;
+  max-height: 360px;
+  margin-inline: auto;
+  flex: 0 0 480px;
+}
