@@ -68,7 +68,16 @@ function normalizeLevel(input) {
     if (!isRecord(scene)) throw new TypeError("Scène invalide.");
     const name = String(scene.name || id).trim();
     if (!name) throw new TypeError("Une scène doit avoir un nom.");
-    scenes[id] = { id, name, background: String(scene.background || "#ffffff") };
+    const normalizedScene = { id, name, background: String(scene.background || "#ffffff") };
+    if (scene.backgroundImage !== undefined && scene.backgroundImage !== "") {
+      const backgroundImage = String(scene.backgroundImage);
+      if (!/^(?:data:image\/(?:png|jpeg|webp|gif);base64,|https?:\/\/)/i.test(backgroundImage)) {
+        throw new TypeError("Image d’arrière-plan invalide.");
+      }
+      if (backgroundImage.length > 12 * 1024 * 1024) throw new TypeError("Image d’arrière-plan trop volumineuse.");
+      normalizedScene.backgroundImage = backgroundImage;
+    }
+    scenes[id] = normalizedScene;
   }
   const sceneIds = new Set(Object.keys(scenes));
   const activeSceneId = String(source.activeSceneId || sceneIds.values().next().value);
