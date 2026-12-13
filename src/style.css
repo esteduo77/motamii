@@ -950,3 +950,29 @@ body { background: #d3d3d3; }
   font-weight:800;
   font-size:10px;
 }
+
+
+/* Compact block sizing: keep scripts readable without filling the whole canvas. */
+.workspace-block{
+  width:min(100%,410px);
+  padding:9px 11px 10px;
+  margin-bottom:0;
+  border-radius:9px;
+  box-shadow:0 2px 0 rgba(0,0,0,.10),0 3px 7px rgba(37,42,61,.08);
+}
+.block-topline{min-height:18px;gap:7px}
+.block-topline b{font-size:10px}
+.block-type-icon svg{width:13px;height:13px}
+.drag-grip{font-size:14px}
+.block-index{font-size:9px}
+.block-summary{padding:6px 0 0 24px;font-size:10px;line-height:1.35}
+.block-variable-socket{min-height:19px;padding:1px 9px;font-size:9px;cursor:copy}
+.block-number-socket{min-width:28px;padding:1px 7px;font-size:9px}
+.block-order-controls button{width:19px;height:19px;font-size:11px}
+.nested-slots{margin:8px 0 0 9px;gap:7px}
+.nested-slot{padding:8px;border-radius:8px}
+.nested-slot .workspace-block{padding:8px 9px}
+.nested-slot .workspace-block .block-summary{padding-left:22px}
+.workspace-block.type-variable{min-width:150px;padding:7px 14px}
+.workspace-block.type-variable .block-summary{padding:4px 0 0 22px}
+.stack{gap:0}
