@@ -97,6 +97,7 @@ npm run preview
 
 - Éditeur visuel React avec bibliothèque de blocs par catégories.
 - Ajout des blocs par clic ou glisser-déposer, réorganisation et suppression.
+- Les projets Motamii peuvent être sauvegardés dans un fichier `.motamii` puis réimportés dans l’éditeur pour reprendre leur modification. Le fichier contient les blocs et, lorsqu’il est présent, le niveau 2D (scènes, sprites et plateformes).
 - Les blocs de variable sont représentés par des reporters arrondis ; ils peuvent être glissés depuis leur bloc de déclaration vers une pastille `$variable` déjà présente dans un champ de bloc pour remplacer cette référence. Le glisser-déposer tactile sur les pastilles est également pris en charge.
 - Les blocs de script ont une taille plus compacte, avec des champs arrondis et une palette colorée inspirée des éditeurs à blocs.
 - Les piles de blocs utilisent des encoches supérieures et des languettes inférieures complémentaires pour matérialiser visuellement leur emboîtement. Les champs numériques des blocs de variable et de répétition sont modifiables directement dans les pastilles arrondies.
