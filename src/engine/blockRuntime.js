@@ -672,6 +672,19 @@ export async function runBlocks(blocks, options = {}) {
           notifySpritesChange();
           break;
         }
+        case "set-sprite-scene": {
+          const name = String(block.name || "sprite").trim();
+          const sceneId = String(getValue(block.sceneId, context) || "").trim();
+          const sprite = context.sprites[name];
+          if (!sprite) throw new Error("Objet introuvable : " + name);
+          if (!sceneId || !context.scenes[sceneId]) throw new Error("Scène introuvable : " + sceneId);
+          sprite.sceneId = sceneId;
+          notifySpritesChange();
+          if (sprite.visible !== false && sceneId === context.activeSceneId) {
+            options.onSpriteActivated?.(name, cloneValue(sprite), context.activeSceneId, cloneValue(context.sprites));
+          }
+          break;
+        }
         case "sprite-clone": {
           const sourceName = String(block.name || "").trim();
           const source = context.sprites[sourceName];
