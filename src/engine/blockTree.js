@@ -172,3 +172,27 @@ export function moveBlockWithinChain(tree, sourceId, direction) {
   if (!targetPeer || targetPeer.block.id === sourceId) return tree;
   return moveBlock(tree, sourceId, { index: targetPeer.index + (direction > 0 ? 1 : 0) });
 }
+
+
+/** Insert a root block immediately before or after a target block. */
+export function insertBlockRelativeToChain(tree, block, targetId, position = "after", chainId = "main") {
+  if (!Array.isArray(tree) || !block || targetId == null) return tree;
+  const targetIndex = tree.findIndex((item) => item.id === targetId);
+  if (targetIndex < 0) return tree;
+  const next = [...tree];
+  next.splice(targetIndex + (position === "after" ? 1 : 0), 0, { ...block, chainId: chainId || "main" });
+  return next;
+}
+
+/** Move a block to the root and place it immediately before or after a target block. */
+export function moveBlockRelativeToChain(tree, sourceId, targetId, position = "after", chainId = "main") {
+  if (!Array.isArray(tree) || sourceId == null || targetId == null || sourceId === targetId) return tree;
+  if (!findBlock(tree, sourceId) || !findBlock(tree, targetId)) return tree;
+  const extracted = extractBlock(tree, sourceId);
+  if (!extracted.moved) return tree;
+  const targetIndex = extracted.items.findIndex((item) => item.id === targetId);
+  if (targetIndex < 0) return tree;
+  const next = [...extracted.items];
+  next.splice(targetIndex + (position === "after" ? 1 : 0), 0, { ...extracted.moved, chainId: chainId || "main" });
+  return next;
+}
