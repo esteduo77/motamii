@@ -828,6 +828,7 @@ function App() {
         version: 1,
         name: projectName || "Mon projet",
         blocks,
+        spriteWorkspaces: { ...spriteWorkspaces, [activeCodeSprite]: blocks },
         level: JSON.parse(serializeLevelProject({ worldSize, scenes: previewScenes, activeSceneId, sprites: previewSprites, platforms: previewPlatforms, controlledSpriteName, parallaxPreset }),),
         exportedAt: new Date().toISOString(),
       };
@@ -851,8 +852,18 @@ function App() {
       const parsed = JSON.parse(await file.text());
       if (!parsed || parsed.format !== "motamii-project" || parsed.version !== 1) throw new Error("Ce fichier n’est pas un projet Motamii compatible.");
       const importedBlocks = normalizeImportedBlocks(parsed.blocks);
+      const importedWorkspaces = {};
+      if (parsed.spriteWorkspaces !== undefined) {
+        if (!parsed.spriteWorkspaces || typeof parsed.spriteWorkspaces !== "object" || Array.isArray(parsed.spriteWorkspaces)) throw new Error("Espaces de sprites invalides.");
+        for (const [name, items] of Object.entries(parsed.spriteWorkspaces)) {
+          if (name.length > 120) throw new Error("Nom de sprite invalide.");
+          importedWorkspaces[name] = normalizeImportedBlocks(items);
+        }
+      }
       if (typeof parsed.name !== "string" || parsed.name.length > 120) throw new Error("Nom de projet invalide.");
       setBlocks(importedBlocks);
+      setSpriteWorkspaces(importedWorkspaces);
+      setActiveCodeSprite("__global__");
       setProjectName(parsed.name || "Projet importé");
       setSelected(importedBlocks[0]?.id ?? null);
       if (parsed.level && typeof parsed.level === "object") {
@@ -936,7 +947,8 @@ function App() {
 
   const exportGame = () => {
     try {
-      const result = generateGameProject({ name: projectName, level: { worldSize, scenes: previewScenes, activeSceneId, sprites: previewSprites, platforms: previewPlatforms, controlledSpriteName, parallaxPreset }, blocks });
+      const allCodeBlocks = [...Object.entries(spriteWorkspaces).filter(([name]) => name !== activeCodeSprite).flatMap(([, items]) => items || []), ...blocks];
+      const result = generateGameProject({ name: projectName, level: { worldSize, scenes: previewScenes, activeSceneId, sprites: previewSprites, platforms: previewPlatforms, controlledSpriteName, parallaxPreset }, blocks: allCodeBlocks });
       Object.entries(result.files).forEach(([filename, fileContent], index) => {
         window.setTimeout(() => {
           const mime = filename.endsWith(".html") ? "text/html" : filename.endsWith(".css") ? "text/css" : "text/javascript";
@@ -1210,11 +1222,12 @@ function App() {
     const startedAt = Date.now();
     addExecutionLog("info", "Projet", "Démarrage de l’exécution.");
     try {
-      const handlers = getEditorEventHandlers(blocks);
-      const executableBlocks = convertEditorBlocks(blocks).blocks;
+      const allCodeBlocks = [...Object.entries(spriteWorkspaces).filter(([name]) => name !== activeCodeSprite).flatMap(([, items]) => items || []), ...blocks];
+      const handlers = getEditorEventHandlers(allCodeBlocks);
+      const executableBlocks = convertEditorBlocks(allCodeBlocks).blocks;
       if (authConfig?.provider === "supabase" && !authClientRef.current) authClientRef.current = createSupabaseAuthClient(authConfig);
       setActiveEventHandlers(handlers);
-      const result = await runEditorProject(blocks, { scenes: previewScenes, activeSceneId, platforms: previewPlatforms, onPlatformsChange: (platforms) => setPreviewPlatforms(platforms), onSpritesChange: (sprites) => setPreviewSprites(sprites), onScenesChange: (scenes, activeId, sprites) => { setPreviewScenes(scenes); setActiveSceneId(activeId); if (sprites) setPreviewSprites(sprites); }, onAudioAction: performAudioAction, onVideoAction: performVideoAction, input: requestProjectInput, mediaInput: requestMediaInput, onMediaSelected: setMediaPreview, onRoomSubscription: (unsubscribe) => { roomSubscriptionsRef.current.add(unsubscribe); }, onRoomEvent: handleRoomEvent, onRoomPlayersChange: (players) => addExecutionLog("info", "Multijoueur", players.length + " participant(s) dans le salon."), onRoomPresenceChange: (players) => { const online = Array.isArray(players) ? players : []; setOnlineRoomPlayers(online); const ids = new Set(online.map((player) => String(player.user_id || player.presence_key || ""))); setRemoteRoomSprites((current) => current.filter((player) => ids.has(player.id))); addExecutionLog("info", "Présence", players.length + " joueur(s) actuellement en ligne."); }, onRoomError: (error) => addExecutionLog("error", "Multijoueur", error.message), onRoomStatus: (status, error) => { if (status === "RECONNECTING") addExecutionLog("warning", "Multijoueur", "Connexion perdue, reconnexion automatique…"); else if (status === "RECONNECTED") addExecutionLog("success", "Multijoueur", "Connexion rétablie."); else if (status === "DISCONNECTED") addExecutionLog("warning", "Multijoueur", "Connexion au salon interrompue."); else if (status === "PRESENCE_ERROR") addExecutionLog("warning", "Multijoueur", error?.message || "Présence momentanément indisponible."); }, auth: authClientRef.current || undefined, signal: controller.signal, playback, resumeSnapshot: resumeSnapshot || undefined, onCheckpoint: (snapshot) => { const hasUnrestorableAnimation = (items) => (items || []).some((item) => item && (["tween-sprite", "animate-sprite"].includes(item.type) || (["audio-play", "music-play"].includes(item.type) && item.timelineStartMs !== undefined) || hasUnrestorableAnimation(item.then) || hasUnrestorableAnimation(item.else) || hasUnrestorableAnimation(item.body))); if (hasUnrestorableAnimation(executableBlocks.slice(0, snapshot.nextBlockIndex))) return; const atMs = playback.elapsed(); const checkpointSnapshot = { ...snapshot, media: captureMediaSnapshot(atMs) }; const entry = { atMs, snapshot: checkpointSnapshot }; const history = checkpointHistoryRef.current.filter((item) => item.atMs < entry.atMs - 1); history.push(entry); checkpointHistoryRef.current = history.slice(-200); }, waitForTimelineActions: true });
+      const result = await runEditorProject(allCodeBlocks, { scenes: previewScenes, activeSceneId, platforms: previewPlatforms, onPlatformsChange: (platforms) => setPreviewPlatforms(platforms), onSpritesChange: (sprites) => setPreviewSprites(sprites), onScenesChange: (scenes, activeId, sprites) => { setPreviewScenes(scenes); setActiveSceneId(activeId); if (sprites) setPreviewSprites(sprites); }, onAudioAction: performAudioAction, onVideoAction: performVideoAction, input: requestProjectInput, mediaInput: requestMediaInput, onMediaSelected: setMediaPreview, onRoomSubscription: (unsubscribe) => { roomSubscriptionsRef.current.add(unsubscribe); }, onRoomEvent: handleRoomEvent, onRoomPlayersChange: (players) => addExecutionLog("info", "Multijoueur", players.length + " participant(s) dans le salon."), onRoomPresenceChange: (players) => { const online = Array.isArray(players) ? players : []; setOnlineRoomPlayers(online); const ids = new Set(online.map((player) => String(player.user_id || player.presence_key || ""))); setRemoteRoomSprites((current) => current.filter((player) => ids.has(player.id))); addExecutionLog("info", "Présence", players.length + " joueur(s) actuellement en ligne."); }, onRoomError: (error) => addExecutionLog("error", "Multijoueur", error.message), onRoomStatus: (status, error) => { if (status === "RECONNECTING") addExecutionLog("warning", "Multijoueur", "Connexion perdue, reconnexion automatique…"); else if (status === "RECONNECTED") addExecutionLog("success", "Multijoueur", "Connexion rétablie."); else if (status === "DISCONNECTED") addExecutionLog("warning", "Multijoueur", "Connexion au salon interrompue."); else if (status === "PRESENCE_ERROR") addExecutionLog("warning", "Multijoueur", error?.message || "Présence momentanément indisponible."); }, auth: authClientRef.current || undefined, signal: controller.signal, playback, resumeSnapshot: resumeSnapshot || undefined, onCheckpoint: (snapshot) => { const hasUnrestorableAnimation = (items) => (items || []).some((item) => item && (["tween-sprite", "animate-sprite"].includes(item.type) || (["audio-play", "music-play"].includes(item.type) && item.timelineStartMs !== undefined) || hasUnrestorableAnimation(item.then) || hasUnrestorableAnimation(item.else) || hasUnrestorableAnimation(item.body))); if (hasUnrestorableAnimation(executableBlocks.slice(0, snapshot.nextBlockIndex))) return; const atMs = playback.elapsed(); const checkpointSnapshot = { ...snapshot, media: captureMediaSnapshot(atMs) }; const entry = { atMs, snapshot: checkpointSnapshot }; const history = checkpointHistoryRef.current.filter((item) => item.atMs < entry.atMs - 1); history.push(entry); checkpointHistoryRef.current = history.slice(-200); }, waitForTimelineActions: true });
       setPreviewSprites(result.sprites || {});
       setPreviewLists(result.lists || {});
       setPreviewPlatforms(result.platforms || {});
