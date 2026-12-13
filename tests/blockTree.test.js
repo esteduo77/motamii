@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { findBlock, moveBlock, moveBlockToChain, moveBlockWithinChain, moveBlockRelativeToChain, insertBlockRelativeToChain, insertBlockIntoSlot, getBlockConnectionProfile, canConnectBlocks, validateChainConnections } from "../src/engine/blockTree.js";
+import { findBlock, moveBlock, moveBlockToChain, moveBlockWithinChain, moveBlockRelativeToChain, insertBlockRelativeToChain, insertBlockIntoSlot, getBlockConnectionProfile, canConnectBlocks, validateChainConnections, moveConnectedStackRelativeToChain } from "../src/engine/blockTree.js";
 
 const tree = () => [
   { id: "if", type: "condition", then: [{ id: "a", type: "text" }], else: [] },
@@ -203,4 +203,38 @@ test("rejects unsupported sockets and incompatible blocks inside nested slots", 
 test("rejects a second event hat inside a nested command stack", () => {
   const original = [{ id: "repeat", type: "repeat", body: [{ id: "say", type: "text" }] }];
   assert.equal(insertBlockIntoSlot(original, "repeat", "body", { id: "event", type: "event-click" }), original);
+});
+
+
+test("dragging a connected block moves the entire remaining stack", () => {
+  const original = [
+    { id: "hat", type: "event-click", chainId: "a" },
+    { id: "one", type: "text", chainId: "a" },
+    { id: "two", type: "text", chainId: "a" },
+    { id: "other", type: "text", chainId: "b" },
+    { id: "target", type: "text", chainId: "b" },
+  ];
+  const result = moveConnectedStackRelativeToChain(original, "one", "target", "after", "b");
+  assert.deepEqual(result.map((block) => block.id), ["hat", "other", "target", "one", "two"]);
+  assert.deepEqual(result.filter((block) => block.chainId === "b").map((block) => block.id), ["other", "target", "one", "two"]);
+});
+
+test("dragging a stack cannot drop it onto one of its own blocks", () => {
+  const original = [
+    { id: "hat", type: "event-click", chainId: "a" },
+    { id: "one", type: "text", chainId: "a" },
+    { id: "two", type: "text", chainId: "a" },
+  ];
+  assert.equal(moveConnectedStackRelativeToChain(original, "one", "two", "after", "a"), original);
+});
+
+test("dragging a lower block moves only its own tail", () => {
+  const original = [
+    { id: "hat", type: "event-click", chainId: "a" },
+    { id: "one", type: "text", chainId: "a" },
+    { id: "two", type: "text", chainId: "a" },
+    { id: "three", type: "text", chainId: "a" },
+  ];
+  const result = moveConnectedStackRelativeToChain(original, "two", "one", "after", "a");
+  assert.deepEqual(result.map((block) => block.id), ["hat", "one", "two", "three"]);
 });
