@@ -97,6 +97,8 @@ npm run preview
 
 - Éditeur visuel React avec bibliothèque de blocs par catégories.
 - Ajout des blocs par clic ou glisser-déposer, réorganisation et suppression.
+- Les blocs de variable sont représentés par des reporters arrondis ; ils peuvent être glissés depuis leur bloc de déclaration vers une pastille `$variable` déjà présente dans un champ de bloc pour remplacer cette référence. Le glisser-déposer tactile sur les pastilles est également pris en charge.
+- Les blocs de script ont une taille plus compacte, avec des champs arrondis et une palette colorée inspirée des éditeurs à blocs.
 - Panneau de propriétés et aperçu de page.
 - Générateur web séparé de l'interface React dans `src/engine/blockEngine.js`.
 - Export web en trois fichiers : `index.html`, `styles.css` et `main.js`, avec génération JavaScript des conditions, répétitions, variables, attentes et sorties texte imbriquées.
