@@ -275,3 +275,32 @@ export function insertBlockIntoSlot(tree, parentId, slot, block) {
   if (!inserted) return tree;
   return validateChainConnections(findBlock(result, parentId)?.[slot] || []).valid ? result : tree;
 }
+
+
+/**
+ * Move a root block together with every block connected below it in the same
+ * script column. Other columns keep their relative order and are not picked up.
+ */
+export function moveConnectedStackRelativeToChain(tree, sourceId, targetId, position = "after", chainId = "main") {
+  if (!Array.isArray(tree) || sourceId == null || targetId == null || sourceId === targetId) return tree;
+  const sourceIndex = tree.findIndex((item) => item.id === sourceId);
+  if (sourceIndex < 0 || !findBlock(tree, targetId)) return tree;
+  const sourceChain = tree[sourceIndex].chainId || "main";
+  const moving = [];
+  const remaining = [];
+  let collecting = false;
+  for (const item of tree) {
+    if (item.id === sourceId) collecting = true;
+    if (collecting && (item.chainId || "main") === sourceChain) moving.push(item);
+    else remaining.push(item);
+  }
+  if (!moving.length || moving.some((item) => item.id === targetId)) return tree;
+  const targetIndex = remaining.findIndex((item) => item.id === targetId);
+  if (targetIndex < 0) return tree;
+  const destinationChain = chainId || "main";
+  const movedStack = moving.map((item) => ({ ...item, chainId: destinationChain }));
+  const next = [...remaining];
+  next.splice(targetIndex + (position === "after" ? 1 : 0), 0, ...movedStack);
+  const destination = next.filter((item) => (item.chainId || "main") === destinationChain);
+  return validateChainConnections(destination).valid ? next : tree;
+}
