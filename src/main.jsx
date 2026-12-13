@@ -643,7 +643,8 @@ function App() {
 
   const addBlock = (type, parentId = null, branch = "then", destinationChainId = null, placement = null) => {
     const next = makeBlock(type);
-    if (activeCodeSprite !== "__global__" && Object.prototype.hasOwnProperty.call(next, "name")) next.name = activeCodeSprite;
+    if (activeCodeSprite.startsWith("__scene__:")) next.sceneId = activeCodeSprite.slice("__scene__:".length);
+    else if (activeCodeSprite !== "__global__" && Object.prototype.hasOwnProperty.call(next, "name")) next.name = activeCodeSprite;
     if (!parentId) { next.chainId = destinationChainId || activeChainId || "main"; setBlocks((old) => { const updated = placement?.targetId ? insertBlockRelativeToChain(old, next, placement.targetId, placement.position, next.chainId) : [...old, next]; if (updated === old) notify("Connexion incompatible : ce bloc ne peut pas être placé ici."); return updated; }); }
     else {
       setBlocks((old) => {
@@ -1772,26 +1773,27 @@ function App() {
 
         <section className="editor-area">
           <div className="editor-toolbar">
-            <div className="editor-title"><span className="live-dot"/><b>Codage du sprite</b><span className="muted-count">{blocks.length} blocs</span></div>
+            <div className="editor-title"><span className="live-dot"/><b>{activeCodeSprite.startsWith("__scene__:") ? "Codage de l’arrière-plan" : "Codage du sprite"}</b><span className="muted-count">{blocks.length} blocs</span></div>
             <div className="editor-controls">
               <button className="mini-control" onClick={() => setCanvasScale((v) => Math.max(.55, +(v - .1).toFixed(2)))} aria-label="Zoom arrière">−</button>
               <span className="canvas-zoom">{Math.round(canvasScale * 100)}%</span>
               <button className="mini-control" onClick={() => setCanvasScale((v) => Math.min(1.2, +(v + .1).toFixed(2)))} aria-label="Zoom avant">+</button>
               <button className="mini-control" onClick={() => setBlocks([])}><Trash2 size={13}/> Vider</button>
-              <button className="mini-control" onClick={() => { const id = "chain-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7); setActiveChainId(id); const next = makeBlock("event-key-down"); next.chainId = id; if (activeCodeSprite !== "__global__") next.name = activeCodeSprite; setBlocks((old) => [...old, next]); setSelected(next.id); }}><Plus size={13}/> Nouvelle colonne</button>
+              <button className="mini-control" onClick={() => { const id = "chain-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7); setActiveChainId(id); const next = makeBlock("event-key-down"); next.chainId = id; if (activeCodeSprite.startsWith("__scene__:")) next.sceneId = activeCodeSprite.slice("__scene__:".length); else if (activeCodeSprite !== "__global__") next.name = activeCodeSprite; setBlocks((old) => [...old, next]); setSelected(next.id); }}><Plus size={13}/> Nouvelle colonne</button>
             </div>
           </div>
-          <div className="sprite-workspace-picker" aria-label="Choisir le sprite à programmer">
+          <div className="sprite-workspace-picker" aria-label="Choisir le sprite ou l’arrière-plan à programmer">
             <button type="button" className={activeCodeSprite === "__global__" ? "sprite-picker-item active" : "sprite-picker-item"} onClick={() => switchCodeWorkspace("__global__")}><span className="sprite-picker-avatar">⌂</span><span>Projet global</span></button>
+            {Object.values(previewScenes).map((scene) => { const workspaceKey = "__scene__:" + scene.id; return <button type="button" key={workspaceKey} className={activeCodeSprite === workspaceKey ? "sprite-picker-item active scene-picker-item" : "sprite-picker-item scene-picker-item"} onClick={() => switchCodeWorkspace(workspaceKey)} title={"Ouvrir le code de l’arrière-plan " + scene.name}><span className="sprite-picker-avatar scene-picker-avatar"><ImageIcon size={15}/></span><span>{scene.name}</span><small>{(spriteWorkspaces[workspaceKey] || (activeCodeSprite === workspaceKey ? blocks : [])).length} blocs</small></button>; })}
             {Object.values(previewSprites).map((sprite) => <button type="button" key={sprite.name} className={activeCodeSprite === sprite.name ? "sprite-picker-item active" : "sprite-picker-item"} onClick={() => switchCodeWorkspace(sprite.name)} title={"Ouvrir le code de " + sprite.name}><span className="sprite-picker-avatar">{/^(?:data:image\/|https?:\/)/i.test(String(sprite.appearance || "")) ? <img src={sprite.appearance} alt=""/> : (sprite.appearance || "🎭")}</span><span>{sprite.name}</span><small>{(spriteWorkspaces[sprite.name] || (activeCodeSprite === sprite.name ? blocks : [])).length} blocs</small></button>)}
             {Object.keys(previewSprites).length === 0 && <span className="sprite-picker-empty">Crée un sprite dans l’onglet Sprites pour ouvrir son espace de codage.</span>}
           </div>
           <div className="block-canvas" data-drop-parent="" data-drop-slot="" onDragOver={(event) => event.preventDefault()} onDrop={(event) => onDrop(event, { index: blocks.length, chainId: activeChainId || "main" })}>
             <div className="canvas-grid"/>
-            {blocks.length === 0 ? <div className="empty-workspace"><span className="empty-icon"><Blocks size={28}/></span><h3>{activeCodeSprite === "__global__" ? "Espace global vide" : "Code de " + activeCodeSprite}</h3><p>Crée une colonne pour commencer. Tu peux en ajouter plusieurs dans cet espace.</p><button onClick={() => addBlock("event-key-down")}><Plus size={15}/> Créer une colonne</button></div> :
+            {blocks.length === 0 ? <div className="empty-workspace"><span className="empty-icon"><Blocks size={28}/></span><h3>{activeCodeSprite === "__global__" ? "Espace global vide" : activeCodeSprite.startsWith("__scene__:") ? "Code de l’arrière-plan " + (previewScenes[activeCodeSprite.slice("__scene__:".length)]?.name || "") : "Code de " + activeCodeSprite}</h3><p>Crée une colonne pour commencer. Tu peux en ajouter plusieurs dans cet espace.</p><button onClick={() => addBlock("event-key-down")}><Plus size={15}/> Créer une colonne</button></div> :
               <div className="stack-columns" style={{ "--canvas-scale": canvasScale }}>{Array.from(new Set(blocks.map((block) => block.chainId || "main"))).map((chainId, columnIndex) => { const chainBlocks = blocks.filter((block) => (block.chainId || "main") === chainId); return <section data-chain-id={chainId} className={"code-chain-column" + (activeChainId === chainId ? " active-chain-column" : "")} key={chainId} onClick={() => setActiveChainId(chainId)} aria-label={`Colonne de code ${columnIndex + 1}`}><div className="chain-column-heading"><button type="button" className="chain-column-select" onClick={() => setActiveChainId(chainId)}>Colonne {columnIndex + 1} · {chainBlocks.length} blocs</button><button type="button" onClick={() => { if (window.confirm("Supprimer cette colonne et tous ses blocs ?")) { setBlocks((old) => old.filter((block) => (block.chainId || "main") !== chainId)); if (activeChainId === chainId) setActiveChainId("main"); } }} aria-label={`Supprimer la colonne ${columnIndex + 1}`} title="Supprimer cette colonne">×</button></div><div className="chain-block-stack">{chainBlocks.map((block) => renderBlock(block, blocks.indexOf(block)))}</div></section>; })}<button className="add-chain-column" onClick={() => { const id = "chain-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7); setActiveChainId(id); const next = makeBlock("event-key-down"); next.chainId = id; if (activeCodeSprite !== "__global__") next.name = activeCodeSprite; setBlocks((old) => [...old, next]); setSelected(next.id); }}><Plus size={15}/> Nouvelle colonne</button></div>}
           </div>
-          <div className="canvas-footer"><span>{activeCodeSprite === "__global__" ? "Scripts globaux du projet" : "Scripts indépendants : " + activeCodeSprite}</span><span>Zoom et défilement de la toile disponibles</span></div>
+          <div className="canvas-footer"><span>{activeCodeSprite === "__global__" ? "Scripts globaux du projet" : activeCodeSprite.startsWith("__scene__:") ? "Scripts de l’arrière-plan : " + (previewScenes[activeCodeSprite.slice("__scene__:".length)]?.name || "") : "Scripts indépendants : " + activeCodeSprite}</span><span>Zoom et défilement de la toile disponibles</span></div>
         </section>
 
         <aside className="right-panel">
