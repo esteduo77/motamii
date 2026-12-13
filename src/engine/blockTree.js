@@ -196,3 +196,53 @@ export function moveBlockRelativeToChain(tree, sourceId, targetId, position = "a
   next.splice(targetIndex + (position === "after" ? 1 : 0), 0, { ...extracted.moved, chainId: chainId || "main" });
   return next;
 }
+
+
+/**
+ * Describe the vertical puzzle connectors used by command stacks.
+ * Event blocks are hats (top-only); reporters are value blocks and cannot
+ * be placed in a command stack. Unknown block types remain commands for
+ * backwards compatibility with existing projects.
+ */
+export function getBlockConnectionProfile(block) {
+  const type = typeof block === "string" ? block : block?.type;
+  if (!type) return { kind: "invalid", previous: false, next: false };
+  if (type.startsWith("event-") || ["click", "load"].includes(type)) {
+    return { kind: "hat", previous: false, next: true };
+  }
+  if (type === "variable" || type.startsWith("reporter-") || type.startsWith("value-")) {
+    return { kind: "reporter", previous: false, next: false };
+  }
+  if (["stop-script", "stop-project", "return", "end-script"].includes(type)) {
+    return { kind: "cap", previous: true, next: false };
+  }
+  return { kind: "command", previous: true, next: true };
+}
+
+/** True when two blocks can be joined vertically without breaking their connector types. */
+export function canConnectBlocks(upperBlock, lowerBlock) {
+  const upper = getBlockConnectionProfile(upperBlock);
+  const lower = getBlockConnectionProfile(lowerBlock);
+  return upper.next && lower.previous && upper.kind !== "reporter" && lower.kind !== "reporter";
+}
+
+/** Validate every adjacent pair in a vertical script column. */
+export function validateChainConnections(blocks) {
+  const items = (blocks || []).filter(Boolean);
+  const errors = [];
+  for (let index = 0; index < items.length; index += 1) {
+    const profile = getBlockConnectionProfile(items[index]);
+    if (profile.kind === "reporter") {
+      errors.push({ index, blockId: items[index].id ?? null, reason: "reporter-in-command-stack" });
+    }
+    if (index > 0 && !canConnectBlocks(items[index - 1], items[index])) {
+      errors.push({
+        index,
+        blockId: items[index].id ?? null,
+        previousBlockId: items[index - 1].id ?? null,
+        reason: "incompatible-connectors",
+      });
+    }
+  }
+  return { valid: errors.length === 0, errors };
+}
