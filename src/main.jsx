@@ -424,6 +424,7 @@ function App() {
   const [spriteToolSize, setSpriteToolSize] = useState(34);
   const shapeDrag = useRef(null);
   const [projectType, setProjectType] = useState("site");
+  const [previewMode, setPreviewMode] = useState("scene");
   const [rightTab, setRightTab] = useState("properties");
   const [costConfig, setCostConfig] = useState({ usage: {}, rates: {} });
   const [apiConnections, setApiConnections] = useState([]);
