@@ -1878,3 +1878,35 @@ body { background: #d3d3d3; }
     font-size: 10px;
   }
 }
+
+
+/* Mode scène : cadrer automatiquement toute la scène dans la fenêtre visible. */
+.preview-section .game-camera-viewport,
+.preview-section-focused .game-camera-viewport {
+  height: min(44dvh, 390px);
+  min-height: 220px;
+  max-height: 390px;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+}
+.preview-section .game-camera-viewport .site-preview.game-world-layer,
+.preview-section-focused .game-camera-viewport .site-preview.game-world-layer {
+  flex: 0 0 auto;
+  transform-origin: top center;
+  margin-inline: auto !important;
+}
+.preview-section .preview-browser.mobile-preview .game-camera-viewport,
+.preview-section-focused .preview-browser.mobile-preview .game-camera-viewport {
+  height: min(44dvh, 390px);
+  min-height: 220px;
+  max-height: 390px;
+}
+.preview-section .game-camera-viewport:has(.site-preview[style*="height: auto"]),
+.preview-section-focused .game-camera-viewport:has(.site-preview[style*="height: auto"]) {
+  height: auto;
+  min-height: 220px;
+  max-height: none;
+  overflow: auto;
+}
