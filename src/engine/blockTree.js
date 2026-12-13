@@ -132,6 +132,23 @@ export function moveBlock(tree, sourceId, target = {}) {
   return inserted ? result : tree;
 }
 
+/**
+ * Move a block and assign its destination script column when it becomes a root block.
+ * Nested blocks remain owned by their parent stack; root blocks keep their column identity.
+ */
+export function moveBlockToChain(tree, sourceId, target = {}) {
+  const moved = moveBlock(tree, sourceId, target);
+  if (moved === tree || target.parentId != null) return moved;
+  const chainId = target.chainId || "main";
+  let found = false;
+  const next = moved.map((block) => {
+    if (block.id !== sourceId) return block;
+    found = true;
+    return { ...block, chainId };
+  });
+  return found ? next : moved;
+}
+
 export function findBlock(tree, id) {
   for (const block of tree || []) {
     if (block.id === id) return block;
