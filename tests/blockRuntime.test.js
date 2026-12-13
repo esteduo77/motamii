@@ -1061,3 +1061,28 @@ test("rejects malformed or unsupported runtime checkpoints", async () => {
     /Instantané d’exécution invalide/,
   );
 });
+
+test("scene creation and switching wait for their timeline markers", async () => {
+  let elapsed = 0;
+  const sceneChanges = [];
+  const playback = {
+    elapsed: () => elapsed,
+    sleep: async (ms) => { elapsed += ms; },
+  };
+  const result = await runBlocks([
+    { type: "scene-create", name: "Forêt", background: "#123456", timelineStartMs: 120 },
+    { type: "scene-switch", name: "Forêt", timelineStartMs: 360 },
+    { type: "set-variable", name: "sceneAtEnd", value: "after-switch" },
+  ], {
+    playback,
+    scenes: { start: { id: "start", name: "Départ", background: "#ffffff" } },
+    activeSceneId: "start",
+    onScenesChange: (_scenes, activeSceneId) => sceneChanges.push({ at: elapsed, activeSceneId }),
+  });
+  assert.deepEqual(sceneChanges, [
+    { at: 120, activeSceneId: "Forêt" },
+    { at: 360, activeSceneId: "Forêt" },
+  ]);
+  assert.equal(result.activeSceneId, "Forêt");
+  assert.equal(result.variables.sceneAtEnd, "after-switch");
+});
