@@ -140,6 +140,46 @@ test("rejects movement of an unknown sprite and invalid coordinates", async () =
   await assert.rejects(runBlocks([{ type: "sprite-create", name: "bad", x: "not-a-number", y: 0 }]), /position.*numérique/);
 });
 
+test("moves a sprite to an existing scene in the editor runtime", async () => {
+  const activated = [];
+  const result = await runBlocks([
+    { type: "set-sprite-scene", name: "hero", sceneId: "cave" },
+  ], {
+    scenes: {
+      start: { id: "start", name: "Départ" },
+      cave: { id: "cave", name: "Grotte" },
+    },
+    activeSceneId: "start",
+    sprites: { hero: { name: "hero", sceneId: "start", x: 10, y: 20, visible: true } },
+    onSpriteActivated: (...args) => activated.push(args),
+  });
+  assert.equal(result.sprites.hero.sceneId, "cave");
+  assert.equal(activated.length, 0);
+});
+
+test("activates a sprite moved into the currently active scene", async () => {
+  const activated = [];
+  await runBlocks([{ type: "set-sprite-scene", name: "hero", sceneId: "start" }], {
+    scenes: { start: { id: "start", name: "Départ" } },
+    activeSceneId: "start",
+    sprites: { hero: { name: "hero", sceneId: "cave", visible: true } },
+    onSpriteActivated: (...args) => activated.push(args),
+  });
+  assert.equal(activated.length, 1);
+  assert.equal(activated[0][0], "hero");
+  assert.equal(activated[0][2], "start");
+});
+
+test("rejects moving a sprite to a missing scene in the editor runtime", async () => {
+  await assert.rejects(runBlocks([
+    { type: "set-sprite-scene", name: "hero", sceneId: "missing" },
+  ], {
+    scenes: { start: { id: "start", name: "Départ" } },
+    activeSceneId: "start",
+    sprites: { hero: { name: "hero", sceneId: "start" } },
+  }), /Scène introuvable/);
+});
+
 test("clones sprite state between executions", async () => {
   const first = await runBlocks([{ type: "sprite-create", name: "hero", x: 1, y: 2 }]);
   const second = await runBlocks([{ type: "move-sprite", name: "hero", distance: 10 }], { sprites: first.sprites });
