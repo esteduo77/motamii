@@ -1036,3 +1036,20 @@ body { background: #d3d3d3; }
   .nested-stack>.workspace-block{width:100%;margin-left:0}
   .block-number-socket{height:27px;width:50px}
 }
+
+/* Compacte les pièces de code pour laisser davantage de place à la toile. */
+.workspace-block{width:min(100%,390px);padding:6px 8px;margin-left:10px;border-radius:7px;box-shadow:0 2px 7px #00000010}
+.block-topline{gap:5px}
+.block-topline b{font-size:9px}
+.block-type-icon svg{width:12px;height:12px}
+.block-summary{font-size:9px;padding:5px 0 0 22px;line-height:1.25}
+.block-connector{height:9px;margin-left:25px}
+.block-connector:after{width:6px;height:6px;left:-2px}
+.add-here{margin-left:10px;padding:6px 9px;font-size:8px}
+.sprite-code-tabs{display:flex;gap:5px;align-items:center;min-height:36px;padding:4px 12px;overflow-x:auto;background:#171925;border-bottom:1px solid #292d3a}
+.sprite-code-tabs button{flex:none;border:1px solid #343747;border-radius:7px;background:#202331;color:#aeb1c0;padding:5px 9px;font-size:9px}
+.sprite-code-tabs button.active{background:#30284a;border-color:#7962d8;color:#e3dcff}
+.canvas-zoom{font-size:9px;color:#9295a8;min-width:30px;text-align:center}
+.block-canvas{touch-action:pan-x pan-y}
+.stack{min-width:max-content;gap:2px}
+@media(max-width:900px){.workspace-block{width:min(100%,340px)}.sprite-code-tabs{min-height:34px}}
