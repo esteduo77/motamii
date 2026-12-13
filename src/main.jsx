@@ -12,7 +12,7 @@ import { generateWebProject } from "./engine/blockEngine.js";
 import { generateGameProject } from "./engine/gameRuntime.js";
 import { convertEditorBlocks, getEditorEventHandlers, runEditorProject } from "./engine/editorRuntime.js";
 import { createPlaybackClock, runBlocks, stepPhysicsWorld } from "./engine/blockRuntime.js";
-import { findBlock as findBlockInTree, moveBlock } from "./engine/blockTree.js";
+import { findBlock as findBlockInTree, moveBlock, moveBlockToChain } from "./engine/blockTree.js";
 import { estimateProjectCosts, getCostServiceCatalog } from "./engine/costEstimator.js";
 import { getHorizontalSpeed, isJumpKey } from "./engine/gameControls.js";
 import { validateApiConnection, testPublicApiRequest } from "./engine/apiConnections.js";
@@ -702,7 +702,7 @@ function App() {
     if (typeof source === "string" && source.startsWith("new:")) {
       addBlock(source.slice(4), target.parentId ?? null, target.slot ?? "then");
     } else {
-      setBlocks((old) => moveBlock(old, source, target));
+      setBlocks((old) => moveBlockToChain(old, source, { ...target, chainId: target.chainId || activeChainId || "main" }));
       setSelected(source);
     }
     dragId.current = null;
@@ -759,7 +759,7 @@ function App() {
         onDragStart={(event) => { event.stopPropagation(); dragId.current = block.type === "variable" ? "variable:" + block.value : block.id; event.dataTransfer?.setData("text/plain", String(dragId.current)); }}
         onDragEnd={() => { dragId.current = null; }}
         onDragOver={(event) => event.preventDefault()}
-        onDrop={(event) => onDrop(event, { parentId, slot, index })}
+        onDrop={(event) => onDrop(event, { parentId, slot, index, chainId: event.currentTarget.closest?.(".code-chain-column")?.dataset.chainId || activeChainId || "main" })}
         onClick={() => setSelected(block.id)}
         className={`workspace-block type-${block.type} ${selected === block.id ? "selected" : ""} ${color}`}>
         <div className="block-topline"><span className="drag-grip" role="button" tabIndex={0} aria-label="Déplacer le bloc" onTouchStart={(event) => { event.stopPropagation(); dragId.current = block.type === "variable" ? "variable:" + block.value : block.id; }} onTouchMove={(event) => { if (dragId.current != null) event.preventDefault(); }} onTouchEnd={(event) => {
@@ -778,10 +778,10 @@ function App() {
           const targetSlot = targetElement?.closest?.("[data-drop-parent]");
           if (targetBlock) {
             const parentId = targetBlock.dataset.parentId || null;
-            const target = { parentId, slot: targetBlock.dataset.slot || null, index: Number(targetBlock.dataset.index) };
-            setBlocks((old) => moveBlock(old, sourceId, target));
+            const target = { parentId, slot: targetBlock.dataset.slot || null, index: Number(targetBlock.dataset.index), chainId: targetBlock.closest?.(".code-chain-column")?.dataset.chainId || activeChainId || "main" };
+            setBlocks((old) => moveBlockToChain(old, sourceId, target));
           } else if (targetSlot) {
-            setBlocks((old) => moveBlock(old, sourceId, { parentId: targetSlot.dataset.dropParent || null, slot: targetSlot.dataset.dropSlot || null }));
+            setBlocks((old) => moveBlockToChain(old, sourceId, { parentId: targetSlot.dataset.dropParent || null, slot: targetSlot.dataset.dropSlot || null, chainId: targetSlot.closest?.(".code-chain-column")?.dataset.chainId || activeChainId || "main" }));
           }
         }} onKeyDown={(event) => {
           if (event.key === "ArrowUp" || event.key === "ArrowDown") {
@@ -972,7 +972,8 @@ function App() {
 
   const exportHtml = () => {
     try {
-      const result = generateWebProject({ name: projectName, blocks, authConfig });
+      const allCodeBlocks = [...Object.entries(spriteWorkspaces).filter(([name]) => name !== activeCodeSprite).flatMap(([, items]) => items || []), ...blocks];
+      const result = generateWebProject({ name: projectName, blocks: allCodeBlocks, authConfig });
       Object.entries(result.files).forEach(([filename, content], index) => {
         window.setTimeout(() => {
           const url = URL.createObjectURL(new Blob([content], {
@@ -1648,10 +1649,10 @@ function App() {
             <button className={activeCodeSprite === "__global__" ? "active" : ""} onClick={() => switchCodeWorkspace("__global__")}>Projet global</button>
             {Object.keys(previewSprites).map((name) => <button key={name} className={activeCodeSprite === name ? "active" : ""} onClick={() => switchCodeWorkspace(name)}>{name}</button>)}
           </div>
-          <div className="block-canvas" data-drop-parent="" data-drop-slot="" onDragOver={(event) => event.preventDefault()} onDrop={(event) => onDrop(event, { index: blocks.length })}>
+          <div className="block-canvas" data-drop-parent="" data-drop-slot="" onDragOver={(event) => event.preventDefault()} onDrop={(event) => onDrop(event, { index: blocks.length, chainId: activeChainId || "main" })}>
             <div className="canvas-grid"/>
             {blocks.length === 0 ? <div className="empty-workspace"><span className="empty-icon"><Blocks size={28}/></span><h3>{activeCodeSprite === "__global__" ? "Espace global vide" : "Code de " + activeCodeSprite}</h3><p>Crée une colonne pour commencer. Tu peux en ajouter plusieurs dans cet espace.</p><button onClick={() => addBlock("event-key-down")}><Plus size={15}/> Créer une colonne</button></div> :
-              <div className="stack-columns" style={{ "--canvas-scale": canvasScale }}>{Array.from(new Set(blocks.map((block) => block.chainId || "main"))).map((chainId, columnIndex) => { const chainBlocks = blocks.filter((block) => (block.chainId || "main") === chainId); return <section className={"code-chain-column" + (activeChainId === chainId ? " active-chain-column" : "")} key={chainId} onClick={() => setActiveChainId(chainId)} aria-label={`Colonne de code ${columnIndex + 1}`}><div className="chain-column-heading"><button type="button" className="chain-column-select" onClick={() => setActiveChainId(chainId)}>Colonne {columnIndex + 1} · {chainBlocks.length} blocs</button><button type="button" onClick={() => { if (window.confirm("Supprimer cette colonne et tous ses blocs ?")) { setBlocks((old) => old.filter((block) => (block.chainId || "main") !== chainId)); if (activeChainId === chainId) setActiveChainId("main"); } }} aria-label={`Supprimer la colonne ${columnIndex + 1}`} title="Supprimer cette colonne">×</button></div>{chainBlocks.map((block) => renderBlock(block, blocks.indexOf(block)))}</section>; })}<button className="add-chain-column" onClick={() => { const id = "chain-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7); setActiveChainId(id); const next = makeBlock("event-key-down"); next.chainId = id; if (activeCodeSprite !== "__global__") next.name = activeCodeSprite; setBlocks((old) => [...old, next]); setSelected(next.id); }}><Plus size={15}/> Nouvelle colonne</button></div>}
+              <div className="stack-columns" style={{ "--canvas-scale": canvasScale }}>{Array.from(new Set(blocks.map((block) => block.chainId || "main"))).map((chainId, columnIndex) => { const chainBlocks = blocks.filter((block) => (block.chainId || "main") === chainId); return <section data-chain-id={chainId} className={"code-chain-column" + (activeChainId === chainId ? " active-chain-column" : "")} key={chainId} onClick={() => setActiveChainId(chainId)} aria-label={`Colonne de code ${columnIndex + 1}`}><div className="chain-column-heading"><button type="button" className="chain-column-select" onClick={() => setActiveChainId(chainId)}>Colonne {columnIndex + 1} · {chainBlocks.length} blocs</button><button type="button" onClick={() => { if (window.confirm("Supprimer cette colonne et tous ses blocs ?")) { setBlocks((old) => old.filter((block) => (block.chainId || "main") !== chainId)); if (activeChainId === chainId) setActiveChainId("main"); } }} aria-label={`Supprimer la colonne ${columnIndex + 1}`} title="Supprimer cette colonne">×</button></div>{chainBlocks.map((block) => renderBlock(block, blocks.indexOf(block)))}</section>; })}<button className="add-chain-column" onClick={() => { const id = "chain-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7); setActiveChainId(id); const next = makeBlock("event-key-down"); next.chainId = id; if (activeCodeSprite !== "__global__") next.name = activeCodeSprite; setBlocks((old) => [...old, next]); setSelected(next.id); }}><Plus size={15}/> Nouvelle colonne</button></div>}
           </div>
           <div className="canvas-footer"><span>{activeCodeSprite === "__global__" ? "Scripts globaux du projet" : "Scripts indépendants : " + activeCodeSprite}</span><span>Zoom et défilement de la toile disponibles</span></div>
         </section>
