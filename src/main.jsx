@@ -602,6 +602,7 @@ function App() {
 
   const addBlock = (type, parentId = null, branch = "then") => {
     const next = makeBlock(type);
+    if (activeCodeSprite !== "__global__" && Object.prototype.hasOwnProperty.call(next, "name")) next.name = activeCodeSprite;
     if (!parentId) setBlocks((old) => [...old, next]);
     else {
       const insert = (items) => items.map((item) => item.id === parentId
