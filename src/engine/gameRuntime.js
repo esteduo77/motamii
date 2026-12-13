@@ -846,6 +846,7 @@ const EVENTS = ${safeJson(eventHandlers)};
 
   async function runSceneSpriteEvents(sceneId) {
     for (const [spriteName, entry] of sprites.entries()) {
+      if (activeSceneId !== sceneId) break;
       if (entry.sprite.visible !== false && String(entry.sprite.sceneId || "scene-1") === String(sceneId)) {
         await runEvent("event-sprite-enter", spriteName);
       }
