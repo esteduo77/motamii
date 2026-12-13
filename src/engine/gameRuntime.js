@@ -435,6 +435,7 @@ const EVENTS = ${safeJson(eventHandlers)};
             stopSpriteScript(name);
             entry.node.remove();
             sprites.delete(name);
+            spriteScriptOrigins.delete(name);
             delete LEVEL.sprites[name];
             costumeControlled.delete(name);
             if (name === controlledName) {
@@ -467,6 +468,7 @@ const EVENTS = ${safeJson(eventHandlers)};
             clone.y = Math.max(-100000, Math.min(100000, clone.y + offsetY));
             clone.sceneId = source.sprite.sceneId || activeSceneId;
             LEVEL.sprites[cloneName] = clone;
+            spriteScriptOrigins.set(cloneName, spriteScriptOrigins.get(sourceName) || sourceName);
             createSpriteNode(cloneName, clone);
             if (costumeControlled.has(sourceName)) costumeControlled.add(cloneName);
             if (clone.visible !== false && String(clone.sceneId || "scene-1") === activeSceneId) {
@@ -769,6 +771,7 @@ const EVENTS = ${safeJson(eventHandlers)};
   }
 
   const spriteScriptLifecycles = new Map();
+  const spriteScriptOrigins = new Map();
 
   function createSpriteLifecycle(name) {
     const lifecycle = {
@@ -797,8 +800,13 @@ const EVENTS = ${safeJson(eventHandlers)};
 
   function startSpriteScript(spriteName) {
     const name = String(spriteName || "");
+    const originName = spriteScriptOrigins.get(name) || name;
+    const spriteEntry = sprites.get(name);
+    if (!spriteEntry || spriteEntry.sprite.visible === false ||
+        String(spriteEntry.sprite.sceneId || "scene-1") !== String(activeSceneId)) return false;
     const handler = EVENTS.find((item) => item.type === "event-sprite-enter" &&
-      item.spriteName === name && (!item.sceneId || item.sceneId === activeSceneId));
+      item.spriteName === originName &&
+      (!item.sceneId || String(item.sceneId) === String(spriteEntry.sprite.sceneId || "scene-1")));
     if (!handler) return false;
     const current = spriteScriptLifecycles.get(name);
     if (current && !current.stopped) return false;
@@ -859,12 +867,16 @@ const EVENTS = ${safeJson(eventHandlers)};
   }
 
   async function runEvent(type, key) {
+    if (type === "event-sprite-enter") {
+      startSpriteScript(String(key || ""));
+      return;
+    }
     for (const handler of EVENTS) {
       if (handler.type !== type) continue;
       if ((type === "event-key-down" || type === "event-key-up") &&
           handler.key && handler.key.toLowerCase() !== String(key || "").toLowerCase()) continue;
       if (type === "event-scene-enter" && handler.sceneId !== String(key || "")) continue;
-      if (type === "event-sprite-enter" && handler.spriteName !== String(key || "")) continue;
+      if (type === "event-sprite-enter") continue;
       try {
         if (type === "event-sprite-enter") startSpriteScript(handler.spriteName || key);
         else await runScript(handler.blocks);
