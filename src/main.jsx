@@ -12,7 +12,7 @@ import { generateWebProject } from "./engine/blockEngine.js";
 import { generateGameProject } from "./engine/gameRuntime.js";
 import { convertEditorBlocks, getEditorEventHandlers, runEditorProject } from "./engine/editorRuntime.js";
 import { createPlaybackClock, runBlocks, stepPhysicsWorld } from "./engine/blockRuntime.js";
-import { findBlock as findBlockInTree, moveBlock, moveBlockToChain, moveBlockWithinChain, moveBlockRelativeToChain, insertBlockRelativeToChain, insertBlockIntoSlot, getBlockConnectionProfile, canConnectBlocks } from "./engine/blockTree.js";
+import { findBlock as findBlockInTree, moveBlock, moveBlockToChain, moveBlockWithinChain, moveBlockRelativeToChain, insertBlockRelativeToChain, insertBlockIntoSlot, getBlockConnectionProfile, canConnectBlocks, moveConnectedStackRelativeToChain } from "./engine/blockTree.js";
 import { estimateProjectCosts, getCostServiceCatalog } from "./engine/costEstimator.js";
 import { getHorizontalSpeed, isJumpKey } from "./engine/gameControls.js";
 import { validateApiConnection, testPublicApiRequest } from "./engine/apiConnections.js";
@@ -743,7 +743,7 @@ function App() {
     } else {
       setBlocks((old) => {
         const updated = target.parentId == null && targetId
-          ? moveBlockRelativeToChain(old, source, targetId, position, destinationChainId)
+          ? moveConnectedStackRelativeToChain(old, source, targetId, position, destinationChainId)
           : moveBlockToChain(old, source, { ...target, chainId: destinationChainId });
         if (updated === old) notify("Connexion incompatible ou déplacement impossible.");
         return updated;
@@ -841,7 +841,7 @@ function App() {
             const rect = targetBlock.getBoundingClientRect();
             const position = touch.clientY >= rect.top + rect.height / 2 ? "after" : "before";
             setBlocks((old) => parentId == null
-              ? moveBlockRelativeToChain(old, sourceId, targetBlock.dataset.blockId, position, target.chainId)
+              ? moveConnectedStackRelativeToChain(old, sourceId, targetBlock.dataset.blockId, position, target.chainId)
               : moveBlockToChain(old, sourceId, target));
           } else if (targetSlot) {
             setBlocks((old) => moveBlockToChain(old, sourceId, { parentId: targetSlot.dataset.dropParent || null, slot: targetSlot.dataset.dropSlot || null, chainId: targetSlot.closest?.(".code-chain-column")?.dataset.chainId || activeChainId || "main" }));
