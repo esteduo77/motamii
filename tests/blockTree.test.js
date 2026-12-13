@@ -235,6 +235,6 @@ test("dragging a lower block moves only its own tail", () => {
     { id: "two", type: "text", chainId: "a" },
     { id: "three", type: "text", chainId: "a" },
   ];
-  const result = moveConnectedStackRelativeToChain(original, "two", "one", "after", "a");
-  assert.deepEqual(result.map((block) => block.id), ["hat", "one", "two", "three"]);
+  const result = moveConnectedStackRelativeToChain(original, "two", "one", "before", "a");
+  assert.deepEqual(result.map((block) => block.id), ["hat", "two", "three", "one"]);
 });
