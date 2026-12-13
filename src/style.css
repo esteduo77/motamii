@@ -1587,3 +1587,9 @@ body { background: #d3d3d3; }
   .global-timeline-clip { touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
   .global-timeline-clip-wrap { touch-action:pan-y; }
 }
+
+
+.timeline-preview-status{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:9px 11px;margin-top:8px;border:1px solid var(--border,#e5e7eb);border-radius:10px;background:var(--surface,#fff);font-size:12px;color:var(--muted,#667085)}
+.timeline-preview-status>span{display:inline-flex;align-items:center;gap:5px}
+.timeline-preview-status b{color:var(--text,#202938)}
+.timeline-preview-status audio{width:min(230px,100%);height:30px}
