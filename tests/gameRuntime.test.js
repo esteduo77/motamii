@@ -196,6 +196,7 @@ test("exports runtime scene creation, switching and background changes", () => {
   assert.match(output, /case "scene-switch"/);
   assert.match(output, /handler\.sceneId !== String\(key \|\| ""\)/);
   assert.match(output, /runEvent\("event-scene-enter", sceneId\)/);
+  assert.match(output, /switchScene\(activeSceneId\);\s*void runEvent\("event-scene-enter", activeSceneId\)/);
   assert.match(output, /case "scene-set-background"/);
   assert.match(output, /runtime-scene-/);
   assert.match(output, /const createScene = \(\) =>/);
