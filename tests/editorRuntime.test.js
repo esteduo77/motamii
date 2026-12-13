@@ -752,3 +752,13 @@ test("registers sprite activation handlers with their sprite scope", () => {
   assert.deepEqual(handlers[0].blocks, [{ type: "move-sprite", name: "hero", distance: 12 }]);
   assert.deepEqual(handlers[0].warnings, []);
 });
+
+
+test("converts sprite scene transfer blocks and validates destination", () => {
+  assert.deepEqual(convertEditorBlocks([
+    { type: "set-sprite-scene", name: "hero", sceneId: "scene-2" },
+  ]), [{ type: "set-sprite-scene", name: "hero", sceneId: "scene-2" }]);
+  assert.throws(() => convertEditorBlocks([
+    { type: "set-sprite-scene", name: "hero", sceneId: "" },
+  ]), /identifiant de la scène de destination/);
+});
