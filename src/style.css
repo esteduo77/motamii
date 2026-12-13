@@ -1753,3 +1753,128 @@ body { background: #d3d3d3; }
     padding: 5px;
   }
 }
+
+
+/* Aperçu complet : le contenu garde sa hauteur naturelle et ne se fait plus couper.
+   Le format téléphone conserve une vraie largeur étroite, même dans la vue agrandie. */
+.preview-section .preview-stage {
+  max-height: none !important;
+  overflow: visible !important;
+  align-items: flex-start;
+}
+.preview-section .preview-browser {
+  flex: 0 1 1120px;
+  width: 100%;
+  max-width: 1120px;
+  height: auto;
+  min-height: 0;
+  align-self: flex-start;
+}
+.preview-section .preview-browser.mobile-preview {
+  flex: 0 1 390px;
+  width: min(390px, 100%);
+  max-width: 390px !important;
+  min-height: 0;
+  margin-inline: auto;
+  align-self: flex-start;
+}
+.preview-section .game-camera-viewport {
+  flex: 0 0 auto;
+  width: 100%;
+  height: auto;
+  min-height: 420px;
+  max-height: none;
+  overflow: auto;
+  align-items: flex-start;
+}
+.preview-section .preview-browser.mobile-preview .game-camera-viewport {
+  height: auto;
+  min-height: 420px;
+}
+.preview-section .site-preview.game-world-layer {
+  flex: 0 0 auto;
+  min-height: 420px;
+}
+.preview-section .site-preview.game-world-layer[style*="height: auto"] {
+  height: auto !important;
+  min-height: 420px;
+  overflow: visible;
+}
+.preview-section-focused {
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+.preview-section-focused .preview-head {
+  flex: 0 0 auto;
+}
+.preview-section-focused .preview-stage {
+  flex: 0 0 auto;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  overflow: visible;
+}
+.preview-section-focused .preview-browser {
+  height: auto;
+  min-height: 0;
+  max-width: 1120px;
+}
+.preview-section-focused .preview-browser.mobile-preview {
+  width: min(390px, 100%);
+  max-width: 390px !important;
+}
+.preview-section-focused .game-camera-viewport {
+  flex: 0 0 auto;
+  height: auto;
+  min-height: 420px;
+  overflow: auto;
+}
+.preview-section-focused .site-preview {
+  height: auto;
+}
+.device-choice {
+  width: auto;
+  min-width: 108px;
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 6px 10px;
+  border: 1px solid #dfe3eb;
+  border-radius: 8px;
+  background: #fff;
+  color: #687087;
+  font-size: 11px;
+  font-weight: 650;
+}
+.device-choice.active-device {
+  background: #eeeaff;
+  border-color: #c9bdf8;
+  color: #634bc0;
+}
+.device-choice span { white-space: nowrap; }
+@media (max-width: 760px) {
+  .preview-section .preview-browser,
+  .preview-section-focused .preview-browser {
+    width: 100%;
+    max-width: 100%;
+  }
+  .preview-section .preview-browser.mobile-preview,
+  .preview-section-focused .preview-browser.mobile-preview {
+    width: min(390px, 100%);
+    max-width: 390px !important;
+  }
+  .preview-section .game-camera-viewport,
+  .preview-section-focused .game-camera-viewport {
+    min-height: 420px;
+  }
+  .device-choice {
+    min-width: 0;
+    min-height: 36px;
+    padding: 7px 9px;
+    font-size: 10px;
+  }
+}
