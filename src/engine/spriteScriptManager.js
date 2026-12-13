@@ -69,8 +69,22 @@ export function createSpriteScriptManager({ run, onChange, onError } = {}) {
     return true;
   };
 
+  const pauseAll = () => {
+    let changed = 0;
+    for (const name of scripts.keys()) if (pause(name)) changed += 1;
+    return changed;
+  };
+
+  const resumeAll = () => {
+    let changed = 0;
+    for (const name of scripts.keys()) if (resume(name)) changed += 1;
+    return changed;
+  };
+
   const stopAll = () => {
-    for (const name of scripts.keys()) stop(name);
+    let changed = 0;
+    for (const name of scripts.keys()) if (stop(name)) changed += 1;
+    return changed;
   };
 
   const getStatus = (spriteName) => scripts.get(String(spriteName || ""))?.status || "idle";
@@ -79,5 +93,5 @@ export function createSpriteScriptManager({ run, onChange, onError } = {}) {
     elapsed: entry.clock.elapsed(),
   }]));
 
-  return { start, pause, resume, stop, stopAll, getStatus, getStatuses };
+  return { start, pause, resume, pauseAll, resumeAll, stop, stopAll, getStatus, getStatuses };
 }
