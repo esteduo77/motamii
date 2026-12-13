@@ -129,7 +129,10 @@ export function moveBlock(tree, sourceId, target = {}) {
     return updated;
   });
   const result = insertIntoParent(extracted.items);
-  return inserted ? result : tree;
+  if (!inserted) return tree;
+  const destinationParent = findBlock(result, parentId);
+  const destinationStack = destinationParent?.[slot] || [];
+  return validateChainConnections(destinationStack).valid ? result : tree;
 }
 
 /**
@@ -247,4 +250,28 @@ export function validateChainConnections(blocks) {
     }
   }
   return { valid: errors.length === 0, errors };
+}
+
+
+/** Add a block to a supported nested control-flow socket when its stack remains valid. */
+export function insertBlockIntoSlot(tree, parentId, slot, block) {
+  if (!Array.isArray(tree) || parentId == null || !block) return tree;
+  const parent = findBlock(tree, parentId);
+  if (!parent || !CHILD_SLOTS[parent.type]?.includes(slot)) return tree;
+  const nextBlock = { ...block };
+  let inserted = false;
+  const insert = (items) => items.map((item) => {
+    if (item.id === parentId) {
+      inserted = true;
+      return { ...item, [slot]: [...(item[slot] || []), nextBlock] };
+    }
+    const updated = { ...item };
+    for (const childSlot of ["then", "else", "body"]) {
+      if (Array.isArray(item[childSlot])) updated[childSlot] = insert(item[childSlot]);
+    }
+    return updated;
+  });
+  const result = insert(tree);
+  if (!inserted) return tree;
+  return validateChainConnections(findBlock(result, parentId)?.[slot] || []).valid ? result : tree;
 }
