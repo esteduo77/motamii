@@ -1760,6 +1760,7 @@ function App() {
     if (!sceneId || !sprites || typeof sprites !== "object") return;
     const entries = Object.entries(sprites).filter(([, sprite]) => String(sprite.sceneId || "scene-1") === String(sceneId) && sprite.visible !== false);
     for (const [spriteName] of entries) {
+      if (activeSceneEntryRef.current !== sceneId) break;
       await firePreviewEvent("event-sprite-enter", spriteName, { sprites, scenes, activeSceneId: sceneId });
     }
   };
