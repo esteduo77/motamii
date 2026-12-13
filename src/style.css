@@ -1576,3 +1576,9 @@ body { background: #d3d3d3; }
 .global-timeline-clip { cursor:grab; }
 .global-timeline-clip:active { cursor:grabbing; }
 .global-timeline-transport .mini-control:disabled { opacity:.45; }
+
+.global-timeline-clip-tools .timeline-select-handle { width:18px; min-width:18px; font-size:10px; font-weight:800; opacity:.72; }
+.global-timeline-clip-tools .timeline-select-handle[aria-pressed="true"] { background:#6b4bd4; color:white; opacity:1; }
+@media (pointer:coarse) {
+  .global-timeline-clip-tools .timeline-select-handle { width:26px; min-width:26px; min-height:26px; }
+}
