@@ -1616,13 +1616,26 @@ function App() {
         </aside>
 
         <section className="editor-area">
-          <div className="editor-toolbar"><div className="editor-title"><span className="live-dot"/><b>Espace de travail</b><span className="muted-count">{blocks.length} blocs racine</span></div><div className="editor-controls"><button className="mini-control" onClick={() => setBlocks([])}><Trash2 size={14}/> Vider</button><button className="mini-control" onClick={() => addBlock("heading")}><Plus size={14}/> Ajouter</button></div></div>
+          <div className="editor-toolbar">
+            <div className="editor-title"><span className="live-dot"/><b>Codage du sprite</b><span className="muted-count">{blocks.length} blocs</span></div>
+            <div className="editor-controls">
+              <button className="mini-control" onClick={() => setCanvasScale((v) => Math.max(.55, +(v - .1).toFixed(2)))} aria-label="Zoom arrière">−</button>
+              <span className="canvas-zoom">{Math.round(canvasScale * 100)}%</span>
+              <button className="mini-control" onClick={() => setCanvasScale((v) => Math.min(1.2, +(v + .1).toFixed(2)))} aria-label="Zoom avant">+</button>
+              <button className="mini-control" onClick={() => setBlocks([])}><Trash2 size={13}/> Vider</button>
+              <button className="mini-control" onClick={() => addBlock("event-key-down")}><Plus size={13}/> Nouvelle chaîne</button>
+            </div>
+          </div>
+          <div className="sprite-code-tabs" role="tablist" aria-label="Espaces de codage">
+            <button className={activeCodeSprite === "__global__" ? "active" : ""} onClick={() => switchCodeWorkspace("__global__")}>Projet global</button>
+            {Object.keys(previewSprites).map((name) => <button key={name} className={activeCodeSprite === name ? "active" : ""} onClick={() => switchCodeWorkspace(name)}>{name}</button>)}
+          </div>
           <div className="block-canvas" data-drop-parent="" data-drop-slot="" onDragOver={(event) => event.preventDefault()} onDrop={(event) => onDrop(event, { index: blocks.length })}>
             <div className="canvas-grid"/>
-            {blocks.length === 0 ? <div className="empty-workspace"><span className="empty-icon"><Blocks size={28}/></span><h3>Ton espace de création est vide</h3><p>Choisis un bloc dans la bibliothèque à gauche pour commencer.</p><button onClick={() => addBlock("heading")}><Plus size={16}/> Ajouter un titre</button></div> :
-              <div className="stack">{blocks.map((block, index) => renderBlock(block, index))}<button className="add-here" onClick={() => addBlock("text")}><Plus size={15}/> Ajouter un bloc ici</button></div>}
+            {blocks.length === 0 ? <div className="empty-workspace"><span className="empty-icon"><Blocks size={28}/></span><h3>{activeCodeSprite === "__global__" ? "Espace global vide" : "Code de " + activeCodeSprite}</h3><p>Ajoute une chaîne de blocs ou glisse des blocs ici.</p><button onClick={() => addBlock("event-key-down")}><Plus size={15}/> Créer une chaîne</button></div> :
+              <div className="stack" style={{ transform: `scale(${canvasScale})`, transformOrigin: "top left" }}>{blocks.map((block, index) => renderBlock(block, index))}<button className="add-here" onClick={() => addBlock("event-key-down")}><Plus size={14}/> Nouvelle chaîne de code</button></div>}
           </div>
-          <div className="canvas-footer"><span>Exporte les fichiers pour récupérer ton code</span><span>Glisse les blocs pour les réorganiser</span></div>
+          <div className="canvas-footer"><span>{activeCodeSprite === "__global__" ? "Scripts globaux du projet" : "Scripts indépendants : " + activeCodeSprite}</span><span>Zoom et défilement de la toile disponibles</span></div>
         </section>
 
         <aside className="right-panel">
