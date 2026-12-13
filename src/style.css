@@ -976,3 +976,63 @@ body { background: #d3d3d3; }
 .workspace-block.type-variable{min-width:150px;padding:7px 14px}
 .workspace-block.type-variable .block-summary{padding:4px 0 0 22px}
 .stack{gap:0}
+
+
+/* Puzzle-style connections: top recesses and matching lower tabs. */
+.stack,.nested-stack{display:flex;flex-direction:column;align-items:flex-start;gap:0;overflow:visible}
+.workspace-block{
+  position:relative;
+  overflow:visible;
+  margin:0 0 5px 14px;
+  clip-path:polygon(0 0,14px 0,18px 6px,36px 6px,40px 0,100% 0,100% 100%,40px 100%,36px calc(100% + 6px),18px calc(100% + 6px),14px 100%,0 100%);
+  border-radius:0 0 8px 8px;
+  padding-top:10px;
+  padding-bottom:12px;
+}
+.stack>.workspace-block:first-child,
+.nested-stack>.workspace-block:first-child{
+  clip-path:polygon(0 0,100% 0,100% 100%,40px 100%,36px calc(100% + 6px),18px calc(100% + 6px),14px 100%,0 100%);
+  border-radius:9px 9px 8px 8px;
+}
+.stack>.workspace-block:last-child,
+.nested-stack>.workspace-block:last-child{
+  margin-bottom:0;
+  clip-path:polygon(0 0,14px 0,18px 6px,36px 6px,40px 0,100% 0,100% 100%,0 100%);
+  border-radius:0 0 9px 9px;
+}
+.stack>.workspace-block:only-child,
+.nested-stack>.workspace-block:only-child{
+  clip-path:none;
+  border-radius:9px;
+  margin-bottom:0;
+}
+.nested-slot{background:rgba(255,255,255,.2);border:2px solid rgba(255,255,255,.75);padding:10px 9px 8px}
+.nested-stack{min-height:12px;padding:4px 0}
+.nested-stack>.workspace-block{width:calc(100% - 4px);margin-left:2px}
+.block-number-socket{
+  appearance:textfield;
+  display:inline-block;
+  width:44px;
+  min-width:36px;
+  height:23px;
+  padding:1px 7px;
+  border:1px solid rgba(42,48,66,.2);
+  border-radius:999px;
+  background:#fff;
+  color:#30384a;
+  box-shadow:inset 0 1px 2px rgba(30,41,59,.13);
+  font:700 10px/1.2 inherit;
+  text-align:center;
+  vertical-align:middle;
+}
+.block-number-socket::-webkit-inner-spin-button,
+.block-number-socket::-webkit-outer-spin-button{opacity:1}
+.workspace-block:has(.block-number-socket:focus){filter:brightness(1.04)}
+.workspace-block[draggable="true"]{touch-action:pan-y}
+.workspace-block[draggable="true"]:hover{filter:brightness(1.035)}
+.nested-slot:has(.workspace-block:hover){border-color:#fff}
+@media(max-width:760px){
+  .workspace-block{margin-left:4px}
+  .nested-stack>.workspace-block{width:100%;margin-left:0}
+  .block-number-socket{height:27px;width:50px}
+}
