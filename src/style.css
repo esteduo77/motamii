@@ -1571,3 +1571,8 @@ body { background: #d3d3d3; }
   .global-timeline-clip-tools button { width:22px; min-width:22px; min-height:22px; font-size:12px; }
   .global-timeline-clip-tools .timeline-resize-handle { width:28px; min-width:28px; }
 }
+
+.global-timeline-clip.selected { outline:2px solid #6b4bd4; outline-offset:1px; filter:saturate(1.12); }
+.global-timeline-clip { cursor:grab; }
+.global-timeline-clip:active { cursor:grabbing; }
+.global-timeline-transport .mini-control:disabled { opacity:.45; }
