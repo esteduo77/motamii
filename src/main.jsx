@@ -438,7 +438,7 @@ function App() {
     setKeyframePreviewPlaying(false);
     setKeyframePreviewTime(0);
   }, [current?.id]);
-  const timelineSourceBlocks = useMemo(() => [...Object.values(spriteWorkspaces).flatMap((items) => items || []), ...blocks], [blocks, spriteWorkspaces]);
+  const timelineSourceBlocks = useMemo(() => [...Object.entries(spriteWorkspaces).filter(([name]) => name !== activeCodeSprite).flatMap(([, items]) => items || []), ...blocks], [blocks, spriteWorkspaces]);
   const globalTimelineTracks = useMemo(() => {
     const flat = [];
     const visit = (items) => (items || []).forEach((block) => {
