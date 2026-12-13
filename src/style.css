@@ -1509,3 +1509,24 @@ body { background: #d3d3d3; }
 .scene-picker-item.active{border-style:solid;background:#edf5ff;border-color:#78a8e8;color:#315d91;box-shadow:inset 0 0 0 1px #78a8e822}
 .scene-picker-avatar{background:#e8f1ff;color:#4f83bf}
 .editor-title:has(+ .editor-controls) b{letter-spacing:.1px}
+
+
+/* iPad / Safari: le grip tactile ne déclenche ni sélection ni menu contextuel. */
+.drag-grip{
+  touch-action:none;
+  -webkit-touch-callout:none;
+  -webkit-user-select:none;
+  user-select:none;
+  -webkit-tap-highlight-color:transparent;
+  cursor:grab;
+}
+.drag-grip:active{cursor:grabbing}
+.workspace-block{
+  -webkit-touch-callout:default;
+}
+.workspace-block .drag-grip,
+.workspace-block .drag-grip *{
+  -webkit-touch-callout:none;
+  -webkit-user-select:none;
+  user-select:none;
+}
