@@ -600,3 +600,7 @@ Le lecteur de jeu exporté propose aussi les boutons **Point de sauvegarde préc
 L’éditeur propose un espace de scripts global et un espace indépendant pour chaque sprite créé dans l’éditeur de scène. Les espaces conservent leurs chaînes séparément lorsque l’on change de sprite ; les blocs ajoutés dans un espace de sprite préremplissent le champ `name` avec ce sprite lorsque le bloc possède cette propriété. Les scripts de tous les espaces sont réunis lors de l’exécution et de l’export du jeu. Le format de projet `.motamii` conserve également les espaces de code par sprite.
 
 La toile de code dispose de commandes de zoom et d’un défilement horizontal/vertical pour se déplacer dans les scripts. Les blocs ont été réduits pour afficher davantage de code à l’écran. Les chaînes indépendantes sont ajoutées avec « Nouvelle chaîne ».
+
+## Événements d’entrée d’arrière-plan
+
+Chaque espace de codage d’arrière-plan propose maintenant le bloc **À l’entrée de l’arrière-plan**. Il s’exécute lorsque le jeu active cet arrière-plan, y compris lorsqu’on y revient après avoir visité une autre scène. Le déclencheur est filtré par l’identifiant de la scène et fonctionne dans l’aperçu de l’éditeur ainsi que dans les jeux 2D exportés. Les scripts d’entrée sont des déclencheurs explicites : les autres blocs d’un espace d’arrière-plan ne sont pas relancés automatiquement à chaque visite.
