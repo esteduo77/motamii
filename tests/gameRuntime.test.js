@@ -420,3 +420,15 @@ test("includes accessible sprite script controls in exported game HTML", () => {
   assert.match(output.files["styles.css"], /sprite-script-panel/);
   assert.match(output.files["main.js"], /bindSpriteScriptControls\(\)/);
 });
+
+
+test("cleans up sprite scripts when sprites are cloned hidden deleted or change scene", () => {
+  const output = generateGameProject({ level, blocks: [
+    { type: "event-sprite-enter", spriteName: "hero", body: [{ type: "wait", milliseconds: 100 }] },
+  ] }).files["main.js"];
+  assert.match(output, /stopSpriteScript\(name\);\s*entry\.node\.remove\(\)/);
+  assert.match(output, /if \(block\.type === "hide-sprite"\) stopSpriteScript\(name\)/);
+  assert.match(output, /void runEvent\("event-sprite-enter", cloneName\)/);
+  assert.match(output, /stopSpriteScript\(spriteName\)/);
+  assert.match(output, /previousSceneId/);
+});
