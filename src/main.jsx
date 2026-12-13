@@ -816,7 +816,7 @@ function App() {
         version: 1,
         name: projectName || "Mon projet",
         blocks,
-        level: { worldSize, scenes: previewScenes, activeSceneId, sprites: previewSprites, platforms: previewPlatforms, controlledSpriteName, parallaxPreset },
+        level: JSON.parse(serializeLevelProject({ worldSize, scenes: previewScenes, activeSceneId, sprites: previewSprites, platforms: previewPlatforms, controlledSpriteName, parallaxPreset }),),
         exportedAt: new Date().toISOString(),
       };
       const url = URL.createObjectURL(new Blob([JSON.stringify(project, null, 2)], { type: "application/json" }));
