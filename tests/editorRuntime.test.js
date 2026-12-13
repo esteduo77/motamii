@@ -720,3 +720,22 @@ test("rejects invalid costume and keyframe timeline offsets", () => {
     { type: "tween-sprite", name: "hero", x: 10, duration: 100, timelineStartMs: 700000 },
   ]), /placement d’image clé/);
 });
+
+test("registers background-entry handlers with their scene scope", () => {
+  const handlers = getEditorEventHandlers([
+    {
+      type: "event-scene-enter",
+      sceneId: "forest",
+      body: [{ type: "variable", value: "visits", initial: "1", sceneId: "forest" }],
+    },
+    { type: "event-click", body: [{ type: "text", value: "clicked" }] },
+  ]);
+  assert.equal(handlers.length, 2);
+  assert.deepEqual(handlers[0], {
+    type: "event-scene-enter",
+    key: "",
+    sceneId: "forest",
+    blocks: [{ type: "set-variable", name: "visits", value: 1, sceneId: "forest" }],
+    warnings: [],
+  });
+});
