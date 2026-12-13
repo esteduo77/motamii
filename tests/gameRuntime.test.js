@@ -258,11 +258,11 @@ test("exports synchronized timeline scheduling for sprite and audio clips", () =
   assert.match(output, /function recordRuntimeCheckpoint\(blockType = null\)/);
   assert.match(output, /replaySafe: blockType === null \|\| replaySafeBlockTypes\.has\(blockType\)/);
   assert.match(output, /recordRuntimeCheckpoint\(block\.type\)/);
-  assert.match(output, /getReplayJournal: \\(\\) => runtimeCheckpoints\\s+\\.map\\(\\(checkpoint, index\\)/);
-  assert.match(output, /replayReason: checkpoint\\.replaySafe/);
+  assert.match(output, /getReplayJournal: \(\) => runtimeCheckpoints\s+\.map\(\(checkpoint, index\)/);
+  assert.match(output, /replayReason: checkpoint\.replaySafe/);
   assert.match(output, /getReplaySafetySummary/);
   assert.match(output, /canReplayAll: unsafeCount === 0/);
-  assert.match(output, /latestUnsafe: latestUnsafe \\?/);
+  assert.match(output, /latestUnsafe: latestUnsafe \?/);
   assert.match(output, /blockType, replaySafe/);
   assert.match(output, /restoreCheckpoint/);
   assert.match(output, /game-checkpoint-previous/);
