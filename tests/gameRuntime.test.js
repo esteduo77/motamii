@@ -445,3 +445,19 @@ test("runs inherited sprite-enter scripts independently for each clone", () => {
   assert.match(output, /spriteScriptOrigins\.delete\(name\)/);
   assert.match(output, /if \(type === "event-sprite-enter"\) \{\s*startSpriteScript\(String\(key \|\| ""\)\)/);
 });
+
+
+test("moves sprites between scenes and restarts their entry script only in the active scene", () => {
+  const output = generateGameProject({ level, blocks: [
+    { type: "event-sprite-enter", spriteName: "hero", body: [{ type: "wait", milliseconds: 100 }] },
+    { type: "set-sprite-scene", name: "hero", sceneId: "scene-2" },
+  ] }).files["main.js"];
+  assert.doesNotThrow(() => new vm.Script(output));
+  assert.match(output, /case "set-sprite-scene"/);
+  assert.match(output, /function moveSpriteToScene\(spriteName, sceneId\)/);
+  assert.match(output, /stopSpriteScript\(name\);\s*entry\.sprite\.sceneId = targetSceneId/);
+  assert.match(output, /if \(entry\.sprite\.visible !== false && targetSceneId === String\(activeSceneId\)\) \{\s*startSpriteScript\(name\)/);
+  assert.match(output, /moveSpriteToScene,/);
+  const cloneDispatches = output.match(/void runEvent\("event-sprite-enter", cloneName\);/g) || [];
+  assert.equal(cloneDispatches.length, 1);
+});
