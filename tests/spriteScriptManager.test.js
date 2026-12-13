@@ -62,7 +62,7 @@ test("marks a completed sprite script as finished and supports restart", async (
 });
 
 test("validates sprite names and requires a runner", () => {
-  assert.throws(() => createSpriteScriptManager(), /fonction d’exécution requise/);
+  assert.throws(() => createSpriteScriptManager(), /fonction d’exécution est requise/);
   const manager = createSpriteScriptManager({ run: async () => {} });
   assert.throws(() => manager.start("", []), /Nom de sprite invalide/);
 });
