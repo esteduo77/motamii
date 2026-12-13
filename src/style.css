@@ -1617,3 +1617,65 @@ body { background: #d3d3d3; }
 .workspace-view-button:focus-visible{outline:2px solid #8c76e8;outline-offset:2px}
 .workspace-view-all{background:#f7f8fc}
 @media(max-width:760px){.subbar-right{flex-wrap:wrap}.workspace-view-actions{order:2;width:100%}.workspace-view-button{flex:1}}
+
+
+/* Correctif iPad : les commandes de changement de vue ne doivent jamais être masquées. */
+.subbar-right {
+  display: flex !important;
+  min-width: 0;
+}
+.workspace-view-actions {
+  display: flex !important;
+  visibility: visible !important;
+}
+@media (max-width: 1100px) {
+  .subbar {
+    height: auto;
+    min-height: 57px;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    padding: 0 12px 8px;
+    gap: 6px;
+  }
+  .subbar-right {
+    width: 100%;
+    margin-left: 0;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 4px 0;
+  }
+  .workspace-view-actions {
+    order: 0;
+    width: auto;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .workspace-view-button {
+    min-height: 38px;
+    padding: 8px 13px;
+    font-size: 12px;
+  }
+  .workspace {
+    height: auto;
+    min-height: 520px;
+    max-height: none;
+  }
+}
+@media (max-width: 700px) {
+  .subbar {
+    padding: 0 8px 8px;
+  }
+  .subbar-right {
+    justify-content: space-between;
+  }
+  .workspace-view-actions {
+    flex: 1;
+    justify-content: space-between;
+  }
+  .workspace-view-button {
+    flex: 1 1 auto;
+    padding: 8px 7px;
+    font-size: 11px;
+  }
+}
