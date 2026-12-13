@@ -296,6 +296,7 @@ function App() {
   const [blocks, setBlocks] = useState(initialBlocks);
   const [spriteWorkspaces, setSpriteWorkspaces] = useState({});
   const [activeCodeSprite, setActiveCodeSprite] = useState("__global__");
+  const [activeChainId, setActiveChainId] = useState("main");
   const [canvasScale, setCanvasScale] = useState(0.9);
   const [selected, setSelected] = useState(1);
   const [activeGroup, setActiveGroup] = useState("Structure");
@@ -604,7 +605,7 @@ function App() {
   const addBlock = (type, parentId = null, branch = "then") => {
     const next = makeBlock(type);
     if (activeCodeSprite !== "__global__" && Object.prototype.hasOwnProperty.call(next, "name")) next.name = activeCodeSprite;
-    if (!parentId) setBlocks((old) => [...old, next]);
+    if (!parentId) { next.chainId = activeChainId; setBlocks((old) => [...old, next]); }
     else {
       const insert = (items) => items.map((item) => item.id === parentId
         ? { ...item, [branch]: [...(item[branch] || []), next] }
@@ -1639,7 +1640,7 @@ function App() {
               <span className="canvas-zoom">{Math.round(canvasScale * 100)}%</span>
               <button className="mini-control" onClick={() => setCanvasScale((v) => Math.min(1.2, +(v + .1).toFixed(2)))} aria-label="Zoom avant">+</button>
               <button className="mini-control" onClick={() => setBlocks([])}><Trash2 size={13}/> Vider</button>
-              <button className="mini-control" onClick={() => addBlock("event-key-down")}><Plus size={13}/> Nouvelle colonne</button>
+              <button className="mini-control" onClick={() => { const id = "chain-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7); setActiveChainId(id); const next = makeBlock("event-key-down"); next.chainId = id; if (activeCodeSprite !== "__global__") next.name = activeCodeSprite; setBlocks((old) => [...old, next]); setSelected(next.id); }}><Plus size={13}/> Nouvelle colonne</button>
             </div>
           </div>
           <div className="sprite-code-tabs" role="tablist" aria-label="Espaces de codage">
@@ -1649,7 +1650,7 @@ function App() {
           <div className="block-canvas" data-drop-parent="" data-drop-slot="" onDragOver={(event) => event.preventDefault()} onDrop={(event) => onDrop(event, { index: blocks.length })}>
             <div className="canvas-grid"/>
             {blocks.length === 0 ? <div className="empty-workspace"><span className="empty-icon"><Blocks size={28}/></span><h3>{activeCodeSprite === "__global__" ? "Espace global vide" : "Code de " + activeCodeSprite}</h3><p>Crée une colonne pour commencer. Tu peux en ajouter plusieurs dans cet espace.</p><button onClick={() => addBlock("event-key-down")}><Plus size={15}/> Créer une colonne</button></div> :
-              <div className="stack-columns" style={{ "--canvas-scale": canvasScale }}>{blocks.map((block, index) => <section className="code-chain-column" key={block.id} aria-label={`Colonne de code ${index + 1}`}><div className="chain-column-heading"><span>Colonne {index + 1}</span><button type="button" onClick={() => removeBlock(block.id)} aria-label={`Supprimer la colonne ${index + 1}`} title="Supprimer cette colonne">×</button></div>{renderBlock(block, index)}</section>)}<button className="add-chain-column" onClick={() => addBlock("event-key-down")}><Plus size={15}/> Nouvelle colonne</button></div>}
+              <div className="stack-columns" style={{ "--canvas-scale": canvasScale }}>{Array.from(new Set(blocks.map((block) => block.chainId || "main"))).map((chainId, columnIndex) => { const chainBlocks = blocks.filter((block) => (block.chainId || "main") === chainId); return <section className={"code-chain-column" + (activeChainId === chainId ? " active-chain-column" : "")} key={chainId} onClick={() => setActiveChainId(chainId)} aria-label={`Colonne de code ${columnIndex + 1}`}><div className="chain-column-heading"><button type="button" className="chain-column-select" onClick={() => setActiveChainId(chainId)}>Colonne {columnIndex + 1} · {chainBlocks.length} blocs</button><button type="button" onClick={() => { if (window.confirm("Supprimer cette colonne et tous ses blocs ?")) { setBlocks((old) => old.filter((block) => (block.chainId || "main") !== chainId)); if (activeChainId === chainId) setActiveChainId("main"); } }} aria-label={`Supprimer la colonne ${columnIndex + 1}`} title="Supprimer cette colonne">×</button></div>{chainBlocks.map((block) => renderBlock(block, blocks.indexOf(block)))}</section>; })}<button className="add-chain-column" onClick={() => { const id = "chain-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7); setActiveChainId(id); const next = makeBlock("event-key-down"); next.chainId = id; if (activeCodeSprite !== "__global__") next.name = activeCodeSprite; setBlocks((old) => [...old, next]); setSelected(next.id); }}><Plus size={15}/> Nouvelle colonne</button></div>}
           </div>
           <div className="canvas-footer"><span>{activeCodeSprite === "__global__" ? "Scripts globaux du projet" : "Scripts indépendants : " + activeCodeSprite}</span><span>Zoom et défilement de la toile disponibles</span></div>
         </section>
