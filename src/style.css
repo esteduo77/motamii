@@ -1260,3 +1260,65 @@ body { background: #d3d3d3; }
   .nested-stack{padding-inline:1px}
   .nested-stack>.workspace-block{width:100%;margin-bottom:7px!important}
 }
+
+
+/* Sélecteur de sprites toujours visible au-dessus de la toile de codage. */
+.sprite-workspace-picker{
+  display:flex;
+  align-items:stretch;
+  gap:7px;
+  min-height:62px;
+  padding:8px 12px;
+  overflow-x:auto;
+  border-bottom:1px solid #e3e5ec;
+  background:#fff;
+  scrollbar-width:thin;
+}
+.sprite-picker-item{
+  flex:0 0 auto;
+  min-width:82px;
+  max-width:140px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  padding:6px 10px;
+  border:1px solid #e4e6ed;
+  border-radius:9px;
+  background:#fafbfe;
+  color:#62687a;
+  font-size:9px;
+  cursor:pointer;
+}
+.sprite-picker-item.active{
+  border-color:#8c76e8;
+  background:#f1edff;
+  color:#5942b0;
+  box-shadow:inset 0 0 0 1px #8c76e822;
+}
+.sprite-picker-avatar{
+  width:29px;
+  height:29px;
+  display:grid;
+  place-items:center;
+  overflow:hidden;
+  border-radius:8px;
+  background:#eeeaff;
+  color:#7158d2;
+  font-size:19px;
+}
+.sprite-picker-avatar img{width:100%;height:100%;object-fit:contain}
+.sprite-picker-item small{font-size:8px;color:#8a8fa0}
+.sprite-picker-empty{align-self:center;color:#8b90a0;font-size:9px}
+.code-visualizer-panel{padding:15px;overflow:auto;max-height:calc(100% - 48px)}
+.code-visualizer-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;margin:12px 0;background:#f2efff;border:1px solid #e2dcfb;border-radius:8px;color:#51438d;font-size:9px}
+.code-visualizer-meta span{color:#77718f}
+.code-visualizer-chain{margin:10px 0;border:1px solid #e3e5ec;border-radius:8px;overflow:hidden;background:#fbfcff}
+.code-visualizer-chain>b{display:block;padding:8px 10px;background:#f0f1f6;border-bottom:1px solid #e3e5ec;color:#666c7d;font-size:9px}
+.code-visualizer-chain pre{margin:0;padding:12px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;color:#39415a;font:10px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace}
+@media(max-width:760px){
+  .sprite-workspace-picker{padding:7px 9px;min-height:58px}
+  .sprite-picker-item{min-width:76px;padding:5px 8px}
+  .code-visualizer-panel{max-height:none}
+}
