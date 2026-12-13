@@ -12,7 +12,7 @@ import { generateWebProject } from "./engine/blockEngine.js";
 import { generateGameProject } from "./engine/gameRuntime.js";
 import { convertEditorBlocks, getEditorEventHandlers, runEditorProject } from "./engine/editorRuntime.js";
 import { createPlaybackClock, runBlocks, stepPhysicsWorld } from "./engine/blockRuntime.js";
-import { findBlock as findBlockInTree, moveBlock, moveBlockToChain, moveBlockWithinChain, moveBlockRelativeToChain, insertBlockRelativeToChain, insertBlockIntoSlot } from "./engine/blockTree.js";
+import { findBlock as findBlockInTree, moveBlock, moveBlockToChain, moveBlockWithinChain, moveBlockRelativeToChain, insertBlockRelativeToChain, insertBlockIntoSlot, getBlockConnectionProfile, canConnectBlocks } from "./engine/blockTree.js";
 import { estimateProjectCosts, getCostServiceCatalog } from "./engine/costEstimator.js";
 import { getHorizontalSpeed, isJumpKey } from "./engine/gameControls.js";
 import { validateApiConnection, testPublicApiRequest } from "./engine/apiConnections.js";
@@ -418,6 +418,7 @@ function App() {
   }, [physicsRunning, activeSceneId]);
 
   const dragId = useRef(null);
+  const [dropHint, setDropHint] = useState(null);
   const current = findBlockInTree(blocks, selected);
   const keyframeFrames = current?.type === "tween-sprite" ? (current.keyframes || []) : [];
   const keyframeTotalDuration = useMemo(() => keyframeFrames.reduce((total, frame) => total + Math.min(10000, Math.max(40, Number(frame.duration) || 600)), 0), [keyframeFrames]);
@@ -689,11 +690,42 @@ function App() {
     if (selected === id) setSelected(null);
   };
 
+  const getDraggedBlockType = () => {
+    const source = dragId.current;
+    if (typeof source !== "string") return findBlockInTree(blocks, source)?.type || null;
+    if (source.startsWith("new:")) return source.slice(4);
+    if (source.startsWith("variable:")) return "variable";
+    return findBlockInTree(blocks, source)?.type || null;
+  };
+
+  const updateDropHint = (event, target = {}) => {
+    const sourceType = getDraggedBlockType();
+    if (!sourceType || sourceType.startsWith("variable")) {
+      setDropHint(null);
+      return;
+    }
+    const sourceProfile = getBlockConnectionProfile(sourceType);
+    if (target.parentId) {
+      setDropHint({ key: "slot:" + target.parentId + ":" + target.slot, valid: sourceProfile.kind === "command" || sourceProfile.kind === "cap" });
+      return;
+    }
+    if (target.blockId) {
+      const targetBlock = findBlockInTree(blocks, target.blockId);
+      const rect = event.currentTarget?.getBoundingClientRect?.();
+      const position = rect && event.clientY >= rect.top + rect.height / 2 ? "after" : "before";
+      const valid = position === "before" ? canConnectBlocks(sourceType, targetBlock) : canConnectBlocks(targetBlock, sourceType);
+      setDropHint({ key: "block:" + target.blockId + ":" + position, valid });
+      return;
+    }
+    setDropHint(null);
+  };
+
   const onDrop = (event, target = {}) => {
     event.preventDefault();
     event.stopPropagation();
     const source = dragId.current;
     if (source == null) return;
+    setDropHint(null);
     const destinationChainId = event.target?.closest?.(".code-chain-column")?.dataset.chainId || target.chainId || activeChainId || "main";
     const targetSocket = event.target?.closest?.("[data-socket-block]");
     if (typeof source === "string" && source.startsWith("variable:") && targetSocket) {
@@ -773,10 +805,11 @@ function App() {
       <article draggable data-block-id={block.id} data-parent-id={parentId || ""} data-slot={slot || ""} data-index={index}
         onDragStart={(event) => { event.stopPropagation(); dragId.current = block.type === "variable" ? "variable:" + block.value : block.id; event.dataTransfer?.setData("text/plain", String(dragId.current)); }}
         onDragEnd={() => { dragId.current = null; }}
-        onDragOver={(event) => event.preventDefault()}
+        onDragOver={(event) => { event.preventDefault(); updateDropHint(event, { parentId, slot, blockId: block.id }); }}
+        onDragLeave={() => setDropHint((hint) => hint?.key.startsWith("block:" + block.id + ":") ? null : hint)}
         onDrop={(event) => onDrop(event, { parentId, slot, index, blockId: block.id, chainId: event.currentTarget.closest?.(".code-chain-column")?.dataset.chainId || activeChainId || "main" })}
         onClick={() => setSelected(block.id)}
-        className={`workspace-block type-${block.type} ${selected === block.id ? "selected" : ""} ${color}`}>
+        className={`workspace-block type-${block.type} ${selected === block.id ? "selected" : ""} ${color} ${dropHint?.key.startsWith("block:" + block.id + ":") ? (dropHint.valid ? "drop-valid-" + dropHint.key.split(":").at(-1) : "drop-invalid") : ""}`}>
         <div className="block-topline"><span className="drag-grip" role="button" tabIndex={0} aria-label="Déplacer le bloc" onTouchStart={(event) => { event.stopPropagation(); dragId.current = block.type === "variable" ? "variable:" + block.value : block.id; }} onTouchMove={(event) => { if (dragId.current != null) event.preventDefault(); }} onTouchEnd={(event) => {
           event.stopPropagation();
           const sourceId = dragId.current;
@@ -810,7 +843,7 @@ function App() {
         }}>⠿</span><span className="block-type-icon"><Icon size={15}/></span><b>{block.label}</b><span className="block-index">#{index + 1}</span><span className="block-order-controls"><button type="button" aria-label="Monter le bloc" onClick={(event) => { event.stopPropagation(); moveBlockByStep(block.id, -1); }}>↑</button><button type="button" aria-label="Descendre le bloc" onClick={(event) => { event.stopPropagation(); moveBlockByStep(block.id, 1); }}>↓</button></span><button className="delete-block" onClick={(event) => { event.stopPropagation(); removeBlock(block.id); }} title="Supprimer"><X size={14}/></button></div>
         <div className="block-summary">{block.type === "auth-require-user" ? "Si un utilisateur est connecté, exécuter CONNECTÉ ; sinon NON CONNECTÉ" : ["variable", "change-variable"].includes(block.type) ? <>{renderBlockValue("$" + block.value, block.id)}{block.type === "variable" ? <> initialisée à <input className="block-number-socket" aria-label="Valeur initiale" type="number" value={block.initial ?? 0} onClick={(event) => { event.stopPropagation(); setSelected(block.id); }} onChange={(event) => updateBlock("initial", event.target.value)} /></> : <> modifier de <input className="block-number-socket" aria-label="Valeur à ajouter" type="number" value={block.amount ?? 1} onClick={(event) => { event.stopPropagation(); setSelected(block.id); }} onChange={(event) => updateBlock("amount", event.target.value)} /></>}</> : block.type === "repeat" ? <>Répéter <input className="block-number-socket" aria-label="Nombre de répétitions" type="number" min="0" value={block.value ?? 3} onClick={(event) => { event.stopPropagation(); setSelected(block.id); }} onChange={(event) => updateBlock("value", event.target.value)} /> fois</> : renderBlockValue(block.value, block.id)}{block.action ? <span className="block-action"> → {block.action}</span> : null}</div>
         {slots.length > 0 && <div className="nested-slots">{slots.map((nested) =>
-          <div className="nested-slot" key={nested.key} data-drop-parent={block.id} data-drop-slot={nested.key} onDragOver={(event) => event.preventDefault()} onDrop={(event) => onDrop(event, { parentId: block.id, slot: nested.key })}>
+          <div className={`nested-slot ${dropHint?.key === "slot:" + block.id + ":" + nested.key ? (dropHint.valid ? "drop-valid" : "drop-invalid") : ""}`} key={nested.key} data-drop-parent={block.id} data-drop-slot={nested.key} onDragOver={(event) => { event.preventDefault(); updateDropHint(event, { parentId: block.id, slot: nested.key }); }} onDragLeave={() => setDropHint((hint) => hint?.key === "slot:" + block.id + ":" + nested.key ? null : hint)} onDrop={(event) => onDrop(event, { parentId: block.id, slot: nested.key })}>
             <b>{nested.label}</b>
             <div className="nested-stack">{nested.items.map((child, childIndex) => renderBlock(child, childIndex, block.id, nested.key))}</div>
             <button onClick={(event) => { event.stopPropagation(); addBlock("text", block.id, nested.key); }}>+ Ajouter un bloc</button>
