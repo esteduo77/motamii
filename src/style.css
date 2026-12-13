@@ -1072,12 +1072,70 @@ body { background: #d3d3d3; }
 /* Chaque chaîne de blocs occupe sa propre colonne dans le même espace. */
 .stack-columns{position:relative;z-index:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));align-items:start;gap:18px;width:100%;transform:scale(var(--canvas-scale));transform-origin:top left;padding:4px 2px 24px}.code-chain-column{min-width:0;max-width:100%;padding:10px;background:color-mix(in srgb,var(--panel,#202333) 76%,transparent);border:1px solid #ffffff18;border-radius:12px;box-shadow:0 6px 18px #00000012}.active-chain-column{border-color:#9b8cff88;box-shadow:0 0 0 2px #9b8cff18,0 6px 18px #00000012}.chain-column-select{padding:3px 0!important;font-size:10px!important;font-weight:700;color:inherit!important;text-align:left}.chain-column-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;padding:0 2px 7px;border-bottom:1px solid #ffffff18;color:var(--muted,#a5a8b8);font-size:10px;font-weight:700}.chain-column-heading button{border:0;background:transparent;color:#a5a8b8;font-size:17px;line-height:1;cursor:pointer}.code-chain-column .workspace-block{width:100%;max-width:100%;margin-left:0}.add-chain-column{min-height:84px;display:flex;align-items:center;justify-content:center;gap:8px;padding:16px;border:1px dashed #8174bd88;border-radius:12px;background:#8174bd0c;color:#b9aaf5;font-size:12px;cursor:pointer}.add-chain-column:hover{border-color:#a998ff;background:#8174bd18}@media(max-width:700px){.stack-columns{grid-template-columns:minmax(230px,1fr);gap:12px}.code-chain-column{padding:9px}}
 
-/* Each root stack is rendered as one connected script; adjacent blocks share a continuous rail. */
-.chain-block-stack{display:flex;flex-direction:column;align-items:stretch;gap:0;position:relative;padding-left:0}
-.chain-block-stack>.workspace-block{margin:0!important;border-radius:7px;position:relative}
-.chain-block-stack>.workspace-block+.workspace-block{margin-top:-1px!important;border-top-left-radius:3px;border-top-right-radius:3px}
-.chain-block-stack>.workspace-block:not(:last-child)::after{content:"";position:absolute;z-index:2;left:25px;bottom:-6px;width:10px;height:10px;border-radius:0 0 3px 3px;background:var(--block);clip-path:polygon(0 0,100% 0,100% 100%,0 100%);pointer-events:none}
-.chain-block-stack>.workspace-block:not(:first-child)::before{content:"";position:absolute;z-index:2;left:27px;top:-1px;width:6px;height:5px;background:var(--block);border-radius:0 0 3px 3px;pointer-events:none}
+/* Connecteurs de puzzle cohérents : la languette du bloc supérieur épouse
+   l'encoche du bloc suivant. Les formes sont calculées sur chaque pile. */
+.chain-block-stack{
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:0;
+  position:relative;
+  padding:0;
+  overflow:visible;
+}
+.chain-block-stack>.workspace-block{
+  position:relative;
+  flex:none;
+  margin:0 0 9px!important;
+  border:0;
+  border-radius:8px;
+  clip-path:polygon(
+    0 0, 100% 0, 100% 100%,
+    52px 100%, 48px calc(100% + 4px),
+    44px calc(100% + 8px), 28px calc(100% + 8px),
+    24px calc(100% + 4px), 24px 100%, 0 100%
+  );
+  padding-top:8px;
+  padding-bottom:15px;
+  isolation:isolate;
+}
+.chain-block-stack>.workspace-block+.workspace-block{
+  margin-top:0!important;
+  border-radius:8px;
+  clip-path:polygon(
+    0 0, 24px 0, 28px 4px, 44px 4px, 48px 0,
+    100% 0, 100% 100%,
+    52px 100%, 48px calc(100% + 4px),
+    44px calc(100% + 8px), 28px calc(100% + 8px),
+    24px calc(100% + 4px), 24px 100%, 0 100%
+  );
+}
+.chain-block-stack>.workspace-block:last-child{
+  margin-bottom:0!important;
+  clip-path:polygon(
+    0 0, 24px 0, 28px 4px, 44px 4px, 48px 0,
+    100% 0, 100% 100%, 0 100%
+  );
+  padding-bottom:9px;
+}
+.chain-block-stack>.workspace-block:only-child{
+  clip-path:none;
+  border-radius:8px;
+  margin:0!important;
+  padding:8px 10px;
+}
+.chain-block-stack>.workspace-block.type-variable{
+  clip-path:none;
+  border-radius:999px;
+  margin:5px 0!important;
+}
+.chain-block-stack>.workspace-block.drop-valid-before,
+.chain-block-stack>.workspace-block.drop-valid-after{
+  filter:brightness(1.06);
+}
+@media(max-width:760px){
+  .chain-block-stack>.workspace-block{margin-bottom:8px!important}
+}
 
 
 /* Live feedback while positioning blocks: green is compatible, red is rejected. */
