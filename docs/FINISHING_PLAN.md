@@ -37,6 +37,8 @@ Ce plan transforme les écarts constatés dans le dépôt en étapes de travail 
 - [ ] Terminer les blocs Cloud & comptes : variables privées, sauvegarde/lecture/suppression, inscription, connexion, profil et récupération de compte.
 - [ ] Terminer les blocs Temps réel : salons, joueurs, événements, présence et synchronisation des données.
 - [ ] Terminer les blocs Web & API : requêtes, extraction JSON, conversion en listes et affichage des données.
+- [x] Ajouter les requêtes HTTP et les blocs JSON dans le runtime des jeux exportés, avec validation des en-têtes et limites de taille des réponses.
+- [ ] Vérifier les requêtes sur des services réels (CORS, erreurs réseau et formats de réponse) et compléter les fonctions restantes.
 - [ ] Terminer les blocs Média : import et lecture audio/vidéo, pause, arrêt, volume et comportement dans les exports.
 - [ ] Retirer les étiquettes « À connecter » uniquement lorsque la fonction est réellement utilisable.
 - [ ] Afficher un avertissement précis lorsqu'un bloc n'est pas pris en charge par une cible d'export.
