@@ -1112,7 +1112,11 @@ const AUTH_CONFIG = ${safeJson(runtimeAuthConfig)};
             try {
               const response = await fetch(parsed.href, {
                 method: "POST",
-                headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                headers: {
+                  "Content-Type": "application/json",
+                  "Accept": "application/json",
+                  ...(authSession?.access_token ? { Authorization: "Bearer " + authSession.access_token } : {}),
+                },
                 body: JSON.stringify({
                   prompt: String(valueOf(block.prompt) ?? ""),
                   systemPrompt: String(block.systemPrompt || (block.type === "ai-summarize" ? "Résume fidèlement le texte fourni en conservant les informations essentielles. Réponds dans la même langue." : "")),
