@@ -9,7 +9,7 @@ Ce plan transforme les écarts constatés dans le dépôt en étapes de travail 
 
 ## État général après audit
 
-- Le dépôt `motamii` est le dépôt principal et contient les derniers développements.
+- Le dépôt `motamii` est le dépôt principal et contient les derniers développements. Le glisser-déposer des piles complètes et l’insertion précise dans les piles imbriquées sont couverts par des tests automatisés.
 - `motamii2` est une copie plus ancienne de Motamii, créée le 13 décembre 2026. Ne pas y développer en parallèle.
 - Le dépôt `main` contient les dernières corrections d’export, les validations de connecteurs et l’endpoint IA sécurisé. Les derniers tests CI passent sur le commit `adf99327aebc2614465a5c4eb4fea0943445ba61` (323/323 tests et compilation réussie). Les tests automatiques passent sur le commit `6296ec7c1a930e6d7bc5e9500256d9af097c5972` (323/323 tests, 0 échec, compilation réussie). Le dernier correctif multijoueur a été validé par la CI ; le déploiement Vercel attend la levée de la limite quotidienne de déploiements API.
 - Au premier audit, la CI échouait : 297 tests exécutés, 285 réussis et 12 échoués. Cette situation a été corrigée pendant l'étape 1.
@@ -103,6 +103,7 @@ Ce plan transforme les écarts constatés dans le dépôt en étapes de travail 
 - [ ] Configurer `AI_GATEWAY_API_KEY` et `MOTAMII_AI_MODEL` ; le service IA reste désactivé tant que ces deux valeurs privées ne sont pas présentes.
 - [ ] Effectuer une vraie requête IA avec un compte de test et vérifier les quotas.
 - [x] Connecter les blocs Demander à l’IA et Résumer à l’endpoint sécurisé ; transmettre le jeton Supabase depuis l’aperçu et les jeux exportés.
+- [x] Porter le bloc Résumer dans l’aperçu avec une consigne de résumé par défaut lorsqu’elle n’est pas renseignée.
 - [ ] Ajouter les blocs Traduire, Reformuler, Classer et Conversation.
 - [ ] Définir les données envoyées au fournisseur et informer clairement les utilisateurs.
 - [ ] Tester l'absence de fuite de clé dans le navigateur, les projets et les exports.
