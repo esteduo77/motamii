@@ -492,7 +492,14 @@ const AUTH_CONFIG = ${safeJson(runtimeAuthConfig)};
       return;
     }
     if (action.type === "stop") {
-      if (current) { current.pause(); try { current.currentTime = 0; } catch {} }
+      if (current) {
+        current.pause();
+        try { current.currentTime = 0; } catch {}
+        current.removeAttribute("src");
+        current.load();
+        current.remove();
+        videoPlayers.delete(action.name);
+      }
       return;
     }
     if (action.type === "volume") { if (current) current.volume = Math.max(0, Math.min(1, Number(action.volume))); return; }
@@ -528,6 +535,18 @@ const AUTH_CONFIG = ${safeJson(runtimeAuthConfig)};
       if (playback && typeof playback.catch === "function") playback.catch((error) => console.warn("Lecture vidéo impossible :", error));
     }
   }
+
+  function cleanupGameMedia() {
+    for (const player of audioPlayers.values()) {
+      try { player.pause(); player.currentTime = 0; } catch {}
+    }
+    audioPlayers.clear();
+    for (const player of videoPlayers.values()) {
+      try { player.pause(); player.removeAttribute("src"); player.load(); player.remove(); } catch {}
+    }
+    videoPlayers.clear();
+  }
+  window.addEventListener("pagehide", cleanupGameMedia, { once: true });
 
   function testCondition(condition) {
     if (!condition || typeof condition !== "object" || !condition.operator) return Boolean(valueOf(condition));
