@@ -75,10 +75,14 @@ export function getTimelinePreviewState({ sprites = {}, scenes = {}, initialScen
   }).filter((event) => event.sceneId).sort((a, b) => a.start - b.start);
   for (const event of sceneEvents) if (event.start <= time) activeSceneId = event.sceneId;
 
+  const audioOffsets = new Map();
   const audioCues = flat.filter((block) => ["audio-play", "music-play"].includes(block.type)).map((block, index) => {
+    const track = block.type;
     const explicit = Number(block.timelineStartMs);
-    const start = block.timelineStartMs !== undefined && Number.isFinite(explicit) ? Math.max(0, explicit) : index * 700;
-    const duration = Math.min(600000, Math.max(100, Number(block.timelineDurationMs) || 700));
+    const duration = Math.min(10000, Math.max(100, Number(block.timelineDurationMs) || 700));
+    const offset = audioOffsets.get(track) || 0;
+    const start = block.timelineStartMs !== undefined && Number.isFinite(explicit) ? Math.max(0, explicit) : offset;
+    audioOffsets.set(track, Math.max(offset, start + duration));
     return {
       id: block.id || block.name || "audio-" + index,
       name: block.type === "music-play" ? "Musique" : String(block.name || "Son " + (index + 1)),
@@ -91,10 +95,12 @@ export function getTimelinePreviewState({ sprites = {}, scenes = {}, initialScen
   });
   const activeAudio = audioCues.filter((cue) => cue.active);
   const nextAudio = audioCues.filter((cue) => cue.start > time).sort((a, b) => a.start - b.start)[0] || null;
+  let videoOffset = 0;
   const videoCues = flat.filter((block) => block.type === "video-play").map((block, index) => {
     const explicit = Number(block.timelineStartMs);
-    const start = block.timelineStartMs !== undefined && Number.isFinite(explicit) ? Math.max(0, explicit) : index * 3000;
     const duration = Math.min(600000, Math.max(100, Number(block.timelineDurationMs) || 3000));
+    const start = block.timelineStartMs !== undefined && Number.isFinite(explicit) ? Math.max(0, explicit) : videoOffset;
+    videoOffset = Math.max(videoOffset, start + duration);
     return {
       id: block.id || block.name || "video-" + index,
       name: String(block.name || "Vidéo " + (index + 1)),
