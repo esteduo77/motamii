@@ -520,3 +520,33 @@ test("exports a media picker block with type and size validation", () => {
   assert.match(output, /variables\[name \+ "Name"\]/);
   assert.match(output, /variables\[name \+ "Type"\]/);
 });
+
+
+test("exports Supabase auth and private cloud-variable blocks with public configuration", () => {
+  const authConfig = { provider: "supabase", endpoint: "https://demo.supabase.co", publicKey: "sb_publishable_demo" };
+  const blocks = [
+    { type: "auth-sign-in", email: "$email", password: "$password", userVariable: "user", statusVariable: "authStatus" },
+    { type: "cloud-save", appId: "game-1", key: "score", data: "$score", statusVariable: "cloudStatus" },
+    { type: "cloud-read", appId: "game-1", key: "score", targetVariable: "savedScore", statusVariable: "cloudStatus" },
+    { type: "cloud-delete", appId: "game-1", key: "score", statusVariable: "cloudStatus" },
+    { type: "auth-require-user", userVariable: "user", then: [{ type: "text", value: "Connecté" }], else: [{ type: "text", value: "Invité" }] },
+  ];
+  const output = generateGameProject({ level, blocks, authConfig }).files["main.js"];
+  assert.doesNotThrow(() => new vm.Script(output));
+  assert.match(output, /const AUTH_CONFIG =/);
+  assert.match(output, /sb_publishable_demo/);
+  assert.match(output, /case "auth-sign-in"/);
+  assert.match(output, /case "auth-require-user"/);
+  assert.match(output, /case "cloud-save"/);
+  assert.match(output, /case "cloud-read"/);
+  assert.match(output, /case "cloud-delete"/);
+  assert.match(output, /user_id: authSession\.user\.id/);
+  assert.match(output, /Configure Supabase Auth dans Motamii/);
+});
+
+test("rejects secret keys when preparing a game export", () => {
+  assert.throws(() => generateGameProject({
+    level,
+    authConfig: { provider: "supabase", endpoint: "https://demo.supabase.co", publicKey: "service_role_secret" },
+  }), /clé secrète ou administrative/);
+});
