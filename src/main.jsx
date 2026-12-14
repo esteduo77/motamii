@@ -870,7 +870,7 @@ function App() {
       const source = dragId.current;
       const isNewBlock = typeof source === "string" && source.startsWith("new:");
       const valid = isNewBlock
-        ? sourceProfile.kind === "command" || sourceProfile.kind === "cap"
+        ? insertBlockIntoSlot(blocks, target.parentId, target.slot, { id: "__drop_preview__", type: sourceType }) !== blocks
         : moveConnectedStackToTarget(blocks, source, { parentId: target.parentId, slot: target.slot }) !== blocks;
       setDropHint({ key: "slot:" + target.parentId + ":" + target.slot, valid });
       return;
@@ -883,7 +883,7 @@ function App() {
       const isNewBlock = typeof source === "string" && source.startsWith("new:");
       const destinationChainId = event.currentTarget?.closest?.(".code-chain-column")?.dataset.chainId || activeChainId || "main";
       const valid = isNewBlock
-        ? (position === "before" ? canConnectBlocks(sourceType, targetBlock) : canConnectBlocks(targetBlock, sourceType))
+        ? insertBlockRelativeToChain(blocks, { id: "__drop_preview__", type: sourceType }, target.blockId, position, destinationChainId) !== blocks
         : moveConnectedStackToTarget(blocks, source, { blockId: target.blockId, position, chainId: destinationChainId }) !== blocks;
       setDropHint({ key: "block:" + target.blockId + ":" + position, valid });
       return;
