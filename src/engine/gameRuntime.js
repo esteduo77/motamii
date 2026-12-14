@@ -406,7 +406,8 @@ const EVENTS = ${safeJson(eventHandlers)};
           case "text-length": variables[block.name] = Array.from(String(valueOf(block.source) ?? "")).length; break;
           case "text-replace": variables[block.name] = String(valueOf(block.source) ?? "").split(String(block.search ?? "")).join(String(block.replacement ?? "")); break;
           case "text-split": variables[block.name] = String(valueOf(block.source) ?? "").split(String(block.separator ?? ",")); break;
-          case "ai-generate": {
+          case "ai-generate":
+          case "ai-summarize": {
             const endpoint = String(block.endpoint || "").trim();
             const responseVariable = String(block.responseVariable || "aiResponse").trim();
             const statusVariable = String(block.statusVariable || "aiStatus").trim();
@@ -428,7 +429,7 @@ const EVENTS = ${safeJson(eventHandlers)};
                 headers: { "Content-Type": "application/json", "Accept": "application/json" },
                 body: JSON.stringify({
                   prompt: String(valueOf(block.prompt) ?? ""),
-                  systemPrompt: String(block.systemPrompt || ""),
+                  systemPrompt: String(block.systemPrompt || (block.type === "ai-summarize" ? "Résume fidèlement le texte fourni en conservant les informations essentielles. Réponds dans la même langue." : "")),
                   model: String(block.model || "default"),
                   temperature,
                 }),
