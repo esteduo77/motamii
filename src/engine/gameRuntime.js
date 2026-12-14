@@ -1110,6 +1110,7 @@ const AUTH_CONFIG = ${safeJson(runtimeAuthConfig)};
               throw new Error("Configuration du bloc IA invalide.");
             }
             try {
+              if (authSession?.access_token) await authRequest("/auth/v1/user", { authenticated: true });
               const response = await fetch(parsed.href, {
                 method: "POST",
                 headers: {
