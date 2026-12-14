@@ -71,7 +71,9 @@ Ce plan transforme les écarts constatés dans le dépôt en étapes de travail 
 
 **Priorité : élevée**
 
-- [ ] Terminer le déplacement, le redimensionnement et la durée des clips audio et vidéo.
+- [x] Ajouter une piste vidéo à la timeline, avec déplacement, redimensionnement et durée éditable jusqu’à 10 minutes.
+- [x] Synchroniser le démarrage et l’arrêt des clips vidéo avec l’horloge de lecture des jeux exportés.
+- [x] Afficher les clips vidéo actifs lors du déplacement manuel du curseur, sans lancer automatiquement leur lecture.
 - [ ] Synchroniser toutes les pistes sur une seule horloge.
 - [ ] Corriger les limites du retour arrière : les tâches audio planifiées et les animations doivent être restaurées correctement.
 - [ ] Distinguer clairement les blocs rejouables des actions externes qui ne peuvent pas être annulées.
