@@ -593,6 +593,18 @@ function App() {
       });
       tracks.push({ id: "scenes", name: "Changements de scène", kind: "scene", clips });
     }
+    const videos = flat.filter((block) => block.type === "video-play");
+    if (videos.length) {
+      let offset = 0;
+      const clips = videos.map((block, index) => {
+        const duration = Math.min(600000, Math.max(100, Number(block.timelineDurationMs) || 3000));
+        const start = block.timelineStartMs !== undefined && Number.isFinite(Number(block.timelineStartMs)) ? Math.max(0, Number(block.timelineStartMs)) : offset;
+        const clip = { id: block.id + "-video", label: block.name || "Vidéo " + (index + 1), start, duration, kind: "video", blockId: block.id };
+        offset = Math.max(offset, start + duration);
+        return clip;
+      });
+      tracks.push({ id: "video", name: "Vidéos", kind: "video", clips });
+    }
     const sounds = flat.filter((block) => ["audio-play", "music-play"].includes(block.type));
     for (const [type, name] of [["audio-play", "Effets sonores"], ["music-play", "Musique"]]) {
       let offset = 0;
