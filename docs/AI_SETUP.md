@@ -26,9 +26,9 @@ fonction. Ne pas ajouter de clé de service Supabase au navigateur.
 ## Protections déjà intégrées
 
 - Vérification du jeton de session Supabase auprès de Auth.
-- Une limite de 5 requêtes par minute et 30 par jour par utilisateur.
-- Quotas persistants via Upstash ; si Redis n'est pas configuré, le service
-  échoue volontairement en mode fermé.
+- Une limite persistante de 5 requêtes par minute et 30 par jour par utilisateur.
+- Compteurs conservés dans `private.motamii_ai_request_limits`, avec RLS activée et aucun accès direct aux rôles publics.
+- Fonction `motamii_consume_ai_quota()` protégée, exécutable uniquement par les utilisateurs authentifiés ; elle vérifie `auth.uid()` côté base.
 - Consigne utilisateur limitée à 4 000 caractères, consigne système à 1 500.
 - Réponse limitée à 20 000 caractères et génération limitée à 700 tokens.
 - Modèle imposé par la configuration serveur, jamais choisi librement par le
@@ -38,12 +38,12 @@ fonction. Ne pas ajouter de clé de service Supabase au navigateur.
 
 ## Activation
 
-1. Créer/configurer un projet Upstash Redis et un accès AI Gateway.
-2. Ajouter les six variables ci-dessus dans Vercel sans publier leurs valeurs.
-3. Vérifier que Supabase Auth est configuré et que les utilisateurs peuvent se connecter.
-4. Redéployer Motamii.
-5. Tester une demande depuis un compte de test, puis vérifier les limites et
-   les journaux côté Vercel.
+1. Créer/configurer un accès Vercel AI Gateway et choisir un identifiant modèle présent dans son catalogue.
+2. Ajouter `AI_GATEWAY_API_KEY` et `MOTAMII_AI_MODEL` dans Vercel (Production et Preview si nécessaire), sans publier leurs valeurs.
+3. `SUPABASE_URL` et `SUPABASE_ANON_KEY` sont déjà renseignées dans le projet Vercel ; la migration des quotas a été appliquée au projet Supabase Motamii.
+4. Vérifier que Supabase Auth est configuré et que les utilisateurs peuvent se connecter.
+5. Redéployer Motamii.
+6. Tester une demande depuis un compte de test, puis vérifier les limites et les journaux côté Vercel.
 
 Les identifiants et services externes ne sont pas provisionnés par le code.
 Tant que les variables ne sont pas renseignées, \`/api/ai\` renvoie une erreur
