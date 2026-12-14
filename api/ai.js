@@ -44,16 +44,14 @@ async function redisIncrement(baseUrl, token, key, ttlSeconds) {
 }
 
 export default async function handler(req, res) {
-  if (req.method !== "POST") return send(res, 405, { error: "Méthode non autorisée." });
-  const origin = req.headers?.origin;
-  const host = req.headers?.host;
-  if (origin && host) {
-    try {
-      if (new URL(origin).host !== host) return send(res, 403, { error: "Origine non autorisée." });
-    } catch {
-      return send(res, 403, { error: "Origine non autorisée." });
-    }
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type");
+  if (req.method === "OPTIONS") {
+    res.statusCode = 204;
+    return res.end("");
   }
+  if (req.method !== "POST") return send(res, 405, { error: "Méthode non autorisée." });
 
   const authorization = String(req.headers?.authorization || "");
   const accessToken = authorization.match(/^Bearer\s+(.+)$/i)?.[1];
