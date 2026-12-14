@@ -598,9 +598,9 @@ export function convertEditorBlocks(blocks = []) {
         try { validateDataViewBlock(block); } catch (error) { throw new Error(where + " : " + error.message); }
         return [];
       case "wait": {
-        const seconds = Number(block.value);
-        if (!Number.isFinite(seconds) || seconds < 0) throw new Error(where + " : durée d'attente invalide.");
-        return [{ type: "wait", milliseconds: seconds * 1000 }];
+        const milliseconds = block.milliseconds !== undefined ? Number(block.milliseconds) : Number(block.value) * 1000;
+        if (!Number.isFinite(milliseconds) || milliseconds < 0 || milliseconds > 30000) throw new Error(where + " : durée d'attente invalide (0 à 30 secondes).");
+        return [{ type: "wait", milliseconds }];
       }
       case "text":
       case "heading":
@@ -609,7 +609,7 @@ export function convertEditorBlocks(blocks = []) {
         return [];
       }
     })();
-    return converted.map((item) => block.sceneId ? { ...item, sceneId: block.sceneId } : item);
+    return converted.map((item) => block.sceneId && block.type !== "set-sprite-scene" ? { ...item, sceneId: block.sceneId } : item);
   });
   return { blocks: convert(blocks), warnings };
 }
