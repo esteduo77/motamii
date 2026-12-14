@@ -1149,6 +1149,15 @@ export async function runBlocks(blocks, options = {}) {
           context.variables[name] = "+999 " + digits.slice(0, 3) + " " + digits.slice(3, 6) + " " + digits.slice(6);
           break;
         }
+        case "generate-email-address": {
+          const name = String(block.name || "").trim();
+          if (!/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(name)) throw new Error("Nom de variable d’adresse e-mail invalide.");
+          const prefix = String(block.prefix || "utilisateur").toLowerCase().replace(/[^a-z0-9-]/g, "").replace(/^-+|-+$/g, "").slice(0, 24) || "utilisateur";
+          const random = typeof options.random === "function" ? options.random : Math.random;
+          const token = Array.from({ length: 8 }, () => Math.floor(Math.max(0, Math.min(0.999999999, Number(random()) || 0)) * 10)).join("");
+          context.variables[name] = prefix + "-" + token + "@example.invalid";
+          break;
+        }
         case "text-concat":
           context.variables[block.name] = String(getValue(block.first, context) ?? "") + String(getValue(block.second, context) ?? "");
           break;
