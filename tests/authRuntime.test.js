@@ -136,3 +136,16 @@ test("writes cloud variables with the authenticated owner id required by RLS", a
   assert.equal(typeof payload.updated_at, "string");
   assert.equal(calls[1].init.headers.Authorization, "Bearer cloud-access");
 });
+
+
+test("refreshes an expired Supabase session before returning an AI access token", async () => {
+  const calls = [];
+  const client = createSupabaseAuthClient(config, { fetch: mockFetch([
+    { status: 200, body: { access_token: "expired-token", refresh_token: "refresh-test", expires_at: 1, user: { id: "u4" } } },
+    { status: 200, body: { access_token: "fresh-token", refresh_token: "refresh-next", expires_at: 4102444800 } },
+  ], calls) });
+  await client.signIn("ai@example.com", "password123");
+  assert.equal(await client.getAccessToken(), "fresh-token");
+  assert.equal(calls[1].url, "https://demo.supabase.co/auth/v1/token?grant_type=refresh_token");
+  assert.deepEqual(JSON.parse(calls[1].init.body), { refresh_token: "refresh-test" });
+});
