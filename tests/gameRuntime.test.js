@@ -480,7 +480,7 @@ test("moves sprites between scenes and restarts their entry script only in the a
 
 test("exports web API requests and safe JSON helpers for games", () => {
   const blocks = [
-    { type: "api-request", url: "https://example.com/data", method: "GET", headers: { Accept: "application/json" }, responseVariable: "apiData", statusVariable: "apiStatus", errorVariable: "apiError" },
+    { type: "api-request", url: "https://example.com/data", method: "GET", headers: '{"Accept":"application/json"}', responseVariable: "apiData", statusVariable: "apiStatus", errorVariable: "apiError" },
     { type: "api-json-value", sourceVariable: "apiData", targetVariable: "firstName", path: "user.name" },
     { type: "api-json-keys", sourceVariable: "apiData", targetList: "userKeys", path: "user" },
     { type: "api-json-to-list", sourceVariable: "apiData", targetList: "items", path: "items" },
@@ -501,7 +501,7 @@ test("exports web API requests and safe JSON helpers for games", () => {
 test("exported API requests reject credentials in browser headers", () => {
   const output = generateGameProject({
     level,
-    blocks: [{ type: "api-request", url: "https://example.com/data", method: "GET", headers: { Accept: "application/json" }, responseVariable: "data", statusVariable: "status", errorVariable: "error" }],
+    blocks: [{ type: "api-request", url: "https://example.com/data", method: "GET", headers: '{"Accept":"application/json"}', responseVariable: "data", statusVariable: "status", errorVariable: "error" }],
   }).files["main.js"];
   assert.match(output, /!\/(authorization\|cookie\|api\[-_\]\?key\|token\|secret)\/i\.test\(key\)/);
   assert.match(output, /body\.length > 50000/);
