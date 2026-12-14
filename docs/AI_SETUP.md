@@ -14,8 +14,8 @@ Production (et Preview si nécessaire) :
 | --- | --- |
 | `SUPABASE_URL` | URL HTTPS du projet Supabase Motamii |
 | `SUPABASE_ANON_KEY` | Clé publique anon/publishable Supabase |
-| `AI_GATEWAY_API_KEY` | Clé privée Vercel AI Gateway |
-| `MOTAMII_AI_MODEL` | Identifiant exact `provider/model` présent dans le catalogue AI Gateway |
+| `AI_GATEWAY_API_KEY` | Clé privée Vercel AI Gateway (facultative si OIDC Vercel est actif dans la fonction) |
+| `MOTAMII_AI_MODEL` | Identifiant exact `provider/model` présent dans le catalogue AI Gateway (`openai/gpt-4.1-mini` est sélectionné dans Vercel) |
 
 `VERCEL_OIDC_TOKEN` peut remplacer `AI_GATEWAY_API_KEY` si le jeton OIDC est effectivement
 disponible dans l'environnement de la fonction. Ne pas ajouter de clé de
@@ -39,11 +39,9 @@ service Supabase au navigateur.
 
 1. Configurer un accès Vercel AI Gateway et choisir un identifiant modèle présent dans son catalogue.
 2. Ajouter `AI_GATEWAY_API_KEY` et `MOTAMII_AI_MODEL` dans Vercel (Production et Preview si nécessaire), sans publier leurs valeurs.
-3. `SUPABASE_URL` et `SUPABASE_ANON_KEY` sont déjà renseignées dans le projet Vercel ; la migration des quotas a été appliquée au projet Supabase Motamii.
+3. `SUPABASE_URL`, `SUPABASE_ANON_KEY` et `MOTAMII_AI_MODEL` sont déjà renseignées dans le projet Vercel ; la migration des quotas a été appliquée au projet Supabase Motamii.
 4. Vérifier que Supabase Auth est configuré et que les utilisateurs peuvent se connecter.
 5. Redéployer Motamii.
 6. Tester une demande depuis un compte de test, puis vérifier les limites et les journaux côté Vercel.
 
-La clé AI Gateway et le modèle ne sont pas encore configurés. Tant que ces
-deux valeurs privées ne sont pas renseignées, /api/ai renvoie une erreur de
-configuration et ne lance aucune requête facturable.
+Le modèle est sélectionné dans Vercel. Il reste à vérifier que `VERCEL_OIDC_TOKEN` est bien disponible dans les fonctions de production, ou à configurer une clé AI Gateway privée. Aucune clé n'a été créée et aucun appel payant n'a été effectué. Tant que l'authentification Gateway n'est pas disponible, /api/ai renvoie une erreur de configuration et ne lance aucune génération.
