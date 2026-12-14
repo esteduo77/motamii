@@ -11,7 +11,7 @@ Ce plan transforme les écarts constatés dans le dépôt en étapes de travail 
 
 - Le dépôt `motamii` est le dépôt principal et contient les derniers développements.
 - `motamii2` est une copie plus ancienne de Motamii, créée le 13 décembre 2026. Ne pas y développer en parallèle.
-- Le dépôt `main` contient les dernières corrections d’export, les validations de connecteurs et l’endpoint IA sécurisé. Les derniers tests CI passent sur le commit `adf99327aebc2614465a5c4eb4fea0943445ba61` (323/323 tests et compilation réussie). Les modifications IA/quotas plus récentes sont en cours de vérification et doivent encore être redéployées.
+- Le dépôt `main` contient les dernières corrections d’export, les validations de connecteurs et l’endpoint IA sécurisé. Les derniers tests CI passent sur le commit `adf99327aebc2614465a5c4eb4fea0943445ba61` (323/323 tests et compilation réussie). Les tests automatiques passent sur le commit `6296ec7c1a930e6d7bc5e9500256d9af097c5972` (323/323 tests, 0 échec, compilation réussie). Le dernier correctif multijoueur attend son déploiement Vercel.
 - Au premier audit, la CI échouait : 297 tests exécutés, 285 réussis et 12 échoués. Cette situation a été corrigée pendant l'étape 1.
 - Dernière vérification de l'étape 1 : tous les tests passent et la compilation de production réussit sur le commit `76d10e0924869e78ce855a948db2991beae5cb69`.
 
@@ -40,6 +40,8 @@ Ce plan transforme les écarts constatés dans le dépôt en étapes de travail 
 - [x] Corriger l’écriture des variables cloud pour transmettre explicitement l’identifiant du propriétaire exigé par les règles RLS.
 - [x] Porter les blocs Temps réel dans les jeux exportés : création/rejoindre/quitter les salons, liste des joueurs, événements, présence et canal privé Supabase.
 - [x] Ajouter l’envoi périodique de l’état du jeu et la réception des états distants via les événements de salon.
+- [x] Relire les valeurs synchronisées à chaque envoi et empêcher les envois concurrents.
+- [x] Nettoyer les minuteries de synchronisation et les canaux Realtime à l’arrêt du jeu et à la fermeture de la page.
 - [ ] Vérifier le multijoueur avec deux vrais comptes et deux navigateurs, y compris reconnexion, fermeture de salon et limites de débit.
 - [x] Terminer les blocs Web & API dans les projets web : requêtes HTTP, lecture de valeurs, clés d’objets, conversion en listes, formatage et affichage JSON.
 - [x] Ajouter les blocs JSON manquants au générateur web, corriger les chemins avec index de tableau et valider les noms de variables, URL, en-têtes et chemins interdits.
