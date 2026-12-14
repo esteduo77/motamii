@@ -370,14 +370,14 @@ test("rejects invalid dynamic sprite parameters", () => {
 
 test("converts sound and background music blocks with validated sources and volume", () => {
   const converted = convertEditorBlocks([
-    { type: "audio-play", name: "clic", src: "assets/clic.mp3", volume: "0.8", loop: true },
+    { type: "audio-play", name: "clic", src: "assets/clic.mp3", volume: "0.8", loop: true, timelineStartMs: "350", timelineDurationMs: "900" },
     { type: "audio-stop", name: "clic" },
     { type: "audio-volume", channel: "music", volume: "0.4" },
     { type: "music-play", src: "https://cdn.example.org/theme.ogg", volume: "0.5" },
     { type: "music-stop" },
   ]);
   assert.deepEqual(converted.blocks, [
-    { type: "audio-play", name: "clic", src: "assets/clic.mp3", volume: 0.8, loop: true },
+    { type: "audio-play", name: "clic", src: "assets/clic.mp3", volume: 0.8, loop: true, timelineStartMs: 350, timelineDurationMs: 900 },
     { type: "audio-stop", name: "clic" },
     { type: "audio-volume", channel: "music", name: "son", volume: 0.4 },
     { type: "music-play", name: "music", src: "https://cdn.example.org/theme.ogg", volume: 0.5, loop: true },
@@ -390,6 +390,8 @@ test("rejects unsafe audio sources and out-of-range volume values", () => {
   assert.throws(() => convertEditorBlocks([{ type: "audio-play", src: "javascript:alert(1)" }]), /URL HTTP\(S\) ou un chemin audio relatif/);
   assert.throws(() => convertEditorBlocks([{ type: "music-play", src: "../private.mp3" }]), /URL HTTP\(S\) ou un chemin audio relatif/);
   assert.throws(() => convertEditorBlocks([{ type: "audio-play", src: "sound.mp3", volume: "1.5" }]), /volume doit être compris/);
+  assert.throws(() => convertEditorBlocks([{ type: "audio-play", src: "sound.mp3", timelineStartMs: "-1" }]), /début de piste audio invalide/);
+  assert.throws(() => convertEditorBlocks([{ type: "audio-play", src: "sound.mp3", timelineDurationMs: "20" }]), /durée de piste audio invalide/);
 });
 
 
@@ -421,14 +423,14 @@ test("accepts imported raster data images and rejects unsafe image sources and s
 
 test("converts video playback controls and validates sources and volume", () => {
   const converted = convertEditorBlocks([
-    { type: "video-play", name: "intro", src: "media/intro.mp4", volume: "0.8", loop: true, controls: false },
+    { type: "video-play", name: "intro", src: "media/intro.mp4", volume: "0.8", loop: true, controls: false, timelineStartMs: "1250", timelineDurationMs: "4800" },
     { type: "video-pause", name: "intro" },
     { type: "video-resume", name: "intro" },
     { type: "video-volume", name: "intro", volume: "0.4" },
     { type: "video-stop", name: "intro" },
   ]);
   assert.deepEqual(converted.blocks, [
-    { type: "video-play", name: "intro", src: "media/intro.mp4", volume: 0.8, loop: true, controls: false },
+    { type: "video-play", name: "intro", src: "media/intro.mp4", volume: 0.8, loop: true, controls: false, timelineStartMs: 1250, timelineDurationMs: 4800 },
     { type: "video-pause", name: "intro" },
     { type: "video-resume", name: "intro" },
     { type: "video-volume", name: "intro", volume: 0.4 },
@@ -440,6 +442,8 @@ test("converts video playback controls and validates sources and volume", () => 
   assert.throws(() => convertEditorBlocks([{ type: "video-play", src: "javascript:alert(1)" }]), /URL HTTP\(S\) ou un chemin vidéo relatif/);
   assert.throws(() => convertEditorBlocks([{ type: "video-play", src: "../private.mp4" }]), /URL HTTP\(S\) ou un chemin vidéo relatif/);
   assert.throws(() => convertEditorBlocks([{ type: "video-play", src: "clip.mp4", volume: "2" }]), /volume vidéo doit être compris/);
+  assert.throws(() => convertEditorBlocks([{ type: "video-play", src: "clip.mp4", timelineStartMs: "-1" }]), /début de piste vidéo invalide/);
+  assert.throws(() => convertEditorBlocks([{ type: "video-play", src: "clip.mp4", timelineDurationMs: "20" }]), /durée de piste vidéo invalide/);
 });
 
 
