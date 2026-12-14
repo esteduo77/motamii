@@ -46,16 +46,15 @@ test("AI endpoint requires POST and a signed-in user", async () => {
   assert.equal(auth.statusCode, 401);
 });
 
-test("AI endpoint rejects cross-origin requests and invalid prompts", async () => {
+test("AI endpoint supports browser preflight and validates prompts from exported games", async () => {
   const restore = setConfiguredEnv();
   try {
-    const origin = await invoke({
-      method: "POST", headers: { host: "motamii.vercel.app", origin: "https://evil.example", authorization: "Bearer token" },
-      body: { prompt: "hello" },
-    });
-    assert.equal(origin.statusCode, 403);
+    const preflight = await invoke({ method: "OPTIONS", headers: { origin: "https://example-game.host" } });
+    assert.equal(preflight.statusCode, 204);
+    assert.equal(preflight.headers["Access-Control-Allow-Origin"], "*");
+    assert.match(preflight.headers["Access-Control-Allow-Headers"], /Authorization/);
     const invalid = await invoke({
-      method: "POST", headers: { host: "motamii.vercel.app", origin: "https://motamii.vercel.app", authorization: "Bearer token" },
+      method: "POST", headers: { origin: "https://example-game.host", authorization: "Bearer token" },
       body: { prompt: " ".repeat(5001) },
     });
     assert.equal(invalid.statusCode, 400);
