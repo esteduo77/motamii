@@ -239,6 +239,7 @@ test("exports synchronized timeline scheduling for sprite and audio clips", () =
     { type: "tween-sprite", name: "hero", x: 260, duration: 500, easing: "ease-in-out", timelineStartMs: 300 },
     { type: "audio-play", name: "click", src: "assets/click.mp3", volume: 0.7, timelineStartMs: 450, timelineDurationMs: 900 },
     { type: "music-play", src: "assets/music.mp3", volume: 0.4, timelineStartMs: 0 },
+    { type: "video-play", name: "intro", src: "assets/intro.mp4", volume: 0.8, timelineStartMs: 1200, timelineDurationMs: 4500 },
   ];
   const output = generateGameProject({ level, blocks }).files["main.js"];
   assert.doesNotThrow(() => new vm.Script(output));
@@ -248,6 +249,9 @@ test("exports synchronized timeline scheduling for sprite and audio clips", () =
   assert.match(output, /costumeTimelineStarts/);
   assert.match(output, /timelineDurationMs/);
   assert.match(output, /seekMs: elapsed/);
+  assert.match(output, /case "video-play": \{/);
+  assert.match(output, /scheduleTimelineTask\(block\.timelineStartMs, play\)/);
+  assert.match(output, /applyVideoAction\(\{ type: "stop", name: block\.name \|\| "video" \}\)/);
   assert.match(output, /await waitForTimelineTasks\(\)/);
   assert.match(output, /game-playback-toggle/);
   assert.match(output, /game-timeline-seek/);
