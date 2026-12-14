@@ -1113,7 +1113,7 @@ const AUTH_CONFIG = ${safeJson(runtimeAuthConfig)};
           }
           case "generate-email-address": {
             const name = String(block.name || "").trim();
-            if (!/^[\\\\p{L}_$][\\\\p{L}\\\\p{N}_$-]{0,79}$/u.test(name)) throw new Error("Nom de variable d’adresse e-mail invalide.");
+            if (!/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(name)) throw new Error("Nom de variable d’adresse e-mail invalide.");
             const prefix = String(block.prefix || "utilisateur").toLowerCase().replace(/[^a-z0-9-]/g, "").replace(/^-+|-+$/g, "").slice(0, 24) || "utilisateur";
             const token = Array.from({ length: 8 }, () => Math.floor(Math.random() * 10)).join("");
             variables[name] = prefix + "-" + token + "@example.invalid";
