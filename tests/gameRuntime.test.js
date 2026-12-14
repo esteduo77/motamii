@@ -339,6 +339,21 @@ test("exports image appearance, resizing and visibility blocks", () => {
 });
 
 
+test("exports AI generation and summary blocks with response and error variables", () => {
+  const blocks = [
+    { type: "ai-generate", endpoint: "https://example.test/ai", prompt: "Bonjour", model: "default", temperature: 0.4, responseVariable: "answer", statusVariable: "status", errorVariable: "error" },
+    { type: "ai-summarize", endpoint: "https://example.test/ai", prompt: "Texte à résumer", responseVariable: "summary" },
+  ];
+  const output = generateGameProject({ level, blocks }).files["main.js"];
+  assert.doesNotThrow(() => new vm.Script(output));
+  assert.match(output, /case "ai-generate"/);
+  assert.match(output, /await fetch\(parsed\.href/);
+  assert.match(output, /systemPrompt: String\(block\.systemPrompt \|\| ""\)/);
+  assert.match(output, /variables\[responseVariable\] = answer\.slice\(0, 50000\)/);
+  assert.match(output, /variables\[statusVariable\] = "success"/);
+  assert.match(output, /variables\[errorVariable\] = String\(error\?\.message \|\| error\)/);
+});
+
 test("exports video playback and controls with valid generated JavaScript", () => {
   const blocks = [
     { type: "video-play", name: "intro", src: "media/intro.mp4", volume: 0.8, loop: true, controls: true },
