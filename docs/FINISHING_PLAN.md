@@ -11,7 +11,7 @@ Ce plan transforme les écarts constatés dans le dépôt en étapes de travail 
 
 - Le dépôt `motamii` est le dépôt principal et contient les derniers développements. Le glisser-déposer des piles complètes et l’insertion précise dans les piles imbriquées sont couverts par des tests automatisés.
 - `motamii2` est une copie plus ancienne de Motamii, créée le 13 décembre 2026. Ne pas y développer en parallèle.
-- Le dépôt `main` contient les dernières corrections d’export, les validations de connecteurs et l’endpoint IA sécurisé. Les derniers tests CI passent sur le commit `adf99327aebc2614465a5c4eb4fea0943445ba61` (323/323 tests et compilation réussie). Les tests automatiques passent sur le commit `6296ec7c1a930e6d7bc5e9500256d9af097c5972` (323/323 tests, 0 échec, compilation réussie). Le dernier correctif multijoueur a été validé par la CI ; le déploiement Vercel attend la levée de la limite quotidienne de déploiements API.
+- Le dépôt `main` contient les dernières corrections d’export, les validations de connecteurs et l’endpoint IA sécurisé. La CI passe sur le commit `0c1a06b73a40842b9ed00dd560884d352d8f7543` : 343/343 tests réussis, 0 échec et compilation réussie. Le déploiement de ce commit est bloqué par la limite quotidienne de l’API Vercel (100 déploiements/jour) ; le dernier déploiement de production confirmé est antérieur à l’ajout du générateur d’adresse fictive.
 - Au premier audit, la CI échouait : 297 tests exécutés, 285 réussis et 12 échoués. Cette situation a été corrigée pendant l'étape 1.
 - Dernière vérification de l'étape 1 : tous les tests passent et la compilation de production réussit sur le commit `76d10e0924869e78ce855a948db2991beae5cb69`.
 
@@ -100,7 +100,8 @@ Ce plan transforme les écarts constatés dans le dépôt en étapes de travail 
 - [x] Gérer les erreurs du fournisseur, les réponses vides, les limites de prompt et les délais d’attente.
 - [x] Configurer `SUPABASE_URL` et `SUPABASE_ANON_KEY` dans les variables Vercel Production et Preview.
 - [x] Appliquer et vérifier la migration Supabase `motamii_ai_request_limits` ; RLS activée, fonction limitée au rôle authenticated et accès anon refusé.
-- [ ] Configurer `AI_GATEWAY_API_KEY` et `MOTAMII_AI_MODEL` ; le service IA reste désactivé tant que ces deux valeurs privées ne sont pas présentes.
+- [x] Sélectionner `openai/gpt-4.1-mini` dans `MOTAMII_AI_MODEL` pour Production et Preview.
+- [ ] Vérifier la disponibilité de `VERCEL_OIDC_TOKEN` dans les fonctions de production ou configurer une clé `AI_GATEWAY_API_KEY` privée ; aucune clé n’a été créée.
 - [ ] Effectuer une vraie requête IA avec un compte de test et vérifier les quotas.
 - [x] Connecter les blocs Demander à l’IA et Résumer à l’endpoint sécurisé ; transmettre le jeton Supabase depuis l’aperçu et les jeux exportés.
 - [x] Porter le bloc Résumer dans l’aperçu avec une consigne de résumé par défaut lorsqu’elle n’est pas renseignée.
@@ -139,6 +140,8 @@ Ce plan transforme les écarts constatés dans le dépôt en étapes de travail 
 - [ ] Auditer toutes les catégories et toutes les cibles d’export pour compléter la matrice de compatibilité.
 - [ ] Définir la portée réelle de l'export mobile et des scripts/automatisations ; ne pas afficher ces cibles comme prêtes avant leur générateur.
 - [ ] Ajouter des exemples simples : site, formulaire, jeu de plateforme, jeu multi-scènes, jeu multijoueur et application connectée à une API.
+- [x] Ajouter un générateur d’adresse e-mail de démonstration `@example.invalid`, non distribuable, dans l’éditeur, l’aperçu et les exports web/2D.
+- [ ] Créer un vrai service d’envoi e-mail côté serveur après choix d’un fournisseur, d’un domaine et configuration DNS ; ne jamais présenter une adresse fictive comme une boîte réelle.
 - [ ] Vérifier l'import/export des fichiers Motamii et la conservation des scènes, sprites, costumes et blocs.
 
 **Critère de validation :** chaque format annoncé dispose d'un export testable et d'un exemple documenté.
@@ -147,13 +150,14 @@ Ce plan transforme les écarts constatés dans le dépôt en étapes de travail 
 
 **Priorité : finale**
 
-- [x] Exécuter tous les tests unitaires sur le commit `89000bed7347d22501eee40a475b4103926a956f` : 332/332 réussis dans GitHub Actions.
+- [x] Exécuter tous les tests unitaires sur le commit `0c1a06b73a40842b9ed00dd560884d352d8f7543` : 343/343 réussis dans GitHub Actions.
 - [x] Compiler l'application sur ce commit : compilation réussie dans GitHub Actions.
 - [x] Exécuter la compilation de production sur ce commit : réussie.
-- [x] Vérifier le déploiement Vercel de ce commit : état `READY`, cible production, alias `motamii.vercel.app`.
+- [ ] Déployer le commit `0c1a06b73a40842b9ed00dd560884d352d8f7543` : Vercel a refusé la création, limite quotidienne API atteinte ; le domaine de production pointe toujours vers le dernier déploiement antérieur.
 - [ ] Vérifier les parcours principaux dans un navigateur ordinateur, sur iPad et sur téléphone.
 - [ ] Vérifier les exports téléchargés et ouverts dans un navigateur indépendant.
-- [ ] Vérifier les connexions Supabase et les règles de sécurité des données.
+- [x] Vérifier les avertissements de sécurité Supabase : aucune alerte retournée, contrôle de sécurité terminé.
+- [ ] Tester réellement les connexions Supabase et les règles d’accès avec deux comptes de test.
 - [ ] Vérifier le déploiement Vercel et les journaux d'erreurs après publication.
 - [x] Actualiser le README et la feuille de route sur les exports 2D, les blocs non pris en charge et le service IA sécurisé.
 - [ ] Réviser à nouveau les documents après les essais navigateur et l’activation du service IA.
