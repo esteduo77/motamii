@@ -507,3 +507,16 @@ test("exported API requests reject credentials in browser headers", () => {
   assert.match(output, /body\.length > 50000/);
   assert.match(output, /raw\.length > 100000/);
 });
+
+test("exports a media picker block with type and size validation", () => {
+  const output = generateGameProject({
+    level,
+    blocks: [{ type: "media-input", name: "photo", mediaKind: "image" }],
+  }).files["main.js"];
+  assert.match(output, /case "media-input":/);
+  assert.match(output, /chooseGameMedia\(kind\)/);
+  assert.match(output, /file\.size > 8 \* 1024 \* 1024/);
+  assert.match(output, /reader\.readAsDataURL\(file\)/);
+  assert.match(output, /variables\[name \+ "Name"\]/);
+  assert.match(output, /variables\[name \+ "Type"\]/);
+});
