@@ -1916,7 +1916,6 @@ function App() {
 
   return (
     <div className="app-shell">
-      <BlockTutorial />
       <input ref={projectFileInput} type="file" accept=".motamii,.json,application/json" hidden onChange={importProjectFile} />
       <header className="topbar">
         <a className="brand" href="#" aria-label="Motamii Studio"><span className="brand-mark"><Blocks size={21}/></span><span>motamii<span className="brand-light"> studio</span></span></a>
@@ -1929,6 +1928,7 @@ function App() {
         </div>
       </header>
 
+      <BlockTutorial />
       <div className="subbar">
         <nav className="motamii-main-tabs" aria-label="Navigation Motamii"><button className={tab === "blocks" && rightTab !== "sprites" && rightTab !== "costs" ? "motamii-tab-active" : ""} onClick={() => { setTab("blocks"); setRightTab("properties"); }}>Codes</button><button className={rightTab === "sprites" ? "motamii-tab-active" : ""} onClick={() => { setRightTab("sprites"); setWorkspaceView("all"); setPreviewMode("scene"); }}>Icônes d’app</button><button className={rightTab === "costs" ? "motamii-tab-active" : ""} onClick={() => setRightTab("costs")}>Paiement</button></nav>
         <div className="subbar-right"><span className="autosave"><span className="tiny-dot"/> Éditeur visuel</span><div className="workspace-view-actions" role="group" aria-label="Choisir l’espace de travail"><button type="button" className={workspaceView === "preview" ? "workspace-view-button active" : "workspace-view-button"} aria-pressed={workspaceView === "preview"} onClick={() => setWorkspaceView("preview")}>Aperçu</button><button type="button" className={workspaceView === "timeline" ? "workspace-view-button active" : "workspace-view-button"} aria-pressed={workspaceView === "timeline"} onClick={() => setWorkspaceView("timeline")}>Timeline</button><button type="button" className={workspaceView === "code" ? "workspace-view-button active" : "workspace-view-button"} aria-pressed={workspaceView === "code"} onClick={() => setWorkspaceView("code")}>Espaces de code</button><button type="button" className={workspaceView === "all" ? "workspace-view-button active workspace-view-all" : "workspace-view-button workspace-view-all"} aria-pressed={workspaceView === "all"} onClick={() => setWorkspaceView("all")}>Tout</button></div><button className="icon-button" title="Paramètres" onClick={() => notify("Paramètres du projet bientôt disponibles")}><Settings2 size={17}/></button></div>
