@@ -10,7 +10,7 @@ Ce plan transforme les écarts constatés dans le dépôt en étapes de travail 
 
 - Le dépôt `motamii` est le dépôt principal et contient les derniers développements.
 - `motamii2` est une copie plus ancienne de Motamii, créée le 13 décembre 2026. Ne pas y développer en parallèle.
-- La dernière version de `motamii` est publiée sur Vercel en production.
+- La dernière version vérifiée (`c05da5ec79c945f11a73c4bb43bf9be0693dcc35`) est publiée sur Vercel en production ; l’alias `https://motamii.vercel.app` pointe sur ce déploiement.
 - Au premier audit, la CI échouait : 297 tests exécutés, 285 réussis et 12 échoués. Cette situation a été corrigée pendant l'étape 1.
 - Dernière vérification de l'étape 1 : tous les tests passent et la compilation de production réussit sur le commit `76d10e0924869e78ce855a948db2991beae5cb69`.
 
@@ -107,7 +107,9 @@ Ce plan transforme les écarts constatés dans le dépôt en étapes de travail 
 - [ ] Tester l'éditeur sur iPad et sur téléphone : sélection, clavier, zoom, aperçu et panneaux.
 - [ ] Vérifier que la scène entière reste visible dans l'aperçu et que les commandes tactiles sont configurables.
 - [ ] Améliorer les messages d'erreur et les indications lorsqu'une action est impossible.
-- [ ] Compléter le tutoriel de démarrage avec des exemples manipulables.
+- [x] Restaurer le tutoriel animé de démarrage, l’afficher ouvert par défaut et le placer juste sous l’en-tête.
+- [x] Adapter le cadrage de l’aperçu pour afficher toute la scène, centrée, dans les formats ordinateur et téléphone.
+- [ ] Vérifier visuellement ce cadrage et le tutoriel sur de vrais écrans ordinateur, iPad et téléphone.
 
 **Critère de validation :** les opérations essentielles sont réalisables sans souris et sans blocage de défilement.
 
@@ -127,8 +129,9 @@ Ce plan transforme les écarts constatés dans le dépôt en étapes de travail 
 
 **Priorité : finale**
 
-- [ ] Exécuter tous les tests unitaires.
-- [ ] Exécuter la compilation de production.
+- [x] Exécuter tous les tests unitaires sur le commit `c05da5ec79c945f11a73c4bb43bf9be0693dcc35` : GitHub Actions réussie.
+- [x] Exécuter la compilation de production sur ce commit : réussie.
+- [x] Vérifier le déploiement Vercel de ce commit : état `READY`, cible production, alias `motamii.vercel.app`.
 - [ ] Vérifier les parcours principaux dans un navigateur ordinateur, sur iPad et sur téléphone.
 - [ ] Vérifier les exports téléchargés et ouverts dans un navigateur indépendant.
 - [ ] Vérifier les connexions Supabase et les règles de sécurité des données.
