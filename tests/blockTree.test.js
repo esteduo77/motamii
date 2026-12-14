@@ -267,3 +267,18 @@ test("supports scene-entry and sprite-entry event bodies as nested command stack
   assert.equal(inSprite[1].body[0].id, "command");
   assert.deepEqual(inSprite[0].body, []);
 });
+
+
+test("rejects direct root moves that break command connector order", () => {
+  const original = [
+    { id: "command", type: "text", chainId: "main" },
+    { id: "hat", type: "event-click", chainId: "main" },
+  ];
+  assert.equal(moveBlock(original, "hat", { index: 1 }), original);
+  const withCap = [
+    { id: "command", type: "text", chainId: "main" },
+    { id: "cap", type: "stop-script", chainId: "main" },
+    { id: "tail", type: "text", chainId: "main" },
+  ];
+  assert.equal(moveBlock(withCap, "tail", { index: 2 }), withCap);
+});
