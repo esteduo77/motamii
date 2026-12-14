@@ -1,6 +1,7 @@
 # Plan de finition de Motamii Studio
 
 Dernière vérification : 14 décembre 2026  
+Derniers changements : blocs d’export, connexions de blocs et endpoint IA sécurisé.
 Dépôt de référence : `esteduo77/motamii`, branche `main`  
 Site de production : https://motamii.vercel.app
 
@@ -10,7 +11,7 @@ Ce plan transforme les écarts constatés dans le dépôt en étapes de travail 
 
 - Le dépôt `motamii` est le dépôt principal et contient les derniers développements.
 - `motamii2` est une copie plus ancienne de Motamii, créée le 13 décembre 2026. Ne pas y développer en parallèle.
-- La dernière version applicative vérifiée (`15fb5525a4cda34c1c1d340e26d753582a2101c6`) est publiée sur Vercel en production ; l’alias `https://motamii.vercel.app` pointe sur ce déploiement.
+- Le dépôt `main` contient les dernières corrections d’export, les validations de connecteurs et l’endpoint IA sécurisé. Les derniers tests CI passent sur le commit `adf99327aebc2614465a5c4eb4fea0943445ba61` (323/323 tests et compilation réussie). Les modifications IA/quotas plus récentes sont en cours de vérification et doivent encore être redéployées.
 - Au premier audit, la CI échouait : 297 tests exécutés, 285 réussis et 12 échoués. Cette situation a été corrigée pendant l'étape 1.
 - Dernière vérification de l'étape 1 : tous les tests passent et la compilation de production réussit sur le commit `76d10e0924869e78ce855a948db2991beae5cb69`.
 
@@ -96,6 +97,7 @@ Ce plan transforme les écarts constatés dans le dépôt en étapes de travail 
 - [x] Ajouter les quotas persistants Supabase dans un schéma privé (5 requêtes/minute et 30/jour/utilisateur), sans accès direct des rôles publics, ainsi que les limites de taille/durée.
 - [x] Gérer les erreurs du fournisseur, les réponses vides, les limites de prompt et les délais d’attente.
 - [x] Configurer `SUPABASE_URL` et `SUPABASE_ANON_KEY` dans les variables Vercel Production et Preview.
+- [x] Appliquer et vérifier la migration Supabase `motamii_ai_request_limits` ; RLS activée, fonction limitée au rôle authenticated et accès anon refusé.
 - [ ] Configurer `AI_GATEWAY_API_KEY` et `MOTAMII_AI_MODEL` ; le service IA reste désactivé tant que ces deux valeurs privées ne sont pas présentes.
 - [ ] Effectuer une vraie requête IA avec un compte de test et vérifier les quotas.
 - [x] Connecter les blocs Demander à l’IA et Résumer à l’endpoint sécurisé ; transmettre le jeton Supabase depuis l’aperçu et les jeux exportés.
