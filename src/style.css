@@ -1925,3 +1925,11 @@ body { background: #d3d3d3; }
 }
 
 .sprite-script-manager{margin:14px 0;padding:12px;border:1px solid #34394b;border-radius:10px;background:#202433}.sprite-script-manager .sprite-timeline-heading{align-items:flex-start;gap:8px;flex-wrap:wrap}.sprite-script-manager .sprite-timeline-heading>div,.sprite-script-row>div{display:flex;gap:5px;flex-wrap:wrap}.sprite-script-manager button,.sprite-script-row button{border:1px solid #41475b;background:#2a3041;color:#d9dced;border-radius:6px;padding:5px 8px;font-size:10px;cursor:pointer}.sprite-script-manager button:disabled,.sprite-script-row button:disabled{opacity:.4;cursor:not-allowed}.sprite-script-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-top:1px solid #34394b}.sprite-script-row>span{display:flex;flex-direction:column;gap:3px;min-width:0}.sprite-script-row b{font-size:11px;color:#eef0f8}.sprite-script-row small{font-size:9px;color:#9da5ba}
+
+
+/* Gestion de plusieurs sprites dans le créateur. */
+.sprite-project-count{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:8px 0;color:#e5e7f2;font-size:11px}
+.sprite-project-count button{display:inline-flex;align-items:center;gap:5px;border:1px solid #6254a5;border-radius:7px;background:#30294d;color:#eeeaff;padding:7px 10px;font-size:11px;font-weight:650;cursor:pointer}
+.sprite-project-count button:hover{background:#403565}
+.sprite-project-list{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.sprite-project-list span{max-width:100%;overflow-wrap:anywhere;border:1px solid #3b4154;border-radius:999px;background:#272d3d;color:#cbd0df;padding:4px 8px;font-size:10px}
