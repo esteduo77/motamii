@@ -1494,10 +1494,29 @@ function App() {
   const deleteCostume = (id) => { if (spriteCostumes.length <= 1) { notify("Conserve au moins un costume dans la timeline."); return; } const index = spriteCostumes.findIndex((costume) => costume.id === id); const next = spriteCostumes.filter((costume) => costume.id !== id); if (id === activeCostume) setActiveCostume(next[Math.max(0, index - 1)]?.id ?? next[0].id); setSpriteCostumes(next); setSelectedShapeId(null); };
   const addSpritePreset = (name, emoji) => { setSpriteName(name); const shape = { id: Date.now() + Math.random(), type: "emoji", emoji, x: 150, y: 110, color: spriteColor, size: 52 }; updateCostumeShapes((shapes) => [...shapes, shape]); setSelectedShapeId(shape.id); };
 
+  const startNewSprite = () => {
+    const nextNumber = Object.keys(previewSprites).length + 1;
+    let nextName = "Nouveau sprite " + nextNumber;
+    while (Object.prototype.hasOwnProperty.call(previewSprites, nextName)) {
+      nextName = "Nouveau sprite " + (Number(nextName.replace("Nouveau sprite ", "")) + 1);
+    }
+    setSpriteName(nextName);
+    setSpriteCostumes([{ id: Date.now(), name: "Costume 1", shapes: [], durationMs: 180 }]);
+    setActiveCostume(Date.now());
+    setSelectedShapeId(null);
+    setIsCostumePreviewPlaying(false);
+    setSpriteTool("circle");
+    notify("Nouvelle création prête. Dessine ton prochain sprite.");
+  };
+
   const saveSpriteToProject = () => {
     const name = spriteName.trim();
     if (!name) { notify("Donne un nom à ton sprite avant de l’enregistrer."); return; }
     if (name.length > 80) { notify("Le nom du sprite doit contenir 80 caractères maximum."); return; }
+    if (Object.prototype.hasOwnProperty.call(previewSprites, name)) {
+      notify("Un sprite porte déjà ce nom. Choisis un nom différent pour créer un autre sprite.");
+      return;
+    }
     const costumes = spriteCostumes.map((costume) => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(buildCostumeSvg(costume.shapes || [])));
     const costumeDurations = spriteCostumes.map((costume) => Math.min(5000, Math.max(40, Number(costume.durationMs) || 180)));
     const appearance = costumes[0] || "⭐";
@@ -1581,6 +1600,8 @@ function App() {
   const spritePanel = <div className="sprite-studio">
     <div className="sprite-studio-heading"><div><small>ATELIER GRAPHIQUE</small><h3>Créateur de sprites</h3></div><Palette size={20}/></div>
     <label className="field-label">Nom du sprite<input value={spriteName} onChange={(e) => setSpriteName(e.target.value)} /></label>
+    <div className="sprite-project-count"><b>{Object.keys(previewSprites).length} sprite{Object.keys(previewSprites).length > 1 ? "s" : ""} dans le projet</b><button type="button" onClick={startNewSprite}><Plus size={13}/> Nouveau sprite</button></div>
+    {Object.keys(previewSprites).length > 0 && <div className="sprite-project-list" aria-label="Sprites déjà enregistrés">{Object.values(previewSprites).map((sprite) => <span key={sprite.name}>{sprite.name}</span>)}</div>}
     <div className="sprite-toolbar">{[["select","Sélection",Move],["circle","Cercle",Circle],["rect","Rectangle",Square],["star","Étoile",Star],["eraser","Gomme",Eraser]].map(([tool,label,Icon]) => <button key={tool} className={spriteTool === tool ? "selected-tool" : ""} onClick={() => setSpriteTool(tool)}><Icon size={14}/>{label}</button>)}<label className="sprite-color"><input type="color" value={spriteColor} onChange={(e) => setSpriteColor(e.target.value)}/></label></div>
     <div className={"sprite-drawing-board bg-" + spriteBackground}><svg viewBox="0 0 300 220" role="img" aria-label="Zone de dessin du sprite" onClick={addSpriteShape} onPointerMove={moveSelectedShape} onPointerUp={stopMovingShape} onPointerCancel={stopMovingShape}>
       {currentCostume?.shapes.map((shape) => <g key={shape.id} data-shape-id={shape.id} onPointerDown={(event) => interactWithShape(event, shape)} style={{cursor:spriteTool==="eraser"?"not-allowed":spriteTool==="select"?"move":"pointer"}}>
