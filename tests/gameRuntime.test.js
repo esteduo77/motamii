@@ -416,7 +416,7 @@ test("exports video playback and controls with valid generated JavaScript", () =
   assert.match(output, /player\.remove\(\)/);
   assert.match(output, /videoPlayers\.delete\(action\.name\)/);
   assert.match(output, /removeAttribute\("src"\)/);
-  assert.match(output, /window\.addEventListener\("pagehide", cleanupGameMedia/);
+  assert.match(output, /window\.addEventListener\("pagehide", \(\) =>/);\n  assert.match(output, /cleanupGameRealtime\(\)/);
   assert.match(output, /audioPlayers\.clear\(\)/);
   assert.match(output, /videoPlayers\.clear\(\)/);
 });
