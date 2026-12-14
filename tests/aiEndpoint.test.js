@@ -8,7 +8,7 @@ function responseRecorder() {
     headers: {},
     body: null,
     setHeader(name, value) { this.headers[name] = value; },
-    end(value) { this.body = JSON.parse(value); },
+    end(value) { this.body = value ? JSON.parse(value) : null; },
   };
 }
 
