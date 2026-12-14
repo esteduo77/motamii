@@ -322,7 +322,7 @@ test("keeps timeline media and tweens schedulable inside loops and conditions", 
     { type: "repeat", value: 2, body: [
       { type: "tween-sprite", name: "hero", x: 220, duration: 400, timelineStartMs: 100 },
     ] },
-    { type: "if", condition: { left: 1, operator: "==", right: 1 }, then: [
+    { type: "condition", value: "score == 1", then: [
       { type: "audio-play", name: "success", src: "success.mp3", timelineStartMs: 250, timelineDurationMs: 600 },
     ], else: [
       { type: "video-play", name: "fallback", src: "fallback.mp4", timelineStartMs: 250, timelineDurationMs: 1200 },
@@ -646,8 +646,8 @@ test("exports text input, email validation and demo-only phone placeholders", ()
     level,
     blocks: [
       { type: "input", name: "answer", prompt: "Ton choix ?", inputKind: "text" },
-      { type: "validate-email", name: "emailValid", address: { kind: "variable", name: "email" } },
-      { type: "generate-phone-number", name: "demoPhone" },
+      { type: "validate-email", value: "emailValid", address: "$email" },
+      { type: "generate-phone-number", value: "demoPhone" },
     ],
   });
   const source = files["main.js"];
