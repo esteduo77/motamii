@@ -12,7 +12,7 @@ import { generateWebProject } from "./engine/blockEngine.js";
 import { generateGameProject } from "./engine/gameRuntime.js";
 import { convertEditorBlocks, getEditorEventHandlers, runEditorProject } from "./engine/editorRuntime.js";
 import { createPlaybackClock, runBlocks, stepPhysicsWorld } from "./engine/blockRuntime.js";
-import { findBlock as findBlockInTree, moveBlock, moveBlockToChain, moveBlockWithinChain, moveBlockRelativeToChain, insertBlockRelativeToChain, insertBlockIntoSlot, getBlockConnectionProfile, canConnectBlocks, moveConnectedStackRelativeToChain, moveConnectedStackToTarget } from "./engine/blockTree.js";
+import { findBlock as findBlockInTree, moveBlock, moveBlockToChain, moveBlockWithinChain, moveBlockRelativeToChain, insertBlockRelativeToChain, insertBlockIntoSlot, getBlockConnectionProfile, canConnectBlocks, moveConnectedStackRelativeToChain, moveConnectedStackToTarget, insertBlockRelativeToTarget } from "./engine/blockTree.js";
 import { estimateProjectCosts, getCostServiceCatalog } from "./engine/costEstimator.js";
 import { getHorizontalSpeed, isJumpKey } from "./engine/gameControls.js";
 import { validateApiConnection, testPublicApiRequest } from "./engine/apiConnections.js";
@@ -771,7 +771,9 @@ function App() {
     if (!parentId) { next.chainId = destinationChainId || activeChainId || "main"; setBlocks((old) => { const updated = placement?.targetId ? insertBlockRelativeToChain(old, next, placement.targetId, placement.position, next.chainId) : [...old, next]; if (updated === old) notify("Connexion incompatible : ce bloc ne peut pas être placé ici."); return updated; }); }
     else {
       setBlocks((old) => {
-        const updated = insertBlockIntoSlot(old, parentId, branch, next);
+        const updated = placement?.targetId
+          ? insertBlockRelativeToTarget(old, next, placement.targetId, placement.position, destinationChainId || activeChainId || "main")
+          : insertBlockIntoSlot(old, parentId, branch, next);
         if (updated === old) notify("Ce bloc n’est pas compatible avec cet emplacement.");
         return updated;
       });
@@ -910,7 +912,7 @@ function App() {
     const position = rect && event.clientY >= rect.top + rect.height / 2 ? "after" : "before";
     if (typeof source === "string" && source.startsWith("new:")) {
       addBlock(source.slice(4), target.parentId ?? null, target.slot ?? "then", destinationChainId,
-        target.parentId == null && targetId ? { targetId, position } : null);
+        targetId ? { targetId, position } : null);
     } else {
       setBlocks((old) => {
         const updated = targetId
