@@ -294,6 +294,95 @@ const AUTH_CONFIG = ${safeJson(runtimeAuthConfig)};
     catch (error) { variables[statusVariable] = "error: " + String(error?.message || error).slice(0, 400); }
   }
 
+  let realtimeClientPromise = null;
+  const roomSubscriptions = new Map();
+  const roomSyncLoops = new Map();
+  async function getRealtimeClient() {
+    if (!authSession?.access_token || !authSession?.user?.id) throw new Error("Connecte un utilisateur avant d’utiliser le multijoueur.");
+    const config = requireAuthConfig();
+    if (!realtimeClientPromise) {
+      realtimeClientPromise = import("https://esm.sh/@supabase/supabase-js@2")
+        .then(({ createClient }) => createClient(config.endpoint, config.publicKey, {
+          auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+          global: { headers: { "X-Client-Info": "motamii-game-runtime" } },
+        }))
+        .catch((error) => { realtimeClientPromise = null; throw new Error("Impossible de charger le client temps réel Supabase : " + String(error?.message || error).slice(0, 240)); });
+    }
+    const client = await realtimeClientPromise;
+    if (authSession.refresh_token && Number(authSession.expires_at || 0) * 1000 <= Date.now() + 60000) {
+      const refreshed = await authRequest("/auth/v1/token?grant_type=refresh_token", { method: "POST", body: { refresh_token: authSession.refresh_token } });
+      if (!refreshed?.access_token) throw new Error("La session Supabase n’a pas pu être renouvelée.");
+      authSession = { ...authSession, ...refreshed, expires_at: refreshed.expires_at || Math.floor(Date.now() / 1000 + Number(refreshed.expires_in || 3600)) };
+    }
+    await client.realtime.setAuth(authSession.access_token);
+    return client;
+  }
+  function roomUuid(value) {
+    const id = String(value || "").trim();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) throw new Error("Identifiant de salon invalide.");
+    return id;
+  }
+  async function roomRequest(path, options = {}) {
+    if (!authSession?.access_token) throw new Error("Connecte un utilisateur avant d’utiliser les salons.");
+    return authRequest(path, { ...options, authenticated: true });
+  }
+  async function stopRoomSubscription(roomId) {
+    const id = roomUuid(roomId);
+    const stop = roomSubscriptions.get(id);
+    roomSubscriptions.delete(id);
+    if (stop) await stop();
+    const timer = roomSyncLoops.get(id);
+    if (timer) { clearInterval(timer); roomSyncLoops.delete(id); }
+  }
+  async function subscribeGameRoom(roomId, block) {
+    const id = roomUuid(roomId);
+    await stopRoomSubscription(id);
+    const client = await getRealtimeClient();
+    const channel = client.channel("motamii-room:" + id, { config: { private: true, presence: { key: String(authSession.user.id) } } });
+    channel
+      .on("postgres_changes", { event: "*", schema: "public", table: "motamii_game_room_events", filter: "room_id=eq." + id }, (change) => {
+        const row = change.new || change.old || {};
+        if (row.event_name) variables[block.eventVariable || "lastRoomEvent"] = { name: row.event_name, payload: row.payload ?? null, senderId: row.sender_id || null, createdAt: row.created_at || null };
+        if (row.event_name === "motamii_state_sync") variables[block.stateVariable || "remoteGameState"] = row.payload?.state ?? row.payload ?? null;
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "motamii_game_room_players", filter: "room_id=eq." + id }, async () => {
+        try {
+          const query = new URLSearchParams({ select: "user_id,player_role,joined_at", room_id: "eq." + id, order: "joined_at.asc" });
+          variables[block.playersVariable || "roomPlayers"] = await roomRequest("/rest/v1/motamii_game_room_players?" + query.toString());
+        } catch (error) { variables[block.statusVariable || "roomStatus"] = "error: " + String(error?.message || error).slice(0, 300); }
+      })
+      .on("presence", { event: "sync" }, () => {
+        variables[block.presenceVariable || "roomPresence"] = Object.values(channel.presenceState() || {}).flat();
+      })
+      .on("presence", { event: "join" }, () => { variables[block.presenceVariable || "roomPresence"] = Object.values(channel.presenceState() || {}).flat(); })
+      .on("presence", { event: "leave" }, () => { variables[block.presenceVariable || "roomPresence"] = Object.values(channel.presenceState() || {}).flat(); });
+    const unsubscribe = await new Promise((resolve, reject) => {
+      let settled = false;
+      channel.subscribe(async (status, error) => {
+        if (status === "SUBSCRIBED") {
+          try {
+            await channel.track({ user_id: authSession.user.id, online_at: new Date().toISOString() });
+            variables[block.statusVariable || "roomStatus"] = "connected";
+            if (!settled) { settled = true; resolve(async () => { await client.removeChannel(channel); }); }
+          } catch (trackError) {
+            variables[block.statusVariable || "roomStatus"] = "error: " + String(trackError?.message || trackError).slice(0, 300);
+            if (!settled) { settled = true; reject(trackError); }
+          }
+        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+          variables[block.statusVariable || "roomStatus"] = "reconnecting";
+          if (!settled) { settled = true; reject(error || new Error("Connexion temps réel impossible.")); }
+        } else if (status === "CLOSED") {
+          variables[block.statusVariable || "roomStatus"] = "disconnected";
+          if (!settled) { settled = true; reject(error || new Error("Canal fermé avant connexion.")); }
+        }
+      });
+    });
+    roomSubscriptions.set(id, unsubscribe);
+    const query = new URLSearchParams({ select: "user_id,player_role,joined_at", room_id: "eq." + id, order: "joined_at.asc" });
+    variables[block.playersVariable || "roomPlayers"] = await roomRequest("/rest/v1/motamii_game_room_players?" + query.toString());
+    variables[block.presenceVariable || "roomPresence"] = Object.values(channel.presenceState() || {}).flat();
+    return true;
+  }
   async function chooseGameMedia(kind = "all") {
     const accepted = {
       image: "image/png,image/jpeg,image/webp,image/gif",
@@ -591,6 +680,94 @@ const AUTH_CONFIG = ${safeJson(runtimeAuthConfig)};
               const query = new URLSearchParams({ app_id: "eq." + String(block.appId || ""), variable_key: "eq." + String(block.key || "") });
               await authRequest("/rest/v1/motamii_user_variables?" + query.toString(), { method: "DELETE", authenticated: true });
             });
+            break;
+          }
+          case "room-create": {
+            const statusVariable = block.statusVariable || "roomStatus";
+            try {
+              if (!authSession?.access_token) throw new Error("Connecte un utilisateur avant de créer un salon.");
+              const room = await roomRequest("/rest/v1/rpc/motamii_create_game_room", { method: "POST", body: {
+                p_app_id: String(block.appId || "").trim(), p_room_name: String(block.roomName || "Salon de jeu").trim(), p_max_players: Number(block.maxPlayers || 8),
+              } });
+              const result = Array.isArray(room) ? room[0] : room;
+              if (!result?.room_id || !result?.room_code) throw new Error("Supabase n’a pas retourné les informations du salon.");
+              variables[block.roomVariable || "gameRoom"] = result;
+              variables[block.codeVariable || "roomCode"] = result.room_code;
+              variables[statusVariable] = "created";
+            } catch (error) { variables[statusVariable] = "error: " + String(error?.message || error).slice(0, 400); }
+            break;
+          }
+          case "room-join": {
+            const statusVariable = block.statusVariable || "roomStatus";
+            try {
+              const room = await roomRequest("/rest/v1/rpc/motamii_join_game_room", { method: "POST", body: { p_room_code: String(valueOf(block.roomCode) || "").trim() } });
+              const result = Array.isArray(room) ? room[0] : room;
+              if (!result?.room_id) throw new Error("Salon introuvable ou complet.");
+              variables[block.roomVariable || "gameRoom"] = result;
+              variables[statusVariable] = "joined";
+            } catch (error) { variables[statusVariable] = "error: " + String(error?.message || error).slice(0, 400); }
+            break;
+          }
+          case "room-leave": {
+            const statusVariable = block.statusVariable || "roomStatus";
+            try {
+              const roomId = valueOf(block.roomId);
+              await roomRequest("/rest/v1/rpc/motamii_leave_game_room", { method: "POST", body: { p_room_id: roomUuid(roomId) } });
+              await stopRoomSubscription(roomId);
+              variables[statusVariable] = "left";
+            } catch (error) { variables[statusVariable] = "error: " + String(error?.message || error).slice(0, 400); }
+            break;
+          }
+          case "room-get-players": {
+            const statusVariable = block.statusVariable || "roomStatus";
+            try {
+              const roomId = roomUuid(valueOf(block.roomId));
+              const query = new URLSearchParams({ select: "user_id,player_role,joined_at", room_id: "eq." + roomId, order: "joined_at.asc" });
+              variables[block.playersVariable || "roomPlayers"] = await roomRequest("/rest/v1/motamii_game_room_players?" + query.toString());
+              variables[statusVariable] = "ok";
+            } catch (error) { variables[statusVariable] = "error: " + String(error?.message || error).slice(0, 400); }
+            break;
+          }
+          case "room-send-event": {
+            const statusVariable = block.statusVariable || "roomStatus";
+            try {
+              const roomId = roomUuid(valueOf(block.roomId));
+              const eventName = String(block.eventName || "").trim();
+              const payload = valueOf(block.payload) ?? {};
+              if (!/^[A-Za-z0-9_.:-]{1,64}$/.test(eventName) || JSON.stringify(payload).length > 16000) throw new Error("Événement invalide ou trop volumineux.");
+              await roomRequest("/rest/v1/motamii_game_room_events", { method: "POST", headers: { Prefer: "return=minimal" }, body: {
+                room_id: roomId, sender_id: authSession.user.id, event_name: eventName, payload,
+              } });
+              variables[statusVariable] = "sent";
+            } catch (error) { variables[statusVariable] = "error: " + String(error?.message || error).slice(0, 400); }
+            break;
+          }
+          case "room-listen": {
+            const statusVariable = block.statusVariable || "roomStatus";
+            try { await subscribeGameRoom(valueOf(block.roomId), block); }
+            catch (error) { variables[statusVariable] = "error: " + String(error?.message || error).slice(0, 400); }
+            break;
+          }
+          case "room-sync-state": {
+            const statusVariable = block.statusVariable || "roomStatus";
+            try {
+              const roomId = roomUuid(valueOf(block.roomId));
+              const intervalMs = Math.max(100, Math.min(2000, Number(block.intervalMs || 250)));
+              const stateValue = valueOf(block.state);
+              const sendState = async () => {
+                if (!authSession?.access_token || stopped) return;
+                const encoded = JSON.stringify(stateValue ?? null);
+                if (encoded.length > 16000) throw new Error("État synchronisé trop volumineux.");
+                await roomRequest("/rest/v1/motamii_game_room_events", { method: "POST", headers: { Prefer: "return=minimal" }, body: {
+                  room_id: roomId, sender_id: authSession.user.id, event_name: "motamii_state_sync", payload: { state: stateValue ?? null },
+                } });
+              };
+              const previous = roomSyncLoops.get(roomId);
+              if (previous) clearInterval(previous);
+              await sendState();
+              roomSyncLoops.set(roomId, setInterval(() => { sendState().catch((error) => { variables[statusVariable] = "error: " + String(error?.message || error).slice(0, 300); }); }, intervalMs));
+              variables[statusVariable] = "syncing";
+            } catch (error) { variables[statusVariable] = "error: " + String(error?.message || error).slice(0, 400); }
             break;
           }
           case "api-request": {
