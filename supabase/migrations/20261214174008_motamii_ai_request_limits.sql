@@ -12,7 +12,7 @@ create table if not exists private.motamii_ai_request_limits (
 alter table private.motamii_ai_request_limits enable row level security;
 revoke all on private.motamii_ai_request_limits from public, anon, authenticated;
 
-create or replace function public.motamii_consume_ai_quota()
+create or replace function private.motamii_consume_ai_quota()
 returns jsonb
 language plpgsql
 security definer
@@ -50,6 +50,19 @@ begin
     'daily_count', daily_count
   );
 end;
+$$;
+
+grant usage on schema private to authenticated;
+revoke all on function private.motamii_consume_ai_quota() from public, anon;
+grant execute on function private.motamii_consume_ai_quota() to authenticated;
+
+create or replace function public.motamii_consume_ai_quota()
+returns jsonb
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.motamii_consume_ai_quota();
 $$;
 
 revoke all on function public.motamii_consume_ai_quota() from public, anon;
