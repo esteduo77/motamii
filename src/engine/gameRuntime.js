@@ -1325,7 +1325,8 @@ const AUTH_CONFIG = ${safeJson(runtimeAuthConfig)};
             const background = String(block.background || "").trim();
             if (!background || background.length > 100) throw new Error("Arrière-plan invalide.");
             LEVEL.scenes[activeSceneId].background = background;
-            viewport.style.background = background;
+            delete LEVEL.scenes[activeSceneId].backgroundImage;
+            applySceneBackground(LEVEL.scenes[activeSceneId]);
             renderNavigation();
             break;
           }
@@ -1605,6 +1606,16 @@ const AUTH_CONFIG = ${safeJson(runtimeAuthConfig)};
     addAppearance(node, costume || sprite.appearance);
   }
 
+  function applySceneBackground(scene) {
+    const background = String(scene?.background || "#fff");
+    const image = typeof scene?.backgroundImage === "string" ? scene.backgroundImage : "";
+    viewport.style.backgroundColor = background;
+    viewport.style.backgroundImage = image ? "url(" + JSON.stringify(image) + ")" : "none";
+    viewport.style.backgroundPosition = "center";
+    viewport.style.backgroundSize = "cover";
+    viewport.style.backgroundRepeat = "no-repeat";
+  }
+
   function renderNavigation() {
     navigation.replaceChildren();
     for (const scene of Object.values(LEVEL.scenes)) {
@@ -1675,7 +1686,7 @@ const AUTH_CONFIG = ${safeJson(runtimeAuthConfig)};
       }
     }
     keys.clear();
-    viewport.style.background = LEVEL.scenes[sceneId].background || "#fff";
+    applySceneBackground(LEVEL.scenes[sceneId]);
     for (const entry of sprites.values()) {
       entry.node.hidden = entry.sprite.visible === false || (entry.sprite.sceneId || "scene-1") !== sceneId;
     }
