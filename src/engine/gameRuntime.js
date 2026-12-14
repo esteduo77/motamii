@@ -130,6 +130,8 @@ const AUTH_CONFIG = ${safeJson(runtimeAuthConfig)};
   const timelineTasks = [];
   const mediaTimelineOffsets = new Map();
   const mediaTimelineTiming = new WeakMap();
+  const activeMediaBlocks = new Map();
+  const activeTimelineTweens = new Map();
   const playbackToggle = document.getElementById("game-playback-toggle");
   const timelineSeek = document.getElementById("game-timeline-seek");
   const timelinePosition = document.getElementById("game-timeline-position");
@@ -262,6 +264,67 @@ const AUTH_CONFIG = ${safeJson(runtimeAuthConfig)};
     const timing = { start, duration };
     if (block && typeof block === "object") mediaTimelineTiming.set(block, timing);
     return timing;
+  }
+
+  function scheduleMediaBlock(block, fromTime = timelineElapsed()) {
+    const timing = resolveMediaTimeline(block);
+    if (fromTime >= timing.start + timing.duration) return;
+    const scheduledStart = Math.max(timing.start, fromTime);
+    const seekMs = Math.max(0, fromTime - timing.start);
+    if (block.type === "video-play") {
+      const name = block.name || "video";
+      scheduleTimelineTask(scheduledStart, () => {
+        applyVideoAction({ type: "play", name, src: block.src, volume: block.volume, loop: block.loop, controls: block.controls, seekMs });
+      });
+      scheduleTimelineTask(timing.start + timing.duration, () => applyVideoAction({ type: "stop", name }));
+      return;
+    }
+    const channel = block.type === "music-play" ? "music" : "sound";
+    const name = channel === "music" ? "music" : block.name;
+    scheduleTimelineTask(scheduledStart, () => {
+      applyAudioAction({ type: "play", channel, name, src: block.src, volume: block.volume, loop: channel === "music" || block.loop, seekMs });
+    });
+    scheduleTimelineTask(timing.start + timing.duration, () => applyAudioAction({ type: "stop", channel, name }));
+  }
+
+  function scheduleTimelineTween(block) {
+    const entry = sprites.get(String(block.name || "sprite"));
+    if (!entry) return;
+    const duration = Number(block.duration), fields = ["x", "y", "width", "height", "degrees"];
+    const targets = fields.filter((field) => block[field] !== undefined);
+    if (!Number.isFinite(duration) || duration < 40 || duration > 10000 || !targets.length || !["linear", "ease-in", "ease-out", "ease-in-out"].includes(block.easing || "linear")) return;
+    const starts = Object.fromEntries(targets.map((field) => [field, field === "degrees" ? Number(entry.sprite.direction) || 0 : Number(entry.sprite[field] ?? (field === "width" || field === "height" ? entry.sprite.radius * 2 : 0))]));
+    const ends = Object.fromEntries(targets.map((field) => [field, Number(block[field])]));
+    if (targets.some((field) => !Number.isFinite(ends[field]) || (["width", "height"].includes(field) && (ends[field] < 1 || ends[field] > 2000)))) return;
+    const generation = timelineGeneration;
+    const animate = async () => {
+      if (generation !== timelineGeneration) return;
+      const elapsed = block.timelineStartMs === undefined ? 0 : Math.max(0, timelineElapsed() - Number(block.timelineStartMs));
+      if (elapsed >= duration) {
+        for (const field of targets) { if (field === "degrees") entry.sprite.direction = ((ends[field] % 360) + 360) % 360; else entry.sprite[field] = ends[field]; }
+        renderSprite(entry); return;
+      }
+      const remaining = duration - elapsed;
+      const steps = Math.max(1, Math.ceil(remaining / 16));
+      const ease = (t) => block.easing === "ease-in" ? t * t : block.easing === "ease-out" ? 1 - (1 - t) * (1 - t) : block.easing === "ease-in-out" ? t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2 : t;
+      const initialProgress = elapsed / duration;
+      for (let step = 1; step <= steps && !stopped && generation === timelineGeneration; step += 1) {
+        const progress = ease(initialProgress + (1 - initialProgress) * step / steps);
+        for (const field of targets) {
+          const value = starts[field] + (ends[field] - starts[field]) * progress;
+          if (field === "degrees") entry.sprite.direction = ((value % 360) + 360) % 360; else entry.sprite[field] = value;
+        }
+        renderSprite(entry);
+        await timelineSleep(Math.min(16, remaining / steps), generation);
+        if (generation !== timelineGeneration) return;
+      }
+    };
+    return block.timelineStartMs !== undefined ? scheduleTimelineTask(block.timelineStartMs, animate) : animate();
+  }
+
+  function rescheduleTimelineActions(targetTime) {
+    for (const block of activeMediaBlocks.values()) scheduleMediaBlock(block, targetTime);
+    for (const block of activeTimelineTweens.values()) scheduleTimelineTween(block);
   }
 
   function valueOf(input) {
