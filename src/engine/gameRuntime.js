@@ -12,7 +12,23 @@ export function generateGameProject({ name = "Jeu Motamii", level, blocks = [], 
   const runtimeAuthConfig = authConfig ? validateAuthConfig(authConfig) : null;
   if (runtimeAuthConfig && runtimeAuthConfig.provider !== "supabase") throw new Error("Les jeux exportés prennent actuellement en charge Supabase Auth uniquement.");
   const compiled = convertEditorBlocks(blocks);
-  const eventHandlers = getEditorEventHandlers(blocks).map(({ type, key, sceneId, spriteName, blocks: body }) => ({ type, key, sceneId, spriteName, blocks: body }));
+  const supportedEventTypes = new Set([
+    "event-key-down", "event-key-up", "event-click", "event-double-click",
+    "event-pointer-down", "event-pointer-up", "event-scene-enter", "event-sprite-enter",
+  ]);
+  const eventBlocks = blocks.filter((block) => block && String(block.type || "").startsWith("event-"));
+  const unsupportedEvents = eventBlocks
+    .filter((block) => !supportedEventTypes.has(block.type))
+    .map((block) => "Événement non pris en charge : " + block.type);
+  const eventRecords = getEditorEventHandlers(blocks);
+  const eventWarnings = eventRecords.flatMap((handler) => handler.warnings || []);
+  const exportWarnings = [...compiled.warnings, ...eventWarnings, ...unsupportedEvents];
+  if (exportWarnings.length) {
+    const error = new Error("Export interrompu : certains blocs ne sont pas pris en charge dans les jeux 2D. " + exportWarnings.join(" "));
+    error.warnings = exportWarnings;
+    throw error;
+  }
+  const eventHandlers = eventRecords.map(({ type, key, sceneId, spriteName, blocks: body }) => ({ type, key, sceneId, spriteName, blocks: body }));
   const escape = (value) => String(value).replace(/[&<>"']/g, (character) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
   })[character]);
