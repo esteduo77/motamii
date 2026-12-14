@@ -614,6 +614,12 @@ test("exports Supabase realtime room blocks in standalone games", () => {
   assert.match(output, /import\("https:\/\/esm\.sh\/@supabase\/supabase-js@2"\)/);
   assert.match(output, /channel\.track\(/);
   assert.match(output, /motamii_state_sync/);
+  assert.match(output, /const stateValue = valueOf\(block\.state\)/);
+  assert.match(output, /let sendingState = false/);
+  assert.match(output, /async function cleanupGameRealtime\(\)/);
+  assert.match(output, /Promise\.allSettled\(stops\.map/);
+  assert.match(output, /void cleanupGameRealtime\(\)/);
+  assert.match(output, /pagehide/);
 });
 
 test("rejects secret keys when preparing a game export", () => {
