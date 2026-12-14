@@ -206,7 +206,7 @@ export function createSupabaseAuthClient(config, options = {}) {
       await request("/rest/v1/motamii_user_variables?on_conflict=user_id%2Capp_id%2Cvariable_key", {
         method: "POST", authenticated: true,
         headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
-        body: { app_id: application, variable_key: variableKey, value, updated_at: new Date().toISOString() },
+        body: { user_id: session.user.id, app_id: application, variable_key: variableKey, value: value === undefined ? null : value, updated_at: new Date().toISOString() },
       });
       return true;
     },
