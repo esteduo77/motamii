@@ -862,9 +862,18 @@ const AUTH_CONFIG = ${safeJson(runtimeAuthConfig)};
           case "list-create": lists[block.name] = []; break;
           case "list-add": if (!Array.isArray(lists[block.name])) lists[block.name] = []; lists[block.name].push(valueOf(block.value)); break;
           case "list-remove": if (Array.isArray(lists[block.name])) lists[block.name].splice(block.index, 1); break;
-          case "video-play":
-            applyVideoAction({ type: "play", name: block.name || "video", src: block.src, volume: block.volume, loop: block.loop, controls: block.controls });
+          case "video-play": {
+            const play = () => {
+              const elapsed = block.timelineStartMs === undefined ? 0 : Math.max(0, timelineElapsed() - Number(block.timelineStartMs));
+              const duration = Number(block.timelineDurationMs);
+              if (block.timelineStartMs !== undefined && Number.isFinite(duration) && duration > 0 && elapsed >= duration) return;
+              applyVideoAction({ type: "play", name: block.name || "video", src: block.src, volume: block.volume, loop: block.loop, controls: block.controls, seekMs: elapsed });
+              if (Number.isFinite(duration) && duration > 0) scheduleTimelineTask(Number(block.timelineStartMs || 0) + duration, () => applyVideoAction({ type: "stop", name: block.name || "video" }));
+            };
+            if (block.timelineStartMs !== undefined) scheduleTimelineTask(block.timelineStartMs, play);
+            else applyVideoAction({ type: "play", name: block.name || "video", src: block.src, volume: block.volume, loop: block.loop, controls: block.controls });
             break;
+          }
           case "video-pause":
           case "video-resume":
           case "video-stop":
