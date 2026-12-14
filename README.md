@@ -2,6 +2,10 @@
 
 Motamii Studio est un éditeur visuel en blocs destiné à une équipe, pour produire des fichiers de code sans devoir tout écrire à la main.
 
+## Service IA sécurisé
+
+Les blocs IA utilisent `/api/ai`, une fonction Vercel côté serveur. Les demandes exigent une session Supabase valide et sont limitées à 5 requêtes par minute et 30 par jour par utilisateur via Upstash. Le modèle et la clé AI Gateway restent côté serveur. Le service reste désactivé tant que ses variables privées ne sont pas configurées. Ne place jamais de mot de passe, de donnée personnelle ou de clé secrète dans une consigne IA. La configuration est décrite dans [docs/AI_SETUP.md](docs/AI_SETUP.md).
+
 ## Exécution dans l'éditeur
 
 `src/engine/editorRuntime.js` convertit les blocs visuels en instructions du runtime commun. Les conditions, répétitions, variables, attentes et sorties texte sont exécutées dans l'ordre, y compris à plusieurs niveaux d'imbrication. Les blocs non pris en charge sont listés dans les avertissements d'exécution. Des tests dédiés couvrent la conversion, les conditions, les limites et les extensions indisponibles.
@@ -28,7 +32,7 @@ Le moteur résout aussi les contacts circulaires entre sprites physiques d'une m
 
 La catégorie « Mouvement & interaction » comprend deux nouveaux blocs. **Si deux objets se touchent** compare les cercles de collision de deux sprites (distance entre centres et somme des rayons) et exécute la branche « SI CONTACT » ou « SINON ». Les sprites doivent appartenir à la même scène. Le rayon se règle sur le bloc « Créer un objet » (20 pixels par défaut).
 
-**Garder dans le terrain** contraint la position d’un sprite à une zone rectangulaire configurable (X/Y minimum et maximum). Le rayon de collision est pris en compte pour éviter que le bord du sprite dépasse. Ces blocs sont exécutés lorsqu’ils sont atteints dans le script ; ils ne constituent pas encore un moteur physique continu et ne génèrent pas de rebond automatique. Le support dans l’export autonome des jeux reste à réaliser.
+**Garder dans le terrain** contraint la position d’un sprite à une zone rectangulaire configurable (X/Y minimum et maximum). Le rayon de collision est pris en compte pour éviter que le bord du sprite dépasse. Ces blocs sont exécutés lorsqu’ils sont atteints dans le script ; ils ne constituent pas encore un moteur physique continu et ne génèrent pas de rebond automatique. Ils sont convertis et exécutés dans l’export autonome des jeux 2D.
 
 ## Plateformes et contrôles de jeu 2D
 
@@ -38,11 +42,11 @@ La physique continue détecte l’atterrissage lorsqu’un sprite descend et tra
 
 Le bloc **Régler la vitesse horizontale** définit `vx` en pixels par seconde : une valeur négative déplace le personnage vers la gauche, une valeur positive vers la droite. Les plateformes sont isolées par scène et fonctionnent dans la simulation continue ainsi que dans le bloc de pas physique explicite.
 
-Limites actuelles : plateformes rectangulaires horizontales uniquement, sans pentes, plateformes mobiles, collisions latérales ou formes complexes. La physique et les plateformes sont disponibles dans l’aperçu de Motamii ; leur export autonome dans un jeu reste à réaliser.
+Limites actuelles : plateformes rectangulaires horizontales uniquement, sans pentes, plateformes mobiles, collisions latérales ou formes complexes. La physique, les plateformes et les contrôles clavier/tactiles sont inclus dans le runtime autonome ; leur comportement doit encore être validé dans des navigateurs réels.
 
 
 
-La caméra 2D de l’aperçu suit le personnage contrôlé et centre son affichage autour de lui, avec un défilement horizontal et vertical. Les dimensions du monde sont réglables dans la barre de scène (largeur et hauteur, de 640 à 10 000 pixels) ; la caméra est limitée aux bords de la carte et reste calée sur un bord lorsque le monde est plus petit que la fenêtre. La caméra agit uniquement dans l’aperçu intégré ; le suivi de caméra n’est pas encore inclus dans l’export autonome.Les jeux de plateforme peuvent maintenant être contrôlés directement au clavier dans l’aperçu. Sélectionne le personnage physique dans la barre de scène (ou laisse la sélection automatique) : **← / →** ou **A / D** règlent sa vitesse horizontale (220 pixels par seconde), et **Espace** déclenche un saut uniquement lorsqu’il est au sol. Relâcher les touches de déplacement arrête le mouvement horizontal ; perdre le focus de l’aperçu libère aussi les touches pour éviter qu’un personnage continue à avancer. Les déclencheurs personnalisés « Touche enfoncée » et « Touche relâchée » continuent de fonctionner en parallèle. Ces commandes sont propres à l’aperçu et ne sont pas encore incluses dans l’export autonome.
+La caméra 2D de l’aperçu suit le personnage contrôlé et centre son affichage autour de lui, avec un défilement horizontal et vertical. Les dimensions du monde sont réglables dans la barre de scène (largeur et hauteur, de 640 à 10 000 pixels) ; la caméra est limitée aux bords de la carte et reste calée sur un bord lorsque le monde est plus petit que la fenêtre. La caméra est également intégrée au runtime des jeux 2D exportés. Les jeux de plateforme peuvent être contrôlés au clavier et au toucher dans l’aperçu comme dans les exports. Sélectionne le personnage physique dans la barre de scène (ou laisse la sélection automatique) : **← / →** ou **A / D** règlent sa vitesse horizontale (220 pixels par seconde), et **Espace** déclenche un saut uniquement lorsqu’il est au sol. Relâcher les touches de déplacement arrête le mouvement horizontal ; perdre le focus de l’aperçu libère aussi les touches pour éviter qu’un personnage continue à avancer. Les déclencheurs personnalisés « Touche enfoncée » et « Touche relâchée » continuent de fonctionner en parallèle. Les commandes clavier et tactiles sont incluses dans l’export autonome.
 
 ## Créateur de sprites
 
@@ -64,7 +68,7 @@ La présence en ligne utilise maintenant Supabase Realtime Presence sur des cana
 
 ## Intelligence artificielle — feuille de route
 
-Une famille complète de blocs IA est prévue dans la catégorie **Intelligence artificielle** : conversation et génération de texte, résumé, reformulation, traduction, classification, extraction JSON, analyse d’image, génération d’image, transcription audio, synthèse vocale et assistants capables d’appeler des outils explicitement autorisés. Ces blocs ne sont pas encore exécutables : ils nécessiteront un fournisseur configuré et un relais serveur sécurisé pour protéger les clés privées. La liste détaillée et les règles de conception sont dans [docs/ROADMAP.md](docs/ROADMAP.md).
+Les blocs **Demander à l’IA** et **Résumer un texte avec l’IA** disposent maintenant d’un endpoint serveur sécurisé, avec vérification d’une session Supabase et quotas Upstash. Leur activation en production nécessite encore la configuration privée de Vercel et un modèle AI Gateway. Les autres blocs IA restent planifiés. Voir [docs/AI_SETUP.md](docs/AI_SETUP.md) et [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Formats ciblés
 
@@ -128,7 +132,7 @@ Ces blocs peuvent être placés dans les branches des conditions et dans les ré
 
 ## Mouvement et interaction
 
-La catégorie « Mouvement & interaction » ajoute des objets nommés dans l’aperçu et des blocs pour avancer selon la direction, définir les coordonnées X/Y, tourner et définir un angle. Les déclencheurs pointeur rendent possibles des interactions tactiles et souris. Les objets sont conservés dans l’état d’exécution du projet ; le générateur de fichiers exportés n’intègre pas encore ces blocs.
+La catégorie « Mouvement & interaction » ajoute des objets nommés dans l’aperçu et des blocs pour avancer selon la direction, définir les coordonnées X/Y, tourner et définir un angle. Les déclencheurs pointeur rendent possibles des interactions tactiles et souris. Les objets et leurs commandes principales sont conservés dans l’export autonome 2D ; les formes complexes et certaines actions restent à valider.
 
 ## Texte et clavier
 
@@ -244,7 +248,7 @@ La barre d’outils de l’aperçu propose **Exporter niveau** et **Importer niv
 
 L’import vérifie le format, la version, les dimensions, les références aux scènes et les paramètres des sprites et plateformes avant de remplacer le niveau actuellement affiché. Les fichiers de plus de 10 Mo sont refusés. Les images importées dans les costumes sont conservées lorsqu’elles sont intégrées sous forme de données dans le costume. Les données restent locales : aucun compte ni transfert cloud n’est utilisé.
 
-**Important :** ce fichier JSON transporte la configuration du niveau ; il ne contient pas encore un moteur autonome jouable. L’export HTML/CSS/JavaScript actuel ne sait pas encore reconstruire les scènes, la physique, les plateformes, les contrôles clavier, la caméra et les animations du jeu.
+**Important :** le fichier JSON transporte la configuration du niveau, mais ne contient pas le moteur jouable. Pour obtenir un jeu autonome, utilise « Exporter jeu 2D », qui génère `index.html`, `styles.css` et `main.js` avec scènes, sprites, plateformes, contrôles, caméra, physique, médias et blocs pris en charge.
 
 ## Première version du moteur de jeu autonome
 
@@ -277,7 +281,7 @@ L'export **Exporter jeu 2D** inclut maintenant les blocs logiques compatibles ai
 
 Blocs actuellement pris en charge dans ce runtime autonome : variables, modification de variables, listes (création, ajout, retrait), conditions « Si / sinon », répétitions, attente, concaténation, longueur, remplacement et découpage de texte, ainsi que sortie console. Les événements pris en charge sont event-key-down, event-key-up, event-click, event-double-click, event-pointer-down et event-pointer-up.
 
-Le runtime embarqué n'utilise ni eval() ni Function(). Il limite une exécution à 10 000 instructions, une répétition à 1 000 tours et une attente à 30 secondes. Les blocs de saisie interactive, mouvement piloté par scripts, scènes dynamiques, physique pilotée par blocs, appels cloud et multijoueur ne sont pas encore reproduits par cet export. Les avertissements de conversion sont disponibles dans l'éditeur ; l'export ne transforme pas les blocs non compatibles en fonctionnalités.
+Le runtime embarqué n'utilise ni eval() ni Function(). Il limite une exécution à 10 000 instructions, une répétition à 1 000 tours et une attente à 30 secondes. Il prend en charge la saisie interactive, les scènes, les sprites, la physique, les appels cloud, l’authentification Supabase, le multijoueur et les blocs Web/API convertis. Les blocs non pris en charge interrompent maintenant l’export avec un avertissement explicite au lieu d’être silencieusement ignorés.
 
 
 ## Mouvement et animations pilotés par blocs dans le jeu exporté
@@ -286,7 +290,7 @@ Le moteur autonome exécute désormais les blocs de déplacement et d'apparence 
 
 Les animations pilotées par blocs prennent le contrôle des costumes du sprite ciblé : le défilement automatique de 180 ms est alors désactivé pour ce sprite afin d'éviter que deux animations se disputent son apparence. Les animations utilisent les costumes déjà enregistrés dans le niveau. Les mouvements modifient la position dans le monde et la caméra continue de suivre le personnage contrôlé.
 
-La saisie interactive, les appels cloud et le multijoueur ne sont toujours pas pris en charge dans l'export autonome. La création dynamique de sprites, les scènes dynamiques et les blocs de physique décrits plus bas sont désormais disponibles.
+La saisie interactive, les appels cloud et les salons multijoueurs disposent désormais de traitements dans l’export autonome. Les tests de génération ne remplacent pas encore une session réelle à deux comptes et deux navigateurs.
 
 
 ## Blocs de physique dans le jeu 2D exporté
@@ -383,7 +387,7 @@ La bibliothèque **Web & jeux** comprend maintenant des blocs de navigation et d
 
 Les URL de navigation doivent utiliser HTTP ou HTTPS ; les protocoles tels que `javascript:` sont refusés. Les textes et attributs des liens sont échappés lors de la génération HTML. Pour **Défiler vers un élément**, l’ID indiqué doit correspondre à un élément présent dans la page exportée.
 
-Dans l’interpréteur de l’aperçu, les opérations de navigation et de défilement passent par des callbacks fournis par l’environnement : elles ne déplacent pas la page de l’éditeur par défaut. L’ouverture d’un nouvel onglet peut être bloquée par les navigateurs si elle n’est pas déclenchée directement par une action utilisateur. Les blocs de navigation sont disponibles dans l’export web ; ils ne constituent pas encore une fonctionnalité du jeu 2D autonome.
+Dans l’interpréteur de l’aperçu, les opérations de navigation et de défilement passent par des callbacks fournis par l’environnement : elles ne déplacent pas la page de l’éditeur par défaut. L’ouverture d’un nouvel onglet peut être bloquée par les navigateurs si elle n’est pas déclenchée directement par une action utilisateur. Les blocs de navigation et de lecture des paramètres URL sont également convertis dans les jeux 2D exportés.
 
 
 ## Commandes tactiles dans l’aperçu mobile
