@@ -616,6 +616,7 @@ export function convertEditorBlocks(blocks = []) {
       case "data-table":
       case "data-cards":
         try { validateDataViewBlock(block); } catch (error) { throw new Error(where + " : " + error.message); }
+        warnings.push(where + " (" + block.type + ") : affichage de données disponible dans les projets web, pas dans les jeux 2D exportés.");
         return [];
       case "wait": {
         const milliseconds = block.milliseconds !== undefined ? Number(block.milliseconds) : Number(block.value) * 1000;
