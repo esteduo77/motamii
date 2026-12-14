@@ -246,6 +246,10 @@ test("exports synchronized timeline scheduling for sprite and audio clips", () =
   assert.match(output, /let timelineOffsetMs = 0/);
   assert.match(output, /function timelineElapsed\(\)/);
   assert.match(output, /function scheduleTimelineTask/);
+  assert.match(output, /const mediaTimelineOffsets = new Map\(\)/);
+  assert.match(output, /const mediaTimelineTiming = new WeakMap\(\)/);
+  assert.match(output, /function resolveMediaTimeline\(block\)/);
+  assert.match(output, /scheduleTimelineTask\(timing\.start, play\)/);
   assert.match(output, /costumeTimelineStarts/);
   assert.match(output, /timelineDurationMs/);
   assert.match(output, /seekMs: elapsed/);
