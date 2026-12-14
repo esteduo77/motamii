@@ -1147,7 +1147,7 @@ function App() {
   const exportGame = () => {
     try {
       const allCodeBlocks = [...Object.entries(spriteWorkspaces).filter(([name]) => name !== activeCodeSprite).flatMap(([, items]) => items || []), ...blocks];
-      const result = generateGameProject({ name: projectName, level: { worldSize, scenes: previewScenes, activeSceneId, sprites: previewSprites, platforms: previewPlatforms, controlledSpriteName, parallaxPreset }, blocks: allCodeBlocks });
+      const result = generateGameProject({ name: projectName, level: { worldSize, scenes: previewScenes, activeSceneId, sprites: previewSprites, platforms: previewPlatforms, controlledSpriteName, parallaxPreset }, blocks: allCodeBlocks, authConfig });
       Object.entries(result.files).forEach(([filename, fileContent], index) => {
         window.setTimeout(() => {
           const mime = filename.endsWith(".html") ? "text/html" : filename.endsWith(".css") ? "text/css" : "text/javascript";
@@ -1950,7 +1950,7 @@ function App() {
             <button className="run-button" onClick={saveAuthConfig}><ShieldCheck size={14}/> Valider la configuration</button>
             {authConfig && <div className="api-connection-card"><div><b>{getAuthProviderCatalog().find((item) => item.id === authConfig.provider)?.label}</b><code>{authConfig.endpoint}</code><small>Identifiant public configuré · aucune clé secrète enregistrée</small></div><span className="api-test-success">Validé</span></div>}
             <p className="cost-disclaimer">{getAuthProviderCatalog().find((item) => item.id === authDraft.provider)?.note}</p>
-            <p className="cost-disclaimer">Les blocs de comptes, de profil et de récupération d’e-mail sont disponibles dans l’aperçu et dans l’export web avec Supabase Auth uniquement. Le profil peut enregistrer un nom affiché et une URL d’avatar HTTPS ; le fichier image doit déjà être hébergé. La récupération envoie un e-mail : la page de retour pour définir un nouveau mot de passe doit encore être configurée dans une étape ultérieure. Firebase, Clerk et les API personnalisées ne sont pas encore reliés au moteur. La session Supabase reste en mémoire pendant la session de l’éditeur et n’est pas sauvegardée par Motamii. N’utilise jamais une clé secrète ou service-role dans le navigateur.</p>
+            <p className="cost-disclaimer">Les blocs de comptes, de profil et de récupération d’e-mail sont disponibles dans l’aperçu et dans les exports web et jeux avec Supabase Auth uniquement. Le profil peut enregistrer un nom affiché et une URL d’avatar HTTPS ; le fichier image doit déjà être hébergé. La récupération envoie un e-mail : la page de retour pour définir un nouveau mot de passe doit encore être configurée dans une étape ultérieure. Firebase, Clerk et les API personnalisées ne sont pas encore reliés au moteur. La configuration publique est intégrée à l’export du jeu ; la session reste en mémoire pendant son exécution et n’est pas sauvegardée par Motamii. N’utilise jamais une clé secrète ou service-role dans le navigateur.</p>
           </div> : rightTab === "api" ? <div className="api-manager-panel">
             <div className="property-heading"><div><small>CONNEXIONS RÉUTILISABLES</small><h3>Gestionnaire API</h3></div><span className="property-symbol"><Globe2 size={18}/></span></div>
             <p className="cost-intro">Enregistre les adresses de base et les en-têtes publics pour les réutiliser dans tes blocs de requête.</p>
