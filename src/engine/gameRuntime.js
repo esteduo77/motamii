@@ -1,13 +1,15 @@
 import { parseLevelProject } from "./levelSerializer.js";
 import { convertEditorBlocks, getEditorEventHandlers } from "./editorRuntime.js";
+import { validateAuthConfig } from "./authConfig.js";
 
 const safeJson = (value) => JSON.stringify(value)
   .replace(/</g, "\\u003c")
   .replace(/\\u2028/g, "\\u2028")
   .replace(/\\u2029/g, "\\u2029");
 
-export function generateGameProject({ name = "Jeu Motamii", level, blocks = [] } = {}) {
+export function generateGameProject({ name = "Jeu Motamii", level, blocks = [], authConfig = null } = {}) {
   const project = parseLevelProject(level);
+  const runtimeAuthConfig = authConfig ? validateAuthConfig(authConfig) : null;
   const compiled = convertEditorBlocks(blocks);
   const eventHandlers = getEditorEventHandlers(blocks).map(({ type, key, sceneId, spriteName, blocks: body }) => ({ type, key, sceneId, spriteName, blocks: body }));
   const escape = (value) => String(value).replace(/[&<>"']/g, (character) => ({
@@ -103,6 +105,7 @@ body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px}
 const LEVEL = ${safeJson(project)};
 const PROGRAM = ${safeJson(compiled.blocks)};
 const EVENTS = ${safeJson(eventHandlers)};
+const AUTH_CONFIG = ${safeJson(runtimeAuthConfig)};
 (() => {
   const viewport = document.getElementById("game-viewport");
   const world = document.getElementById("game-world");
@@ -247,6 +250,39 @@ const EVENTS = ${safeJson(eventHandlers)};
     if (input && typeof input === "object" && input.kind === "variable") return variables[input.name];
     if (input && typeof input === "object" && input.kind === "list") return lists[input.name];
     return input;
+  }
+
+  let authSession = null;
+  function requireAuthConfig() {
+    if (!AUTH_CONFIG || AUTH_CONFIG.provider !== "supabase") throw new Error("Configure Supabase Auth dans Motamii avant d’utiliser ces blocs.");
+    if (!/^https:\/\//i.test(AUTH_CONFIG.endpoint || "") || !AUTH_CONFIG.publicKey || /(service[_ -]?role|secret|private|admin)/i.test(AUTH_CONFIG.publicKey)) {
+      throw new Error("La configuration Supabase publique de ce jeu est invalide.");
+    }
+    return AUTH_CONFIG;
+  }
+  async function authRequest(path, options = {}) {
+    const config = requireAuthConfig();
+    const headers = { apikey: config.publicKey, Accept: "application/json", ...(options.headers || {}) };
+    if (options.body !== undefined) headers["Content-Type"] = "application/json";
+    if (options.authenticated && authSession && authSession.access_token) headers.Authorization = "Bearer " + authSession.access_token;
+    const response = await fetch(config.endpoint + path, {
+      method: options.method || "GET",
+      headers,
+      ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
+    });
+    const raw = await response.text();
+    let data = null;
+    try { data = raw ? JSON.parse(raw) : null; } catch { data = { message: raw || "Réponse illisible du fournisseur." }; }
+    if (!response.ok) throw new Error(String(data?.msg || data?.message || data?.error_description || data?.error || ("Erreur Supabase HTTP " + response.status)).slice(0, 500));
+    return data;
+  }
+  async function runAuthOperation(statusVariable, operation) {
+    try { await operation(); variables[statusVariable] = "ok"; }
+    catch (error) { variables[statusVariable] = "error: " + String(error?.message || error).slice(0, 400); }
+  }
+  async function runCloudOperation(statusVariable, operation) {
+    try { await operation(); variables[statusVariable] = "ok"; }
+    catch (error) { variables[statusVariable] = "error: " + String(error?.message || error).slice(0, 400); }
   }
 
   async function chooseGameMedia(kind = "all") {
@@ -434,6 +470,118 @@ const EVENTS = ${safeJson(eventHandlers)};
               variables[name + "Name"] = media.name;
               variables[name + "Type"] = media.type;
             }
+            break;
+          }
+          case "auth-sign-up":
+          case "auth-sign-in": {
+            const statusVariable = String(block.statusVariable || "authStatus");
+            const userVariable = String(block.userVariable || "authUser");
+            await runAuthOperation(statusVariable, async () => {
+              const email = String(valueOf(block.email) ?? "").trim();
+              const password = String(valueOf(block.password) ?? "");
+              if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || password.length < 6 || password.length > 256) throw new Error("Adresse e-mail ou mot de passe invalide.");
+              const data = block.type === "auth-sign-up"
+                ? await authRequest("/auth/v1/signup", { method: "POST", body: { email, password } })
+                : await authRequest("/auth/v1/token?grant_type=password", { method: "POST", body: { email, password } });
+              if (data?.access_token && data?.user) authSession = data;
+              variables[userVariable] = data?.user || data || null;
+              if (block.type === "auth-sign-in" && !authSession) throw new Error("Le fournisseur n’a pas retourné de session valide.");
+            });
+            break;
+          }
+          case "auth-sign-out": {
+            const statusVariable = String(block.statusVariable || "authStatus");
+            await runAuthOperation(statusVariable, async () => {
+              if (authSession?.access_token) await authRequest("/auth/v1/logout", { method: "POST", authenticated: true });
+              authSession = null;
+            });
+            break;
+          }
+          case "auth-get-profile": {
+            const statusVariable = String(block.statusVariable || "authStatus");
+            const userVariable = String(block.userVariable || "authUser");
+            await runAuthOperation(statusVariable, async () => {
+              if (!authSession?.access_token) { variables[userVariable] = null; return; }
+              const user = await authRequest("/auth/v1/user", { authenticated: true });
+              authSession.user = user;
+              variables[userVariable] = user;
+            });
+            break;
+          }
+          case "auth-require-user": {
+            const user = authSession?.user || null;
+            variables[block.userVariable || "authUser"] = user;
+            await execute(user ? (block.then || []) : (block.else || []));
+            break;
+          }
+          case "auth-update-profile": {
+            const statusVariable = String(block.statusVariable || "authStatus");
+            await runAuthOperation(statusVariable, async () => {
+              if (!authSession?.access_token) throw new Error("Connecte un utilisateur avant de modifier son profil.");
+              const displayName = String(valueOf(block.displayName) ?? "").trim().slice(0, 80);
+              const avatarUrl = String(valueOf(block.avatarUrl) ?? "").trim();
+              if (avatarUrl && (!/^https:\/\//i.test(avatarUrl) || avatarUrl.length > 2048)) throw new Error("L’avatar doit être une URL HTTPS valide.");
+              const user = await authRequest("/auth/v1/user", { method: "PUT", authenticated: true, body: { data: { full_name: displayName, avatar_url: avatarUrl } } });
+              authSession.user = user;
+            });
+            break;
+          }
+          case "auth-update-email": {
+            const statusVariable = String(block.statusVariable || "authStatus");
+            await runAuthOperation(statusVariable, async () => {
+              if (!authSession?.access_token) throw new Error("Connecte un utilisateur avant de modifier ton adresse e-mail.");
+              const email = String(valueOf(block.email) ?? "").trim();
+              if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new Error("Adresse e-mail invalide.");
+              await authRequest("/auth/v1/user", { method: "PUT", authenticated: true, body: { email } });
+            });
+            break;
+          }
+          case "auth-reset-password":
+          case "auth-resend-verification": {
+            const statusVariable = String(block.statusVariable || "authStatus");
+            await runAuthOperation(statusVariable, async () => {
+              const email = String(valueOf(block.email) ?? "").trim();
+              if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new Error("Adresse e-mail invalide.");
+              const path = block.type === "auth-reset-password" ? "/auth/v1/recover" : "/auth/v1/resend";
+              const body = block.type === "auth-reset-password" ? { email } : { type: "signup", email };
+              await authRequest(path, { method: "POST", body });
+            });
+            break;
+          }
+          case "cloud-variable":
+          case "cloud-save": {
+            const statusVariable = String(block.statusVariable || "cloudStatus");
+            await runCloudOperation(statusVariable, async () => {
+              if (!authSession?.access_token || !authSession.user?.id) throw new Error("Connecte un utilisateur avant d’enregistrer une variable cloud.");
+              const appId = String(block.appId || "").trim();
+              const key = String(block.key || "").trim();
+              if (!appId || appId.length > 120 || !key || key.length > 120) throw new Error("Identifiant d’application ou clé cloud invalide.");
+              const value = valueOf(block.data);
+              const payload = { user_id: authSession.user.id, app_id: appId, variable_key: key, value: value === undefined ? null : value, updated_at: new Date().toISOString() };
+              if (JSON.stringify(payload).length > 50000) throw new Error("La valeur cloud dépasse la taille maximale autorisée.");
+              await authRequest("/rest/v1/motamii_user_variables?on_conflict=user_id%2Capp_id%2Cvariable_key", {
+                method: "POST", authenticated: true, headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: payload,
+              });
+            });
+            break;
+          }
+          case "cloud-read": {
+            const statusVariable = String(block.statusVariable || "cloudStatus");
+            await runCloudOperation(statusVariable, async () => {
+              if (!authSession?.access_token) throw new Error("Connecte un utilisateur avant de lire une variable cloud.");
+              const query = new URLSearchParams({ select: "value", app_id: "eq." + String(block.appId || ""), variable_key: "eq." + String(block.key || ""), limit: "1" });
+              const rows = await authRequest("/rest/v1/motamii_user_variables?" + query.toString(), { authenticated: true });
+              variables[block.targetVariable || "cloudValue"] = Array.isArray(rows) && rows.length ? rows[0].value : null;
+            });
+            break;
+          }
+          case "cloud-delete": {
+            const statusVariable = String(block.statusVariable || "cloudStatus");
+            await runCloudOperation(statusVariable, async () => {
+              if (!authSession?.access_token) throw new Error("Connecte un utilisateur avant de supprimer une variable cloud.");
+              const query = new URLSearchParams({ app_id: "eq." + String(block.appId || ""), variable_key: "eq." + String(block.key || "") });
+              await authRequest("/rest/v1/motamii_user_variables?" + query.toString(), { method: "DELETE", authenticated: true });
+            });
             break;
           }
           case "api-request": {
