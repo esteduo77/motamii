@@ -12,7 +12,7 @@ import { generateWebProject } from "./engine/blockEngine.js";
 import { generateGameProject } from "./engine/gameRuntime.js";
 import { convertEditorBlocks, getEditorEventHandlers, runEditorProject } from "./engine/editorRuntime.js";
 import { createPlaybackClock, runBlocks, stepPhysicsWorld } from "./engine/blockRuntime.js";
-import { findBlock as findBlockInTree, moveBlock, moveBlockToChain, moveBlockWithinChain, moveBlockRelativeToChain, insertBlockRelativeToChain, insertBlockIntoSlot, getBlockConnectionProfile, canConnectBlocks, moveConnectedStackRelativeToChain, moveConnectedStackToTarget, insertBlockRelativeToTarget } from "./engine/blockTree.js";
+import { findBlock as findBlockInTree, moveBlock, moveBlockToChain, moveBlockWithinChain, insertBlockRelativeToChain, insertBlockIntoSlot, getBlockConnectionProfile, moveConnectedStackToTarget, insertBlockRelativeToTarget } from "./engine/blockTree.js";
 import { estimateProjectCosts, getCostServiceCatalog } from "./engine/costEstimator.js";
 import { getHorizontalSpeed, isJumpKey } from "./engine/gameControls.js";
 import { validateApiConnection, testPublicApiRequest } from "./engine/apiConnections.js";
