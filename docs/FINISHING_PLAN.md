@@ -147,7 +147,7 @@ Ce plan transforme les écarts constatés dans le dépôt en étapes de travail 
 
 **Priorité : finale**
 
-- [x] Exécuter tous les tests unitaires sur le commit `1580b72e1421f9e5587aa10d365c1bc4701a4b81` : 328/328 réussis dans GitHub Actions.
+- [x] Exécuter tous les tests unitaires sur le commit `89000bed7347d22501eee40a475b4103926a956f` : 332/332 réussis dans GitHub Actions.
 - [x] Compiler l'application sur ce commit : compilation réussie dans GitHub Actions.
 - [x] Exécuter la compilation de production sur ce commit : réussie.
 - [x] Vérifier le déploiement Vercel de ce commit : état `READY`, cible production, alias `motamii.vercel.app`.
