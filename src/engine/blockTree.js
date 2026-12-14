@@ -140,6 +140,105 @@ export function moveBlock(tree, sourceId, target = {}) {
   return validateChainConnections(destinationStack).valid ? result : tree;
 }
 
+function removeBlockIds(items, ids) {
+  return (items || []).flatMap((block) => {
+    if (ids.has(block.id)) return [];
+    const updated = { ...block };
+    for (const slot of ["then", "else", "body"]) {
+      if (Array.isArray(block[slot])) updated[slot] = removeBlockIds(block[slot], ids);
+    }
+    return [updated];
+  });
+}
+
+function replaceStackAtLocation(tree, parentId, slot, stack) {
+  if (parentId == null) return stack;
+  let replaced = false;
+  const visit = (items) => items.map((block) => {
+    if (block.id === parentId) {
+      replaced = true;
+      return { ...block, [slot]: stack };
+    }
+    const updated = { ...block };
+    for (const childSlot of ["then", "else", "body"]) {
+      if (Array.isArray(block[childSlot])) updated[childSlot] = visit(block[childSlot]);
+    }
+    return updated;
+  });
+  const result = visit(tree);
+  return replaced ? result : tree;
+}
+
+/**
+ * Move the selected block and the rest of its connected stack to a root or
+ * nested stack. A nested stack is one contiguous sibling list; root columns
+ * are identified by chainId and may be interleaved in the serialized array.
+ *
+ * target: { blockId, position, chainId } or { parentId, slot, index }.
+ */
+export function moveConnectedStackToTarget(tree, sourceId, target = {}) {
+  if (!Array.isArray(tree) || sourceId == null) return tree;
+  const sourceLocation = locateBlock(tree, sourceId);
+  const sourceBlock = findBlock(tree, sourceId);
+  if (!sourceLocation || !sourceBlock) return tree;
+
+  const sourceSiblings = sourceLocation.parentId == null
+    ? tree
+    : findBlock(tree, sourceLocation.parentId)?.[sourceLocation.slot] || [];
+  const sourceIndex = sourceLocation.index;
+  const sourceChainId = sourceBlock.chainId || "main";
+  const moving = sourceLocation.parentId == null
+    ? sourceSiblings.slice(sourceIndex).filter((block) => (block.chainId || "main") === sourceChainId)
+    : sourceSiblings.slice(sourceIndex);
+  if (!moving.length) return tree;
+
+  const movingIds = new Set(moving.map((block) => block.id));
+  const destinationParentId = target.parentId ?? (target.blockId != null
+    ? locateBlock(tree, target.blockId)?.parentId ?? null
+    : null);
+  const destinationSlot = target.slot ?? (target.blockId != null
+    ? locateBlock(tree, target.blockId)?.slot ?? null
+    : null);
+  if (destinationParentId != null && moving.some((block) => containsId(block, destinationParentId))) return tree;
+  if (target.blockId != null && movingIds.has(target.blockId)) return tree;
+  if (destinationParentId != null) {
+    const parent = findBlock(tree, destinationParentId);
+    if (!parent || !CHILD_SLOTS[parent.type]?.includes(destinationSlot)) return tree;
+  }
+
+  const stripped = removeBlockIds(tree, movingIds);
+  const destinationParent = destinationParentId == null ? null : findBlock(stripped, destinationParentId);
+  if (destinationParentId != null && !destinationParent) return tree;
+  let destinationStack = destinationParentId == null
+    ? stripped
+    : destinationParent?.[destinationSlot] || [];
+
+  let insertionIndex = Number.isInteger(target.index)
+    ? Math.max(0, Math.min(target.index, destinationStack.length))
+    : destinationStack.length;
+  if (target.blockId != null) {
+    const targetLocation = locateBlock(stripped, target.blockId);
+    if (!targetLocation
+      || targetLocation.parentId !== destinationParentId
+      || targetLocation.slot !== destinationSlot) return tree;
+    insertionIndex = targetLocation.index + (target.position === "after" ? 1 : 0);
+  }
+
+  const destinationChainId = target.chainId || sourceChainId;
+  const movedBlocks = destinationParentId == null
+    ? moving.map((block) => ({ ...block, chainId: destinationChainId }))
+    : moving;
+  destinationStack = [
+    ...destinationStack.slice(0, insertionIndex),
+    ...movedBlocks,
+    ...destinationStack.slice(insertionIndex),
+  ];
+  if (!validateChainConnections(destinationStack).valid) return tree;
+
+  const result = replaceStackAtLocation(stripped, destinationParentId, destinationSlot, destinationStack);
+  return result === stripped && destinationParentId != null ? tree : result;
+}
+
 /**
  * Move a block and assign its destination script column when it becomes a root block.
  * Nested blocks remain owned by their parent stack; root blocks keep their column identity.
