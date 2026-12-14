@@ -169,6 +169,27 @@ function replaceStackAtLocation(tree, parentId, slot, stack) {
   return replaced ? result : tree;
 }
 
+/** Insert a new block immediately before or after a target in its actual stack. */
+export function insertBlockRelativeToTarget(tree, block, targetId, position = "after", chainId = "main") {
+  if (!Array.isArray(tree) || !block || targetId == null) return tree;
+  const location = locateBlock(tree, targetId);
+  if (!location) return tree;
+  const siblings = location.parentId == null
+    ? tree
+    : findBlock(tree, location.parentId)?.[location.slot] || [];
+  const targetIndex = siblings.findIndex((item) => item.id === targetId);
+  if (targetIndex < 0) return tree;
+  const destinationChainId = chainId || "main";
+  const insertAt = targetIndex + (position === "after" ? 1 : 0);
+  const inserted = location.parentId == null ? { ...block, chainId: destinationChainId } : block;
+  const nextStack = [...siblings.slice(0, insertAt), inserted, ...siblings.slice(insertAt)];
+  const validationStack = location.parentId == null
+    ? nextStack.filter((item) => (item.chainId || "main") === destinationChainId)
+    : nextStack;
+  if (!validateChainConnections(validationStack).valid) return tree;
+  return replaceStackAtLocation(tree, location.parentId, location.slot, nextStack);
+}
+
 /**
  * Move the selected block and the rest of its connected stack to a root or
  * nested stack. A nested stack is one contiguous sibling list; root columns
