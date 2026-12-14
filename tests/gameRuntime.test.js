@@ -511,7 +511,7 @@ test("exported API requests reject credentials in browser headers", () => {
 test("exports a media picker block with type and size validation", () => {
   const output = generateGameProject({
     level,
-    blocks: [{ type: "media-input", name: "photo", mediaKind: "image" }],
+    blocks: [{ type: "media-input", value: "photo", mediaKind: "image" }],
   }).files["main.js"];
   assert.match(output, /case "media-input":/);
   assert.match(output, /chooseGameMedia\(kind\)/);
