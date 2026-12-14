@@ -93,9 +93,10 @@ Ce plan transforme les écarts constatés dans le dépôt en étapes de travail 
 **Priorité : élevée, après sécurisation du serveur**
 
 - [x] Créer `api/ai.js`, un endpoint Vercel côté serveur qui protège la clé AI Gateway et vérifie le jeton Supabase.
-- [x] Ajouter les quotas persistants Upstash (5 requêtes/minute et 30/jour/utilisateur) et des limites de taille/durée.
+- [x] Ajouter les quotas persistants Supabase dans un schéma privé (5 requêtes/minute et 30/jour/utilisateur), sans accès direct des rôles publics, ainsi que les limites de taille/durée.
 - [x] Gérer les erreurs du fournisseur, les réponses vides, les limites de prompt et les délais d’attente.
-- [ ] Configurer les variables privées Vercel, le modèle AI Gateway et Upstash ; les variables du projet sont actuellement absentes, donc le service reste désactivé.
+- [x] Configurer `SUPABASE_URL` et `SUPABASE_ANON_KEY` dans les variables Vercel Production et Preview.
+- [ ] Configurer `AI_GATEWAY_API_KEY` et `MOTAMII_AI_MODEL` ; le service IA reste désactivé tant que ces deux valeurs privées ne sont pas présentes.
 - [ ] Effectuer une vraie requête IA avec un compte de test et vérifier les quotas.
 - [x] Connecter les blocs Demander à l’IA et Résumer à l’endpoint sécurisé ; transmettre le jeton Supabase depuis l’aperçu et les jeux exportés.
 - [ ] Ajouter les blocs Traduire, Reformuler, Classer et Conversation.
