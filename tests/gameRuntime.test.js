@@ -658,3 +658,19 @@ test("exports text input, email validation and demo-only phone placeholders", ()
   assert.match(source, /case "generate-phone-number"/);
   assert.match(source, /\+999 /);
 });
+
+
+test("refuses to silently omit blocks that are not supported by 2D game exports", () => {
+  assert.throws(
+    () => generateGameProject({ level, blocks: [{ type: "form-view", title: "Contact" }] }),
+    /formulaire web.*pas pris en charge/i,
+  );
+  assert.throws(
+    () => generateGameProject({ level, blocks: [{ type: "unknown-future-block" }] }),
+    /pas pris en charge dans les jeux 2D/i,
+  );
+  assert.throws(
+    () => generateGameProject({ level, blocks: [{ type: "event-unknown-trigger", body: [] }] }),
+    /Événement non pris en charge/i,
+  );
+});
