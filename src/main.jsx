@@ -345,7 +345,7 @@ const tutorialSteps = [
 ];
 
 function BlockTutorial() {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
   const [step, setStep] = useState(0);
   const [playing, setPlaying] = useState(false);
   useEffect(() => {
