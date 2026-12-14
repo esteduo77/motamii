@@ -477,3 +477,33 @@ test("moves sprites between scenes and restarts their entry script only in the a
   const cloneDispatches = output.match(/void runEvent\("event-sprite-enter", cloneName\);/g) || [];
   assert.equal(cloneDispatches.length, 1);
 });
+
+test("exports web API requests and safe JSON helpers for games", () => {
+  const level = createLevel();
+  const blocks = [
+    { type: "api-request", url: "https://example.com/data", method: "GET", headers: { Accept: "application/json" }, responseVariable: "apiData", statusVariable: "apiStatus", errorVariable: "apiError" },
+    { type: "api-json-value", sourceVariable: "apiData", targetVariable: "firstName", path: "user.name" },
+    { type: "api-json-keys", sourceVariable: "apiData", targetList: "userKeys", path: "user" },
+    { type: "api-json-to-list", sourceVariable: "apiData", targetList: "items", path: "items" },
+    { type: "api-json-stringify", sourceVariable: "apiData", targetVariable: "jsonText", path: "user" },
+    { type: "api-json-display", sourceVariable: "apiData", path: "user.name" },
+  ];
+  const output = generateGameProject({ level, blocks }).files["main.js"];
+  assert.match(output, /case "api-request":/);
+  assert.match(output, /case "api-json-value":/);
+  assert.match(output, /case "api-json-keys":/);
+  assert.match(output, /case "api-json-to-list":/);
+  assert.match(output, /case "api-json-stringify":/);
+  assert.match(output, /case "api-json-display":/);
+  assert.match(output, /getGameJsonPath/);
+  assert.match(output, /authorization\|cookie\|api\[-_\]\?key\|token\|secret/);
+});
+
+test("exported API requests reject credentials in browser headers", () => {
+  const level = createLevel();
+  const output = generateGameProject({
+    level,
+    blocks: [{ type: "api-request", url: "https://example.com/data", method: "GET", headers: { Accept: "application/json" }, responseVariable: "data", statusVariable: "status", errorVariable: "error" }],
+  }).files["main.js"];
+  assert.match(output, /!\/(authorization\|cookie\|api\[-_\]\?key\|token\|secret)\/i\.test\(key\)/);
+});
