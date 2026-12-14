@@ -766,3 +766,12 @@ test("converts sprite scene transfer blocks and validates destination", () => {
     { type: "set-sprite-scene", name: "hero", sceneId: "" },
   ]), /identifiant de la scène de destination/);
 });
+
+test("converts and runs a non-deliverable example email address generator", async () => {
+  const values = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8];
+  const result = await runEditorProject([
+    { type: "generate-email-address", value: "testEmail", prefix: "Alice !!!" },
+  ], { random: () => values.shift() });
+  assert.equal(result.variables.testEmail, "alice-12345678@example.invalid");
+  assert.throws(() => convertEditorBlocks([{ type: "generate-email-address", value: "" }]), /variable d’adresse e-mail/);
+});
