@@ -10,6 +10,7 @@ const safeJson = (value) => JSON.stringify(value)
 export function generateGameProject({ name = "Jeu Motamii", level, blocks = [], authConfig = null } = {}) {
   const project = parseLevelProject(level);
   const runtimeAuthConfig = authConfig ? validateAuthConfig(authConfig) : null;
+  if (runtimeAuthConfig && runtimeAuthConfig.provider !== "supabase") throw new Error("Les jeux exportés prennent actuellement en charge Supabase Auth uniquement.");
   const compiled = convertEditorBlocks(blocks);
   const eventHandlers = getEditorEventHandlers(blocks).map(({ type, key, sceneId, spriteName, blocks: body }) => ({ type, key, sceneId, spriteName, blocks: body }));
   const escape = (value) => String(value).replace(/[&<>"']/g, (character) => ({
@@ -255,13 +256,21 @@ const AUTH_CONFIG = ${safeJson(runtimeAuthConfig)};
   let authSession = null;
   function requireAuthConfig() {
     if (!AUTH_CONFIG || AUTH_CONFIG.provider !== "supabase") throw new Error("Configure Supabase Auth dans Motamii avant d’utiliser ces blocs.");
-    if (!/^https:\/\//i.test(AUTH_CONFIG.endpoint || "") || !AUTH_CONFIG.publicKey || /(service[_ -]?role|secret|private|admin)/i.test(AUTH_CONFIG.publicKey)) {
+    if (!/^https:\\/\\//i.test(AUTH_CONFIG.endpoint || "") || !AUTH_CONFIG.publicKey || /(service[_ -]?role|secret|private|admin)/i.test(AUTH_CONFIG.publicKey)) {
       throw new Error("La configuration Supabase publique de ce jeu est invalide.");
     }
     return AUTH_CONFIG;
   }
   async function authRequest(path, options = {}) {
     const config = requireAuthConfig();
+    if (options.authenticated && authSession?.refresh_token) {
+      const expiresAt = Number(authSession.expires_at || 0);
+      if (expiresAt && expiresAt * 1000 <= Date.now() + 60000) {
+        const refreshed = await authRequest("/auth/v1/token?grant_type=refresh_token", { method: "POST", body: { refresh_token: authSession.refresh_token } });
+        if (!refreshed?.access_token) throw new Error("La session Supabase n’a pas pu être renouvelée.");
+        authSession = { ...authSession, ...refreshed, expires_at: refreshed.expires_at || Math.floor(Date.now() / 1000 + Number(refreshed.expires_in || 3600)) };
+      }
+    }
     const headers = { apikey: config.publicKey, Accept: "application/json", ...(options.headers || {}) };
     if (options.body !== undefined) headers["Content-Type"] = "application/json";
     if (options.authenticated && authSession && authSession.access_token) headers.Authorization = "Bearer " + authSession.access_token;
@@ -520,7 +529,7 @@ const AUTH_CONFIG = ${safeJson(runtimeAuthConfig)};
               if (!authSession?.access_token) throw new Error("Connecte un utilisateur avant de modifier son profil.");
               const displayName = String(valueOf(block.displayName) ?? "").trim().slice(0, 80);
               const avatarUrl = String(valueOf(block.avatarUrl) ?? "").trim();
-              if (avatarUrl && (!/^https:\/\//i.test(avatarUrl) || avatarUrl.length > 2048)) throw new Error("L’avatar doit être une URL HTTPS valide.");
+              if (avatarUrl && (!/^https:\\/\\//i.test(avatarUrl) || avatarUrl.length > 2048)) throw new Error("L’avatar doit être une URL HTTPS valide.");
               const user = await authRequest("/auth/v1/user", { method: "PUT", authenticated: true, body: { data: { full_name: displayName, avatar_url: avatarUrl } } });
               authSession.user = user;
             });
