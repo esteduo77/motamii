@@ -693,6 +693,8 @@ body { background: #d3d3d3; }
 .global-timeline-clip.motion{background:#8268d8}
 .global-timeline-clip.costume{background:#5797c9}
 .global-timeline-clip.audio{background:#d58b4c}
+.global-timeline-clip.video{background:#bd5b78}
+.global-track-icon.video{background:#ffeaf0;color:#b34868}
 .global-timeline-clip:hover{filter:brightness(1.08)}
 .global-timeline-playhead{position:absolute;z-index:2;top:0;bottom:0;width:2px;background:#e44e63;pointer-events:none}
 .global-timeline-playhead:before{position:absolute;top:0;left:-3px;width:8px;height:8px;border-radius:50%;background:#e44e63;content:""}
