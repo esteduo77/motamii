@@ -336,6 +336,83 @@ const AUTH_CONFIG = ${safeJson(runtimeAuthConfig)};
     return input;
   }
 
+  async function requestGameInput(block) {
+    const name = String(block.name || "").trim();
+    if (!/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(name)) throw new Error("Nom de variable de saisie invalide.");
+    const kind = ["number", "password"].includes(block.inputKind) ? block.inputKind : "text";
+    const overlay = document.createElement("div");
+    overlay.setAttribute("role", "presentation");
+    Object.assign(overlay.style, {
+      position: "fixed", inset: "0", zIndex: "2147483000", display: "grid",
+      placeItems: "center", padding: "20px", background: "rgba(12,18,32,.68)",
+    });
+    const form = document.createElement("form");
+    form.setAttribute("role", "dialog");
+    form.setAttribute("aria-modal", "true");
+    form.setAttribute("aria-label", String(block.prompt || "Saisie"));
+    Object.assign(form.style, {
+      display: "grid", gap: "14px", width: "min(100%,420px)", padding: "22px",
+      borderRadius: "14px", background: "#fff", color: "#182033",
+      boxShadow: "0 18px 60px #0005", font: "16px system-ui,sans-serif",
+    });
+    const label = document.createElement("label");
+    label.textContent = String(block.prompt || "Entre une valeur");
+    label.style.fontWeight = "650";
+    const field = document.createElement("input");
+    field.type = kind;
+    field.autocomplete = kind === "password" ? "current-password" : "off";
+    field.inputMode = kind === "number" ? "decimal" : "text";
+    Object.assign(field.style, {
+      width: "100%", minHeight: "46px", padding: "10px 12px",
+      border: "1px solid #cbd2df", borderRadius: "8px", font: "inherit",
+    });
+    label.append(field);
+    const actions = document.createElement("div");
+    Object.assign(actions.style, { display: "flex", justifyContent: "flex-end", gap: "8px" });
+    const cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.textContent = "Annuler";
+    const submit = document.createElement("button");
+    submit.type = "submit";
+    submit.textContent = "Valider";
+    for (const button of [cancel, submit]) Object.assign(button.style, {
+      minHeight: "42px", padding: "8px 14px", border: "0", borderRadius: "8px",
+      background: button === submit ? "#7658ee" : "#edf0f5",
+      color: button === submit ? "#fff" : "#273247", font: "inherit", cursor: "pointer",
+    });
+    actions.append(cancel, submit);
+    form.append(label, actions);
+    overlay.append(form);
+    document.body.append(overlay);
+    return await new Promise((resolve) => {
+      let settled = false;
+      const finish = (value) => {
+        if (settled) return;
+        settled = true;
+        overlay.remove();
+        resolve(value);
+      };
+      cancel.addEventListener("click", () => finish(null));
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (kind === "number") {
+          const number = Number(field.value);
+          if (!field.value.trim() || !Number.isFinite(number)) {
+            field.setCustomValidity("Entre un nombre valide.");
+            field.reportValidity();
+            return;
+          }
+          finish(number);
+        } else finish(field.value);
+      });
+      overlay.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") { event.preventDefault(); finish(null); }
+      });
+      field.addEventListener("input", () => field.setCustomValidity(""));
+      field.focus();
+    });
+  }
+
   let authSession = null;
   function requireAuthConfig() {
     if (!AUTH_CONFIG || AUTH_CONFIG.provider !== "supabase") throw new Error("Configure Supabase Auth dans Motamii avant d’utiliser ces blocs.");
@@ -975,6 +1052,26 @@ const AUTH_CONFIG = ${safeJson(runtimeAuthConfig)};
           case "music-stop":
             applyAudioAction({ type: "stop", channel: "music", name: "music" });
             break;
+          case "input": {
+            const answer = await requestGameInput(block);
+            variables[block.name] = answer;
+            break;
+          }
+          case "validate-email": {
+            const name = String(block.name || "").trim();
+            if (!/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(name)) throw new Error("Nom de variable de validation e-mail invalide.");
+            const address = String(valueOf(block.address) ?? "").trim();
+            variables[name] = address.length <= 254 && /^[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]{2,}$/.test(address)
+              && address.split("@")[0].length <= 64 && !address.includes("..");
+            break;
+          }
+          case "generate-phone-number": {
+            const name = String(block.name || "").trim();
+            if (!/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(name)) throw new Error("Nom de variable de numéro invalide.");
+            const digits = Array.from({ length: 9 }, () => Math.floor(Math.random() * 10)).join("");
+            variables[name] = "+999 " + digits.slice(0, 3) + " " + digits.slice(3, 6) + " " + digits.slice(6);
+            break;
+          }
           case "text-concat": variables[block.name] = String(valueOf(block.first) ?? "") + String(valueOf(block.second) ?? ""); break;
           case "text-length": variables[block.name] = Array.from(String(valueOf(block.source) ?? "")).length; break;
           case "text-replace": variables[block.name] = String(valueOf(block.source) ?? "").split(String(block.search ?? "")).join(String(block.replacement ?? "")); break;
