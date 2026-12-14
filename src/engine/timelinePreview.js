@@ -91,7 +91,22 @@ export function getTimelinePreviewState({ sprites = {}, scenes = {}, initialScen
   });
   const activeAudio = audioCues.filter((cue) => cue.active);
   const nextAudio = audioCues.filter((cue) => cue.start > time).sort((a, b) => a.start - b.start)[0] || null;
-  return { sprites: result, activeSceneId, audioCues, activeAudio, nextAudio };
+  const videoCues = flat.filter((block) => block.type === "video-play").map((block, index) => {
+    const explicit = Number(block.timelineStartMs);
+    const start = block.timelineStartMs !== undefined && Number.isFinite(explicit) ? Math.max(0, explicit) : index * 3000;
+    const duration = Math.min(600000, Math.max(100, Number(block.timelineDurationMs) || 3000));
+    return {
+      id: block.id || block.name || "video-" + index,
+      name: String(block.name || "Vidéo " + (index + 1)),
+      src: String(block.src || ""),
+      start, end: start + duration,
+      active: time >= start && time < start + duration,
+      started: time >= start,
+    };
+  });
+  const activeVideos = videoCues.filter((cue) => cue.active);
+  const nextVideo = videoCues.filter((cue) => cue.start > time).sort((a, b) => a.start - b.start)[0] || null;
+  return { sprites: result, activeSceneId, audioCues, activeAudio, nextAudio, videoCues, activeVideos, nextVideo };
 }
 
 export function getTimelinePreviewSprites(options = {}) {
