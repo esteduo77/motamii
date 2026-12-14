@@ -71,3 +71,17 @@ test("reports the audio clip active at the playhead without autoplaying it", () 
   assert.equal(result.activeAudio[0].src, "assets/clic.mp3");
   assert.equal(result.nextAudio, null);
 });
+
+test("tracks video clip timing without starting playback while scrubbing", () => {
+  const result = getTimelinePreviewState({
+    blocks: [{ id: "vid1", type: "video-play", name: "intro", src: "assets/intro.mp4", timelineStartMs: 1200, timelineDurationMs: 4500 }],
+    timeMs: 3000,
+  });
+  assert.equal(result.videoCues.length, 1);
+  assert.equal(result.activeVideos.length, 1);
+  assert.equal(result.activeVideos[0].name, "intro");
+  assert.equal(result.activeVideos[0].src, "assets/intro.mp4");
+  assert.equal(result.activeVideos[0].start, 1200);
+  assert.equal(result.activeVideos[0].end, 5700);
+  assert.equal(result.nextVideo, null);
+});
