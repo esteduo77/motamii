@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { findBlock, moveBlock, moveBlockToChain, moveBlockWithinChain, moveBlockRelativeToChain, insertBlockRelativeToChain, insertBlockIntoSlot, getBlockConnectionProfile, canConnectBlocks, validateChainConnections, moveConnectedStackRelativeToChain, moveConnectedStackToTarget } from "../src/engine/blockTree.js";
+import { findBlock, moveBlock, moveBlockToChain, moveBlockWithinChain, moveBlockRelativeToChain, insertBlockRelativeToChain, insertBlockIntoSlot, getBlockConnectionProfile, canConnectBlocks, validateChainConnections, moveConnectedStackRelativeToChain, moveConnectedStackToTarget, insertBlockRelativeToTarget } from "../src/engine/blockTree.js";
 
 const tree = () => [
   { id: "if", type: "condition", then: [{ id: "a", type: "text" }], else: [] },
@@ -348,4 +348,31 @@ test("prevents moving a connected stack into one of its own descendants", () => 
   assert.equal(moveConnectedStackToTarget(original, "outer", {
     parentId: "inner", slot: "body",
   }), original);
+});
+
+
+test("inserts a new block at the exact position inside a nested stack", () => {
+  const original = [{ id: "repeat", type: "repeat", body: [
+    { id: "first", type: "text" }, { id: "last", type: "text" },
+  ] }];
+  const result = insertBlockRelativeToTarget(original, { id: "new", type: "text" }, "last", "before");
+  assert.deepEqual(result[0].body.map((block) => block.id), ["first", "new", "last"]);
+});
+
+test("rejects a new nested block when it would follow a terminal block", () => {
+  const original = [{ id: "repeat", type: "repeat", body: [
+    { id: "stop", type: "stop-script" },
+  ] }];
+  assert.equal(insertBlockRelativeToTarget(original, { id: "new", type: "text" }, "stop", "after"), original);
+});
+
+test("inserts a root block in the requested column without validating neighboring columns", () => {
+  const original = [
+    { id: "event", type: "event-click", chainId: "a" },
+    { id: "other-event", type: "event-key-down", chainId: "b" },
+    { id: "command", type: "text", chainId: "a" },
+  ];
+  const result = insertBlockRelativeToTarget(original, { id: "new", type: "text" }, "event", "after", "a");
+  assert.deepEqual(result.filter((block) => block.chainId === "a").map((block) => block.id), ["event", "new", "command"]);
+  assert.equal(result.find((block) => block.id === "other-event").chainId, "b");
 });
