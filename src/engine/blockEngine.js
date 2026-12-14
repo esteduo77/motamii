@@ -12,7 +12,7 @@ const escapeHtml = (value = "") => String(value).replace(/[&<>"']/g, (char) => (
 const quoteJs = (value) => JSON.stringify(value ?? "");
 const supportedTypes = new Set([
   "heading", "text", "button", "image", "section",
-  "variable", "local-save", "local-read", "game-score", "text-input", "generate-phone-number", "media-input", "list-create", "list-add", "list-remove", "api-json-to-list", "data-table", "data-cards", "form-view",
+  "variable", "local-save", "local-read", "game-score", "text-input", "generate-phone-number", "media-input", "list-create", "list-add", "list-remove", "api-json-to-list", "api-json-keys", "api-json-stringify", "api-json-display", "data-table", "data-cards", "form-view",
   "condition", "repeat", "wait", "auth-sign-up", "auth-sign-in", "auth-sign-out", "auth-get-profile", "auth-require-user", "auth-update-profile", "auth-update-email", "auth-reset-password", "auth-resend-verification",
   "video-play", "video-pause", "video-resume", "video-stop", "video-volume",
   "api-request", "api-json-value", "scroll-page", "scroll-to-element", "open-url", "navigate-url", "get-current-url", "get-url-parameter", "create-link",
@@ -380,9 +380,30 @@ function compileStatements(blocks, path = "root") {
         break;
       }
       case "api-json-value": {
-        const keys = String(block.path).split(".");
-        const pathCode = quoteJs(keys);
-        statements.push("{ let apiValue = motamiiVars[" + quoteJs(String(block.sourceVariable).trim()) + "]; for (const apiKey of " + pathCode + ") { if (apiValue == null || !Object.prototype.hasOwnProperty.call(Object(apiValue), apiKey)) { apiValue = undefined; break; } apiValue = apiValue[apiKey]; } motamiiVars[" + quoteJs(String(block.targetVariable).trim()) + "] = apiValue; }");
+        const keys = quoteJs(parseJsonPath(block.path || ""));
+        const source = quoteJs(String(block.sourceVariable || "").trim());
+        const target = quoteJs(String(block.targetVariable || "").trim());
+        statements.push("{ let apiValue = motamiiVars[" + source + "]; for (const apiKey of " + keys + ") { if (apiValue == null || !Object.prototype.hasOwnProperty.call(Object(apiValue), apiKey)) { apiValue = undefined; break; } apiValue = apiValue[apiKey]; } motamiiVars[" + target + "] = apiValue; }");
+        break;
+      }
+      case "api-json-keys": {
+        const keys = quoteJs(parseJsonPath(block.path || ""));
+        const source = quoteJs(String(block.sourceVariable || "").trim());
+        const target = quoteJs(String(block.targetList || "").trim());
+        statements.push("{ let apiValue = motamiiVars[" + source + "]; for (const apiKey of " + keys + ") { if (apiValue == null || !Object.prototype.hasOwnProperty.call(Object(apiValue), apiKey)) { apiValue = undefined; break; } apiValue = apiValue[apiKey]; } motamiiLists[" + target + "] = apiValue && typeof apiValue === \"object\" && !Array.isArray(apiValue) ? Object.keys(apiValue) : []; }");
+        break;
+      }
+      case "api-json-stringify": {
+        const keys = quoteJs(parseJsonPath(block.path || ""));
+        const source = quoteJs(String(block.sourceVariable || "").trim());
+        const target = quoteJs(String(block.targetVariable || "").trim());
+        statements.push("{ let apiValue = motamiiVars[" + source + "]; for (const apiKey of " + keys + ") { if (apiValue == null || !Object.prototype.hasOwnProperty.call(Object(apiValue), apiKey)) { apiValue = undefined; break; } apiValue = apiValue[apiKey]; } motamiiVars[" + target + "] = apiValue === undefined ? \"\" : JSON.stringify(apiValue, null, 2); }");
+        break;
+      }
+      case "api-json-display": {
+        const keys = quoteJs(parseJsonPath(block.path || ""));
+        const source = quoteJs(String(block.sourceVariable || "").trim());
+        statements.push("{ let apiValue = motamiiVars[" + source + "]; for (const apiKey of " + keys + ") { if (apiValue == null || !Object.prototype.hasOwnProperty.call(Object(apiValue), apiKey)) { apiValue = undefined; break; } apiValue = apiValue[apiKey]; } const node = document.createElement('pre'); node.textContent = apiValue === undefined ? \"\" : (typeof apiValue === 'string' ? apiValue : JSON.stringify(apiValue, null, 2)); document.getElementById('motamii-runtime-output')?.append(node); }");
         break;
       }
       case "game-score":
