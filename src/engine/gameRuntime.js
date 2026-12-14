@@ -354,7 +354,7 @@ const EVENTS = ${safeJson(eventHandlers)};
     let stoppedHere = false;
     async function execute(stack, isRoot = false) {
       for (const block of stack || []) {
-        if (isRoot && block && block.sceneId && block.sceneId !== activeSceneId) continue;
+        if (isRoot && block && block.type !== "set-sprite-scene" && block.sceneId && block.sceneId !== activeSceneId) continue;
         steps += 1;
         instructionCount += 1;
         if (steps > 10000 || instructionCount > 100000) throw new Error("Limite d’instructions atteinte.");
