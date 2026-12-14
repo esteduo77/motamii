@@ -14,7 +14,7 @@ L’onglet « Journal » conserve jusqu’à 200 événements de la session : d�
 
 Le runtime possède un système de scènes en mémoire. Chaque scène possède un nom et un arrière-plan (couleur CSS). Les sprites créés sont associés à la scène active ; l’aperçu n’affiche que les sprites de cette scène. Le sélecteur au-dessus de l’aperçu permet de changer de scène manuellement et de modifier son arrière-plan.
 
-Trois blocs sont disponibles : **Créer une scène** (crée ou réactive une scène portant ce nom), **Changer de scène** (active une scène existante) et **Arrière-plan de scène** (modifie le décor actif). Les changements sont propagés à l’aperçu pendant l’exécution et les déclencheurs. Les scènes et leurs sprites ne sont conservés que dans la session de l’éditeur ; leur export autonome dans un jeu 2D reste à réaliser.
+Trois blocs sont disponibles : **Créer une scène** (crée ou réactive une scène portant ce nom), **Changer de scène** (active une scène existante) et **Arrière-plan de scène** (modifie le décor actif). Les changements sont propagés à l’aperçu pendant l’exécution et les déclencheurs. Les scènes et leurs sprites sont aussi intégrés à l’export autonome des jeux 2D : navigation entre scènes, sprites associés à leur scène, plateformes filtrées par scène, arrière-plans en couleur et images importées. Les images de fond sont affichées centrées et en `cover` ; le bloc « Arrière-plan de scène » remplace l’image par la couleur choisie.
 
 ## Physique 2D : gravité, vitesse, rebonds et sauts
 
