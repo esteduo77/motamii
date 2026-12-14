@@ -29,6 +29,7 @@ fonction. Ne pas ajouter de clé de service Supabase au navigateur.
 - Une limite persistante de 5 requêtes par minute et 30 par jour par utilisateur.
 - Compteurs conservés dans `private.motamii_ai_request_limits`, avec RLS activée et aucun accès direct aux rôles publics.
 - Fonction `motamii_consume_ai_quota()` protégée, exécutable uniquement par les utilisateurs authentifiés ; elle vérifie `auth.uid()` côté base.
+- Cette fonction est volontairement `SECURITY DEFINER` afin d'écrire dans la table privée sans accorder de droits directs sur celle-ci. Son `search_path` est vide, le schéma de la table est qualifié explicitement et l'identité est vérifiée avec `auth.uid()`. Le contrôle de sécurité Supabase peut donc signaler un avertissement de fonction privilégiée exposée ; cet avertissement correspond à ce RPC prévu pour consommer le quota, et doit être revu si son contrat change.
 - Consigne utilisateur limitée à 4 000 caractères, consigne système à 1 500.
 - Réponse limitée à 20 000 caractères et génération limitée à 700 tokens.
 - Modèle imposé par la configuration serveur, jamais choisi librement par le
