@@ -12,7 +12,7 @@ import { generateWebProject } from "./engine/blockEngine.js";
 import { generateGameProject } from "./engine/gameRuntime.js";
 import { convertEditorBlocks, getEditorEventHandlers, runEditorProject } from "./engine/editorRuntime.js";
 import { createPlaybackClock, runBlocks, stepPhysicsWorld } from "./engine/blockRuntime.js";
-import { findBlock as findBlockInTree, moveBlock, moveBlockToChain, moveBlockWithinChain, insertBlockRelativeToChain, insertBlockIntoSlot, getBlockConnectionProfile, moveConnectedStackToTarget, insertBlockRelativeToTarget } from "./engine/blockTree.js";
+import { findBlock as findBlockInTree, moveBlock, moveBlockToChain, moveBlockWithinChain, insertBlockRelativeToChain, insertBlockIntoSlot, moveConnectedStackToTarget, insertBlockRelativeToTarget } from "./engine/blockTree.js";
 import { estimateProjectCosts, getCostServiceCatalog } from "./engine/costEstimator.js";
 import { getHorizontalSpeed, isJumpKey } from "./engine/gameControls.js";
 import { validateApiConnection, testPublicApiRequest } from "./engine/apiConnections.js";
@@ -867,16 +867,6 @@ function App() {
       setDropHint(null);
       return;
     }
-    const sourceProfile = getBlockConnectionProfile(sourceType);
-    if (target.parentId) {
-      const source = dragId.current;
-      const isNewBlock = typeof source === "string" && source.startsWith("new:");
-      const valid = isNewBlock
-        ? insertBlockIntoSlot(blocks, target.parentId, target.slot, { id: "__drop_preview__", type: sourceType }) !== blocks
-        : moveConnectedStackToTarget(blocks, source, { parentId: target.parentId, slot: target.slot }) !== blocks;
-      setDropHint({ key: "slot:" + target.parentId + ":" + target.slot, valid });
-      return;
-    }
     if (target.blockId) {
       const targetBlock = findBlockInTree(blocks, target.blockId);
       const rect = event.currentTarget?.getBoundingClientRect?.();
@@ -888,6 +878,15 @@ function App() {
         ? insertBlockRelativeToTarget(blocks, { id: "__drop_preview__", type: sourceType }, target.blockId, position, destinationChainId) !== blocks
         : moveConnectedStackToTarget(blocks, source, { blockId: target.blockId, position, chainId: destinationChainId }) !== blocks;
       setDropHint({ key: "block:" + target.blockId + ":" + position, valid });
+      return;
+    }
+    if (target.parentId) {
+      const source = dragId.current;
+      const isNewBlock = typeof source === "string" && source.startsWith("new:");
+      const valid = isNewBlock
+        ? insertBlockIntoSlot(blocks, target.parentId, target.slot, { id: "__drop_preview__", type: sourceType }) !== blocks
+        : moveConnectedStackToTarget(blocks, source, { parentId: target.parentId, slot: target.slot }) !== blocks;
+      setDropHint({ key: "slot:" + target.parentId + ":" + target.slot, valid });
       return;
     }
     setDropHint(null);
