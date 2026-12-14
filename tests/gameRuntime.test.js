@@ -621,3 +621,20 @@ test("rejects secret keys when preparing a game export", () => {
     authConfig: { provider: "supabase", endpoint: "https://demo.supabase.co", publicKey: "service_role_secret" },
   }), /clé secrète ou administrative/);
 });
+
+
+test("exports imported scene background images and restores each scene background on navigation", () => {
+  const withBackgroundImages = structuredClone(level);
+  withBackgroundImages.scenes.start.backgroundImage = "data:image/png;base64,AAAA";
+  withBackgroundImages.scenes.cave.backgroundImage = "https://example.com/cave.webp";
+  const blocks = [{ type: "scene-set-background", background: "#123456" }];
+  const output = generateGameProject({ level: withBackgroundImages, blocks }).files["main.js"];
+  assert.doesNotThrow(() => new vm.Script(output));
+  assert.match(output, /function applySceneBackground\(scene\)/);
+  assert.match(output, /scene\?\.backgroundImage/);
+  assert.match(output, /backgroundSize = "cover"/);
+  assert.match(output, /applySceneBackground\(LEVEL\.scenes\[sceneId\]\)/);
+  assert.match(output, /delete LEVEL\.scenes\[activeSceneId\]\.backgroundImage/);
+  assert.ok(output.includes("data:image/png;base64,AAAA"));
+  assert.ok(output.includes("https://example.com/cave.webp"));
+});
