@@ -850,6 +850,21 @@ test("AI generation sends a prompt to the configured backend and stores its resp
   assert.equal(result.variables.aiError, "");
 });
 
+test("AI summarization uses a default summary instruction in the editor preview", async () => {
+  let requestBody;
+  const result = await runBlocks([
+    { type: "ai-summarize", endpoint: "https://ai.example.test/generate", prompt: "Un long texte à résumer", responseVariable: "summary" },
+  ], {
+    fetch: async (_url, init) => {
+      requestBody = JSON.parse(init.body);
+      return { ok: true, status: 200, text: async () => JSON.stringify({ text: "Résumé court." }) };
+    },
+  });
+  assert.match(requestBody.systemPrompt, /Résume fidèlement/);
+  assert.equal(requestBody.prompt, "Un long texte à résumer");
+  assert.equal(result.variables.summary, "Résumé court.");
+});
+
 test("AI generation stores backend errors without exposing credentials", async () => {
   const result = await runBlocks([
     { type: "ai-generate", endpoint: "https://ai.example.test/generate", prompt: "test", responseVariable: "answer", statusVariable: "status", errorVariable: "error" },
