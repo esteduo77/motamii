@@ -249,7 +249,13 @@ test("exports synchronized timeline scheduling for sprite and audio clips", () =
   assert.match(output, /const mediaTimelineOffsets = new Map\(\)/);
   assert.match(output, /const mediaTimelineTiming = new WeakMap\(\)/);
   assert.match(output, /function resolveMediaTimeline\(block\)/);
-  assert.match(output, /scheduleTimelineTask\(timing\.start, play\)/);
+  assert.match(output, /function scheduleMediaBlock\(block/);
+  assert.match(output, /function rescheduleTimelineActions\(targetTime\)/);
+  assert.match(output, /activeMediaBlocks\.set\(block, block\)/);
+  assert.match(output, /activeTimelineTweens\.set\(block, block\)/);
+  assert.match(output, /rescheduleTimelineActions\(target\)/);
+  assert.match(output, /rescheduleTimelineActions\(checkpoint\.atMs\)/);
+  assert.match(output, /scheduleTimelineTask\(scheduledStart, \(\) =>/);
   assert.match(output, /costumeTimelineStarts/);
   assert.match(output, /timelineDurationMs/);
   assert.match(output, /seekMs: elapsed/);
