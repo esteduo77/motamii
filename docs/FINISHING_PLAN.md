@@ -48,8 +48,9 @@ Ce plan transforme les écarts constatés dans le dépôt en étapes de travail 
 - [x] Nettoyer les lecteurs audio/vidéo à la fermeture du jeu et supprimer le lecteur vidéo lorsqu’il est arrêté.
 - [ ] Tester réellement les médias sur ordinateur, iPad et téléphone (formats, lecture automatique, autorisations et fichiers distants).
 - [x] Ajouter le sélecteur de fichiers image/audio/vidéo aux jeux exportés, avec validation du type MIME et une limite de 8 Mo.
+- [x] Remplacer l’étiquette IA par un statut qui indique explicitement que le service serveur sécurisé doit encore être configuré.
 - [ ] Retirer les étiquettes « À connecter » uniquement lorsque la fonction est réellement utilisable.
-- [ ] Afficher un avertissement précis lorsqu'un bloc n'est pas pris en charge par une cible d'export.
+- [x] Interrompre l’export 2D et afficher les blocs non pris en charge au lieu de les ignorer silencieusement (formulaires et vues de données web compris).
 
 **Critère de validation :** aucun bloc présenté comme disponible ne doit être un simple décor ou un passage sans effet.
 
@@ -59,9 +60,11 @@ Ce plan transforme les écarts constatés dans le dépôt en étapes de travail 
 
 - [x] Porter les scènes, arrière-plans en couleur et images de fond importées dans les jeux exportés : navigation, arrière-plans par scène, sprites et plateformes filtrés par scène.
 - [ ] Vérifier en navigateur indépendant les sprites multiples, costumes, dimensions, visibilité, clones et transferts entre scènes.
-- [ ] Terminer le comportement des plateformes, collisions, gravité, sauts et contrôles clavier/tactiles dans l'export.
-- [ ] Vérifier les événements d'entrée de scène et d'activation de sprite.
-- [ ] Terminer l'export des ressources dessinées et importées par l'atelier de sprites.
+- [x] Ajouter les plateformes, collisions circulaires, gravité, sauts, limites du terrain, commandes clavier et commandes tactiles dans le runtime 2D exporté.
+- [ ] Valider le comportement de la physique et des plateformes dans un navigateur indépendant, sur plusieurs appareils.
+- [x] Porter les déclencheurs d’entrée de scène et d’activation de sprite dans le runtime exporté.
+- [ ] Tester ces déclencheurs sur un jeu exporté complet.
+- [ ] Terminer et tester l’export des ressources dessinées et importées par l’atelier de sprites.
 - [ ] Vérifier la caméra, le défilement et les dimensions du monde dans des jeux exportés réels.
 - [ ] Ouvrir un jeu exporté complet dans un navigateur indépendant pour valider la navigation et les images de fond.
 - [ ] Ajouter des projets de démonstration exportés pour tester les parcours complets.
@@ -89,10 +92,13 @@ Ce plan transforme les écarts constatés dans le dépôt en étapes de travail 
 
 **Priorité : élevée, après sécurisation du serveur**
 
-- [ ] Créer un connecteur IA côté serveur pour protéger les clés privées.
-- [ ] Ajouter une configuration de fournisseur et un contrôle des quotas et des coûts.
-- [ ] Gérer chargement, annulation, erreurs, limites de taille et réponses trop longues.
-- [ ] Ajouter les blocs Résumer, Traduire, Reformuler, Classer et Conversation.
+- [x] Créer `api/ai.js`, un endpoint Vercel côté serveur qui protège la clé AI Gateway et vérifie le jeton Supabase.
+- [x] Ajouter les quotas persistants Upstash (5 requêtes/minute et 30/jour/utilisateur) et des limites de taille/durée.
+- [x] Gérer les erreurs du fournisseur, les réponses vides, les limites de prompt et les délais d’attente.
+- [ ] Configurer les variables privées Vercel, le modèle AI Gateway et Upstash ; les variables du projet sont actuellement absentes, donc le service reste désactivé.
+- [ ] Effectuer une vraie requête IA avec un compte de test et vérifier les quotas.
+- [x] Connecter les blocs Demander à l’IA et Résumer à l’endpoint sécurisé ; transmettre le jeton Supabase depuis l’aperçu et les jeux exportés.
+- [ ] Ajouter les blocs Traduire, Reformuler, Classer et Conversation.
 - [ ] Définir les données envoyées au fournisseur et informer clairement les utilisateurs.
 - [ ] Tester l'absence de fuite de clé dans le navigateur, les projets et les exports.
 
@@ -103,7 +109,8 @@ Ce plan transforme les écarts constatés dans le dépôt en étapes de travail 
 **Priorité : élevée**
 
 - [ ] Vérifier le glisser-déposer des blocs à la souris et au toucher.
-- [ ] Terminer les connexions réelles entre blocs et les emplacements imbriqués, au-delà de leur apparence visuelle.
+- [x] Renforcer la validation des connecteurs lors des déplacements entre chaînes et ajouter les emplacements imbriqués pour les événements d’entrée de scène et de sprite.
+- [ ] Terminer les connexions visuelles et tactiles de type puzzle dans tous les cas de glisser-déposer.
 - [x] Renforcer le défilement vertical des panneaux, de la bibliothèque et de la zone de code, avec inertie et gestes tactiles.
 - [ ] Vérifier visuellement le défilement sur ordinateur, iPad et téléphone.
 - [ ] Tester l'éditeur sur iPad et sur téléphone : sélection, clavier, zoom, aperçu et panneaux.
@@ -119,8 +126,9 @@ Ce plan transforme les écarts constatés dans le dépôt en étapes de travail 
 
 **Priorité : moyenne à élevée**
 
-- [ ] Vérifier l'export HTML/CSS/JavaScript et les ressources associées.
-- [ ] Distinguer clairement les fonctions prises en charge pour les pages web, les jeux 2D et les autres cibles.
+- [ ] Vérifier l'export HTML/CSS/JavaScript des projets web et les ressources associées dans un navigateur indépendant.
+- [x] Distinguer les blocs web non pris en charge par l’export 2D et interrompre l’export avec une explication au lieu d’omettre ces blocs.
+- [ ] Auditer toutes les catégories et toutes les cibles d’export pour compléter la matrice de compatibilité.
 - [ ] Définir la portée réelle de l'export mobile et des scripts/automatisations ; ne pas afficher ces cibles comme prêtes avant leur générateur.
 - [ ] Ajouter des exemples simples : site, formulaire, jeu de plateforme, jeu multi-scènes, jeu multijoueur et application connectée à une API.
 - [ ] Vérifier l'import/export des fichiers Motamii et la conservation des scènes, sprites, costumes et blocs.
@@ -138,7 +146,8 @@ Ce plan transforme les écarts constatés dans le dépôt en étapes de travail 
 - [ ] Vérifier les exports téléchargés et ouverts dans un navigateur indépendant.
 - [ ] Vérifier les connexions Supabase et les règles de sécurité des données.
 - [ ] Vérifier le déploiement Vercel et les journaux d'erreurs après publication.
-- [ ] Mettre à jour le README et cette feuille de route avec les fonctions réellement terminées.
+- [x] Actualiser le README et la feuille de route sur les exports 2D, les blocs non pris en charge et le service IA sécurisé.
+- [ ] Réviser à nouveau les documents après les essais navigateur et l’activation du service IA.
 
 **Critère de validation :** CI verte, site publié, exports testés et aucune fonction annoncée comme terminée sans test correspondant.
 
