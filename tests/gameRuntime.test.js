@@ -373,6 +373,11 @@ test("exports video playback and controls with valid generated JavaScript", () =
   assert.match(output, /player\.playsInline = true/);
   assert.match(output, /player\.controls = action\.controls !== false/);
   assert.match(output, /player\.remove\(\)/);
+  assert.match(output, /videoPlayers\.delete\(action\.name\)/);
+  assert.match(output, /removeAttribute\("src"\)/);
+  assert.match(output, /window\.addEventListener\("pagehide", cleanupGameMedia/);
+  assert.match(output, /audioPlayers\.clear\(\)/);
+  assert.match(output, /videoPlayers\.clear\(\)/);
 });
 
 
