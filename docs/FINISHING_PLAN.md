@@ -35,6 +35,8 @@ Ce plan transforme les écarts constatés dans le dépôt en étapes de travail 
 - [ ] Faire l'inventaire de chaque bloc de la palette et indiquer clairement s'il est disponible, partiel ou prévu.
 - [ ] Vérifier chaque bloc dans les quatre couches : palette/inspecteur, conversion, runtime de prévisualisation et export.
 - [ ] Terminer les blocs Cloud & comptes : variables privées, sauvegarde/lecture/suppression, inscription, connexion, profil et récupération de compte.
+- [x] Ajouter les blocs de comptes et de variables cloud au runtime des jeux exportés, avec configuration Supabase publique et vérification de la clé côté export.
+- [x] Corriger l’écriture des variables cloud pour transmettre explicitement l’identifiant du propriétaire exigé par les règles RLS.
 - [ ] Terminer les blocs Temps réel : salons, joueurs, événements, présence et synchronisation des données.
 - [ ] Terminer les blocs Web & API : requêtes, extraction JSON, conversion en listes et affichage des données.
 - [x] Ajouter les requêtes HTTP et les blocs JSON dans le runtime des jeux exportés, avec validation des en-têtes et limites de taille des réponses.
