@@ -674,3 +674,26 @@ test("refuses to silently omit blocks that are not supported by 2D game exports"
     /Événement non pris en charge/i,
   );
 });
+
+
+test("exports manual physics and browser navigation helpers for games", () => {
+  const { files } = generateGameProject({
+    level,
+    blocks: [
+      { type: "physics-step", name: "hero", deltaMs: 16.67, minX: 0, maxX: 600, minY: 0, maxY: 400 },
+      { type: "open-url", url: "https://example.com", target: "blank" },
+      { type: "navigate-url", url: "https://example.org", target: "same" },
+      { type: "get-current-url", targetVariable: "currentUrl" },
+      { type: "get-url-parameter", targetVariable: "invite", parameter: "code" },
+      { type: "scroll-page", destination: "top", behavior: "instant" },
+      { type: "scroll-to-element", elementId: "game-viewport", behavior: "smooth", align: "center" },
+    ],
+  });
+  const source = files["main.js"];
+  assert.doesNotThrow(() => new vm.Script(source));
+  for (const token of ['case "physics-step"', 'case "open-url"', 'case "navigate-url"', 'case "get-current-url"', 'case "get-url-parameter"', 'case "scroll-page"', 'case "scroll-to-element"']) {
+    assert.ok(source.includes(token), "missing " + token);
+  }
+  assert.match(source, /noopener,noreferrer/);
+  assert.match(source, /searchParams\.get/);
+});
