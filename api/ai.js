@@ -23,25 +23,6 @@ function parseBody(body) {
   }
 }
 
-async function redisIncrement(baseUrl, token, key, ttlSeconds) {
-  const safeKey = encodeURIComponent(key);
-  const response = await fetch(baseUrl.replace(/\/$/, "") + "/incr/" + safeKey, {
-    method: "POST",
-    headers: { Authorization: "Bearer " + token },
-  });
-  if (!response.ok) throw new Error("quota-store-unavailable");
-  const payload = await response.json();
-  const count = Number(payload.result);
-  if (!Number.isFinite(count)) throw new Error("quota-store-unavailable");
-  if (count === 1) {
-    const expire = await fetch(baseUrl.replace(/\/$/, "") + "/expire/" + safeKey + "/" + ttlSeconds, {
-      method: "POST",
-      headers: { Authorization: "Bearer " + token },
-    });
-    if (!expire.ok) throw new Error("quota-store-unavailable");
-  }
-  return count;
-}
 
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -71,9 +52,7 @@ export default async function handler(req, res) {
   const supabaseKey = process.env.SUPABASE_ANON_KEY;
   const gatewayKey = process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN;
   const model = process.env.MOTAMII_AI_MODEL;
-  const redisUrl = process.env.UPSTASH_REDIS_REST_URL;
-  const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (!supabaseUrl || !supabaseKey || !gatewayKey || !model || !redisUrl || !redisToken) {
+  if (!supabaseUrl || !supabaseKey || !gatewayKey || !model) {
     return send(res, 503, { error: "Le service IA sécurisé n'est pas encore configuré côté serveur." });
   }
 
@@ -86,12 +65,24 @@ export default async function handler(req, res) {
     const user = await userResponse.json();
     if (!user?.id || typeof user.id !== "string") return send(res, 401, { error: "Session utilisateur invalide." });
 
-    const minuteKey = "motamii:ai:minute:" + user.id + ":" + Math.floor(Date.now() / 60000);
-    const dayKey = "motamii:ai:day:" + user.id + ":" + new Date().toISOString().slice(0, 10);
-    const minuteCount = await redisIncrement(redisUrl, redisToken, minuteKey, 90);
-    if (minuteCount > MINUTE_LIMIT) return send(res, 429, { error: "Limite atteinte : attends une minute avant de réessayer." });
-    const dailyCount = await redisIncrement(redisUrl, redisToken, dayKey, 86400);
-    if (dailyCount > DAILY_LIMIT) return send(res, 429, { error: "Limite quotidienne des blocs IA atteinte." });
+    const quotaResponse = await fetch(supabaseUrl + "/rest/v1/rpc/motamii_consume_ai_quota", {
+      method: "POST",
+      headers: {
+        apikey: supabaseKey,
+        Authorization: "Bearer " + accessToken,
+        "Content-Type": "application/json",
+      },
+      body: "{}",
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!quotaResponse.ok) throw new Error("quota-check-failed");
+    const quota = await quotaResponse.json();
+    if (quota?.allowed !== true) {
+      const minuteExceeded = Number(quota?.minute_count) > MINUTE_LIMIT;
+      return send(res, 429, { error: minuteExceeded
+        ? "Limite atteinte : attends une minute avant de réessayer."
+        : "Limite quotidienne des blocs IA atteinte." });
+    }
 
     const gatewayResponse = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
       method: "POST",
