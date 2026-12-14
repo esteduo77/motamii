@@ -128,6 +128,8 @@ const AUTH_CONFIG = ${safeJson(runtimeAuthConfig)};
   let timelineGeneration = 0;
   const timelineTimers = new Map();
   const timelineTasks = [];
+  const mediaTimelineOffsets = new Map();
+  const mediaTimelineTiming = new WeakMap();
   const playbackToggle = document.getElementById("game-playback-toggle");
   const timelineSeek = document.getElementById("game-timeline-seek");
   const timelinePosition = document.getElementById("game-timeline-position");
@@ -245,6 +247,21 @@ const AUTH_CONFIG = ${safeJson(runtimeAuthConfig)};
 
   async function waitForTimelineTasks() {
     while (timelineTasks.length) await Promise.all(timelineTasks.splice(0));
+  }
+
+  function resolveMediaTimeline(block) {
+    if (block && typeof block === "object" && mediaTimelineTiming.has(block)) return mediaTimelineTiming.get(block);
+    const track = block.type === "video-play" ? "video" : block.type;
+    const fallbackDuration = track === "video" ? 3000 : 700;
+    const rawDuration = Number(block.timelineDurationMs);
+    const duration = Math.min(track === "video" ? 600000 : 10000, Math.max(100, Number.isFinite(rawDuration) && rawDuration > 0 ? rawDuration : fallbackDuration));
+    const offset = mediaTimelineOffsets.get(track) || 0;
+    const rawStart = Number(block.timelineStartMs);
+    const start = block.timelineStartMs !== undefined && Number.isFinite(rawStart) ? Math.max(0, rawStart) : offset;
+    mediaTimelineOffsets.set(track, Math.max(offset, start + duration));
+    const timing = { start, duration };
+    if (block && typeof block === "object") mediaTimelineTiming.set(block, timing);
+    return timing;
   }
 
   function valueOf(input) {
@@ -863,15 +880,14 @@ const AUTH_CONFIG = ${safeJson(runtimeAuthConfig)};
           case "list-add": if (!Array.isArray(lists[block.name])) lists[block.name] = []; lists[block.name].push(valueOf(block.value)); break;
           case "list-remove": if (Array.isArray(lists[block.name])) lists[block.name].splice(block.index, 1); break;
           case "video-play": {
+            const timing = resolveMediaTimeline(block);
             const play = () => {
-              const elapsed = block.timelineStartMs === undefined ? 0 : Math.max(0, timelineElapsed() - Number(block.timelineStartMs));
-              const duration = Number(block.timelineDurationMs);
-              if (block.timelineStartMs !== undefined && Number.isFinite(duration) && duration > 0 && elapsed >= duration) return;
+              const elapsed = Math.max(0, timelineElapsed() - timing.start);
+              if (elapsed >= timing.duration) return;
               applyVideoAction({ type: "play", name: block.name || "video", src: block.src, volume: block.volume, loop: block.loop, controls: block.controls, seekMs: elapsed });
-              if (Number.isFinite(duration) && duration > 0) scheduleTimelineTask(Number(block.timelineStartMs || 0) + duration, () => applyVideoAction({ type: "stop", name: block.name || "video" }));
+              scheduleTimelineTask(timing.start + timing.duration, () => applyVideoAction({ type: "stop", name: block.name || "video" }));
             };
-            if (block.timelineStartMs !== undefined) scheduleTimelineTask(block.timelineStartMs, play);
-            else applyVideoAction({ type: "play", name: block.name || "video", src: block.src, volume: block.volume, loop: block.loop, controls: block.controls });
+            scheduleTimelineTask(timing.start, play);
             break;
           }
           case "video-pause":
@@ -886,15 +902,14 @@ const AUTH_CONFIG = ${safeJson(runtimeAuthConfig)};
           case "music-play": {
             const channel = block.type === "music-play" ? "music" : "sound";
             const name = block.type === "music-play" ? "music" : block.name;
+            const timing = resolveMediaTimeline(block);
             const play = () => {
-              const elapsed = block.timelineStartMs === undefined ? 0 : Math.max(0, timelineElapsed() - Number(block.timelineStartMs));
-              const duration = Number(block.timelineDurationMs);
-              if (block.timelineStartMs !== undefined && Number.isFinite(duration) && duration > 0 && elapsed >= duration) return;
+              const elapsed = Math.max(0, timelineElapsed() - timing.start);
+              if (elapsed >= timing.duration) return;
               applyAudioAction({ type: "play", channel, name, src: block.src, volume: block.volume, loop: channel === "music" || block.loop, seekMs: elapsed });
-              if (Number.isFinite(duration) && duration > 0) scheduleTimelineTask(Number(block.timelineStartMs || 0) + duration, () => applyAudioAction({ type: "stop", channel, name }));
+              scheduleTimelineTask(timing.start + timing.duration, () => applyAudioAction({ type: "stop", channel, name }));
             };
-            if (block.timelineStartMs !== undefined) scheduleTimelineTask(block.timelineStartMs, play);
-            else applyAudioAction({ type: "play", channel, name, src: block.src, volume: block.volume, loop: channel === "music" || block.loop });
+            scheduleTimelineTask(timing.start, play);
             break;
           }
           case "audio-stop":
