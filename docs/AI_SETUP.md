@@ -26,8 +26,8 @@ service Supabase au navigateur.
 - Vérification du jeton de session Supabase auprès de Auth.
 - Limite persistante de 5 requêtes par minute et 30 par jour par utilisateur.
 - Compteurs conservés dans `private.motamii_ai_request_limits`, avec RLS activée et aucun accès direct aux rôles publics.
-- Fonction `motamii_consume_ai_quota()` protégée, exécutable uniquement par les utilisateurs authentifiés ; elle vérifie `auth.uid()` côté base.
-- Cette fonction est volontairement `SECURITY DEFINER` afin d'écrire dans la table privée sans accorder de droits directs sur celle-ci. Son `search_path` est vide, le schéma de la table est qualifié explicitement et l'identité est vérifiée avec `auth.uid()`. Supabase peut signaler un avertissement de fonction privilégiée exposée ; ce RPC est intentionnel et doit rester limité à la consommation du quota.
+- Le RPC public `motamii_consume_ai_quota()` est `SECURITY INVOKER` et accessible uniquement à `authenticated` ; il délègue à une fonction interne `SECURITY DEFINER` située dans le schéma non exposé `private`.
+- La fonction interne vérifie `auth.uid()`, utilise un `search_path` vide et qualifie explicitement la table privée. Le schéma `private` n'accorde que `USAGE` au rôle authentifié, sans accès direct à la table ; les fonctions internes ne sont pas exposées par la Data API.
 - Consigne utilisateur limitée à 4 000 caractères, consigne système à 1 500.
 - Réponse limitée à 20 000 caractères et génération limitée à 700 tokens.
 - Modèle imposé par la configuration serveur, jamais choisi librement par le navigateur.
