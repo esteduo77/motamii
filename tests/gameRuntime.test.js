@@ -346,7 +346,8 @@ test("exports AI generation and summary blocks with response and error variables
   ];
   const output = generateGameProject({ level, blocks }).files["main.js"];
   assert.doesNotThrow(() => new vm.Script(output));
-  assert.match(output, /case "ai-generate"/);
+  assert.match(output, /case "ai-generate":\\s*case "ai-summarize"/);
+  assert.match(output, /block\\.type === "ai-summarize" \\? "Résume fidèlement le texte fourni/);
   assert.match(output, /await fetch\(parsed\.href/);
   assert.match(output, /systemPrompt: String\(block\.systemPrompt \|\| ""\)/);
   assert.match(output, /variables\[responseVariable\] = answer\.slice\(0, 50000\)/);
