@@ -195,7 +195,7 @@ test("exports runtime scene creation, switching and background changes", () => {
   assert.match(output, /case "scene-create"/);
   assert.match(output, /case "scene-switch"/);
   assert.match(output, /handler\.sceneId !== String\(key \|\| ""\)/);
-  assert.match(output, /handler\.spriteName !== String\(key \|\| ""\)/);
+  assert.match(output, /if \(type === "event-sprite-enter"\) continue/);
   assert.match(output, /runEvent\("event-scene-enter", sceneId\)/);
   assert.match(output, /runSceneSpriteEvents\(sceneId\)/);
   assert.match(output, /runSceneSpriteEvents\(activeSceneId\)/);
@@ -294,7 +294,7 @@ test("exports synchronized timeline scheduling for sprite and audio clips", () =
   assert.match(output, /cancelTimelineTasks\(\);\s*timelineOffsetMs = target/);
   assert.match(output, /generation === timelineGeneration/);
   assert.match(output, /timelineSleep\(Math\.min\(16, remaining \/ steps\), generation\)/);
-  assert.match(output, /async function runScript\(script\) \{\s*const generation = timelineGeneration/);
+  assert.match(output, /async function runScript\(script, lifecycle = null\) \{\s*const generation = timelineGeneration/);
   assert.match(output, /stoppedHere \|\| generation !== timelineGeneration/);
 });
 
@@ -346,10 +346,10 @@ test("exports AI generation and summary blocks with response and error variables
   ];
   const output = generateGameProject({ level, blocks }).files["main.js"];
   assert.doesNotThrow(() => new vm.Script(output));
-  assert.match(output, /case "ai-generate":\\s*case "ai-summarize"/);
-  assert.match(output, /block\\.type === "ai-summarize" \\? "Résume fidèlement le texte fourni/);
+  assert.match(output, /case "ai-generate":\s*case "ai-summarize"/);
+  assert.match(output, /block\.type === "ai-summarize" \? "Résume fidèlement le texte fourni/);
   assert.match(output, /await fetch\(parsed\.href/);
-  assert.match(output, /systemPrompt: String\(block\.systemPrompt \|\| ""\)/);
+  assert.match(output, /systemPrompt: String\(block\.systemPrompt \|\| \(block\.type === "ai-summarize"/);
   assert.match(output, /variables\[responseVariable\] = answer\.slice\(0, 50000\)/);
   assert.match(output, /variables\[statusVariable\] = "success"/);
   assert.match(output, /variables\[errorVariable\] = String\(error\?\.message \|\| error\)/);
@@ -383,7 +383,7 @@ test("exports sprite activation handlers and dispatches them for visible scene s
   const output = generateGameProject({ level, blocks }).files["main.js"];
   assert.doesNotThrow(() => new vm.Script(output));
   assert.match(output, /"type":"event-sprite-enter","key":"","sceneId":"","spriteName":"hero"/);
-  assert.match(output, /handler\.spriteName !== String\(key \|\| ""\)/);
+  assert.match(output, /if \(type === "event-sprite-enter"\) continue/);
   assert.match(output, /await runEvent\("event-sprite-enter", spriteName\)/);
   assert.match(output, /entry\.sprite\.visible !== false/);
 });
