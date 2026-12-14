@@ -479,7 +479,7 @@ export function convertEditorBlocks(blocks = []) {
       case "generate-email-address": {
         const name = String(block.value || "").trim();
         const prefix = String(block.prefix || "utilisateur").toLowerCase().replace(/[^a-z0-9-]/g, "").replace(/^-+|-+$/g, "").slice(0, 24) || "utilisateur";
-        if (!/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(name)) throw new Error(where + " : nom de variable d’adresse e-mail invalide.");
+        if (!/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(name)) throw new Error(where + " : nom de variable d’adresse e-mail invalide.");
         return [{ type: "generate-email-address", name, prefix }];
       }
       case "text-concat":
