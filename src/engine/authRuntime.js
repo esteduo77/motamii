@@ -232,5 +232,8 @@ export function createSupabaseAuthClient(config, options = {}) {
       if (!session) return null;
       return { user: session.user || null, expires_at: session.expires_at || null };
     },
+    getAccessToken() {
+      return session?.access_token || null;
+    },
   };
 }
