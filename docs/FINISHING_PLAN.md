@@ -44,7 +44,9 @@ Ce plan transforme les écarts constatés dans le dépôt en étapes de travail 
 - [x] Ajouter les blocs JSON manquants au générateur web, corriger les chemins avec index de tableau et valider les noms de variables, URL, en-têtes et chemins interdits.
 - [x] Ajouter les requêtes HTTP et les blocs JSON dans le runtime des jeux exportés, avec validation des en-têtes et limites de taille des réponses.
 - [ ] Vérifier les requêtes sur des services réels (CORS, erreurs réseau et formats de réponse) et compléter les fonctions restantes.
-- [ ] Terminer les blocs Média : import et lecture audio/vidéo, pause, arrêt, volume et comportement dans les exports.
+- [x] Implémenter les blocs de lecture audio/musique, pause, arrêt, volume et lecture vidéo dans les jeux exportés.
+- [x] Nettoyer les lecteurs audio/vidéo à la fermeture du jeu et supprimer le lecteur vidéo lorsqu’il est arrêté.
+- [ ] Tester réellement les médias sur ordinateur, iPad et téléphone (formats, lecture automatique, autorisations et fichiers distants).
 - [x] Ajouter le sélecteur de fichiers image/audio/vidéo aux jeux exportés, avec validation du type MIME et une limite de 8 Mo.
 - [ ] Retirer les étiquettes « À connecter » uniquement lorsque la fonction est réellement utilisable.
 - [ ] Afficher un avertissement précis lorsqu'un bloc n'est pas pris en charge par une cible d'export.
