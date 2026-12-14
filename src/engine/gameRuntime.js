@@ -132,6 +132,7 @@ const AUTH_CONFIG = ${safeJson(runtimeAuthConfig)};
   const mediaTimelineTiming = new WeakMap();
   const activeMediaBlocks = new Map();
   const activeTimelineTweens = new Map();
+  const timelineTweenOrigins = new WeakMap();
   const playbackToggle = document.getElementById("game-playback-toggle");
   const timelineSeek = document.getElementById("game-timeline-seek");
   const timelinePosition = document.getElementById("game-timeline-position");
@@ -294,7 +295,8 @@ const AUTH_CONFIG = ${safeJson(runtimeAuthConfig)};
     const duration = Number(block.duration), fields = ["x", "y", "width", "height", "degrees"];
     const targets = fields.filter((field) => block[field] !== undefined);
     if (!Number.isFinite(duration) || duration < 40 || duration > 10000 || !targets.length || !["linear", "ease-in", "ease-out", "ease-in-out"].includes(block.easing || "linear")) return;
-    const starts = Object.fromEntries(targets.map((field) => [field, field === "degrees" ? Number(entry.sprite.direction) || 0 : Number(entry.sprite[field] ?? (field === "width" || field === "height" ? entry.sprite.radius * 2 : 0))]));
+    const starts = timelineTweenOrigins.get(block) || Object.fromEntries(targets.map((field) => [field, field === "degrees" ? Number(entry.sprite.direction) || 0 : Number(entry.sprite[field] ?? (field === "width" || field === "height" ? entry.sprite.radius * 2 : 0))]));
+    if (!timelineTweenOrigins.has(block)) timelineTweenOrigins.set(block, starts);
     const ends = Object.fromEntries(targets.map((field) => [field, Number(block[field])]));
     if (targets.some((field) => !Number.isFinite(ends[field]) || (["width", "height"].includes(field) && (ends[field] < 1 || ends[field] > 2000)))) return;
     const generation = timelineGeneration;
@@ -944,8 +946,10 @@ const AUTH_CONFIG = ${safeJson(runtimeAuthConfig)};
           case "list-add": if (!Array.isArray(lists[block.name])) lists[block.name] = []; lists[block.name].push(valueOf(block.value)); break;
           case "list-remove": if (Array.isArray(lists[block.name])) lists[block.name].splice(block.index, 1); break;
           case "video-play":
-            activeMediaBlocks.set(block, block);
-            scheduleMediaBlock(block);
+            if (block.timelineStartMs === undefined || !activeMediaBlocks.has(block)) {
+              activeMediaBlocks.set(block, block);
+              scheduleMediaBlock(block);
+            }
             break;
           case "video-pause":
           case "video-resume":
@@ -957,8 +961,10 @@ const AUTH_CONFIG = ${safeJson(runtimeAuthConfig)};
             break;
           case "audio-play":
           case "music-play":
-            activeMediaBlocks.set(block, block);
-            scheduleMediaBlock(block);
+            if (block.timelineStartMs === undefined || !activeMediaBlocks.has(block)) {
+              activeMediaBlocks.set(block, block);
+              scheduleMediaBlock(block);
+            }
             break;
           case "audio-stop":
             applyAudioAction({ type: "stop", channel: "sound", name: block.name });
@@ -1186,9 +1192,15 @@ const AUTH_CONFIG = ${safeJson(runtimeAuthConfig)};
             break;
           }
           case "tween-sprite": {
-            if (block.timelineStartMs !== undefined) activeTimelineTweens.set(block, block);
-            const tweenTask = scheduleTimelineTween(block);
-            if (block.timelineStartMs === undefined && tweenTask) await tweenTask;
+            if (block.timelineStartMs !== undefined) {
+              if (!activeTimelineTweens.has(block)) {
+                activeTimelineTweens.set(block, block);
+                scheduleTimelineTween(block);
+              }
+            } else {
+              const tweenTask = scheduleTimelineTween(block);
+              if (tweenTask) await tweenTask;
+            }
             break;
           }
           case "animate-sprite": {
