@@ -10,7 +10,7 @@ Ce plan transforme les écarts constatés dans le dépôt en étapes de travail 
 
 - Le dépôt `motamii` est le dépôt principal et contient les derniers développements.
 - `motamii2` est une copie plus ancienne de Motamii, créée le 13 décembre 2026. Ne pas y développer en parallèle.
-- La dernière version vérifiée (`c05da5ec79c945f11a73c4bb43bf9be0693dcc35`) est publiée sur Vercel en production ; l’alias `https://motamii.vercel.app` pointe sur ce déploiement.
+- La dernière version applicative vérifiée (`15fb5525a4cda34c1c1d340e26d753582a2101c6`) est publiée sur Vercel en production ; l’alias `https://motamii.vercel.app` pointe sur ce déploiement.
 - Au premier audit, la CI échouait : 297 tests exécutés, 285 réussis et 12 échoués. Cette situation a été corrigée pendant l'étape 1.
 - Dernière vérification de l'étape 1 : tous les tests passent et la compilation de production réussit sur le commit `76d10e0924869e78ce855a948db2991beae5cb69`.
 
@@ -57,12 +57,13 @@ Ce plan transforme les écarts constatés dans le dépôt en étapes de travail 
 
 **Priorité : très élevée**
 
-- [ ] Porter les scènes, arrière-plans et images de fond dans les jeux exportés.
-- [ ] Vérifier les sprites multiples, costumes, dimensions, visibilité, clones et transferts entre scènes.
+- [x] Porter les scènes, arrière-plans en couleur et images de fond importées dans les jeux exportés : navigation, arrière-plans par scène, sprites et plateformes filtrés par scène.
+- [ ] Vérifier en navigateur indépendant les sprites multiples, costumes, dimensions, visibilité, clones et transferts entre scènes.
 - [ ] Terminer le comportement des plateformes, collisions, gravité, sauts et contrôles clavier/tactiles dans l'export.
 - [ ] Vérifier les événements d'entrée de scène et d'activation de sprite.
 - [ ] Terminer l'export des ressources dessinées et importées par l'atelier de sprites.
-- [ ] Vérifier la caméra, le défilement et les dimensions du monde.
+- [ ] Vérifier la caméra, le défilement et les dimensions du monde dans des jeux exportés réels.
+- [ ] Ouvrir un jeu exporté complet dans un navigateur indépendant pour valider la navigation et les images de fond.
 - [ ] Ajouter des projets de démonstration exportés pour tester les parcours complets.
 
 **Critère de validation :** un jeu créé dans Motamii doit conserver son comportement après export et ouverture hors de l'éditeur.
@@ -103,7 +104,8 @@ Ce plan transforme les écarts constatés dans le dépôt en étapes de travail 
 
 - [ ] Vérifier le glisser-déposer des blocs à la souris et au toucher.
 - [ ] Terminer les connexions réelles entre blocs et les emplacements imbriqués, au-delà de leur apparence visuelle.
-- [ ] Vérifier que les panneaux et bibliothèques peuvent toujours défiler vers le haut et vers le bas.
+- [x] Renforcer le défilement vertical des panneaux, de la bibliothèque et de la zone de code, avec inertie et gestes tactiles.
+- [ ] Vérifier visuellement le défilement sur ordinateur, iPad et téléphone.
 - [ ] Tester l'éditeur sur iPad et sur téléphone : sélection, clavier, zoom, aperçu et panneaux.
 - [ ] Vérifier que la scène entière reste visible dans l'aperçu et que les commandes tactiles sont configurables.
 - [ ] Améliorer les messages d'erreur et les indications lorsqu'une action est impossible.
@@ -129,7 +131,7 @@ Ce plan transforme les écarts constatés dans le dépôt en étapes de travail 
 
 **Priorité : finale**
 
-- [x] Exécuter tous les tests unitaires sur le commit `c05da5ec79c945f11a73c4bb43bf9be0693dcc35` : GitHub Actions réussie.
+- [x] Exécuter tous les tests unitaires sur le commit `15fb5525a4cda34c1c1d340e26d753582a2101c6` : GitHub Actions réussie.
 - [x] Exécuter la compilation de production sur ce commit : réussie.
 - [x] Vérifier le déploiement Vercel de ce commit : état `READY`, cible production, alias `motamii.vercel.app`.
 - [ ] Vérifier les parcours principaux dans un navigateur ordinateur, sur iPad et sur téléphone.
