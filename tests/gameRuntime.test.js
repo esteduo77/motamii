@@ -674,6 +674,10 @@ test("refuses to silently omit blocks that are not supported by 2D game exports"
     () => generateGameProject({ level, blocks: [{ type: "event-unknown-trigger", body: [] }] }),
     /Événement non pris en charge/i,
   );
+  assert.throws(
+    () => generateGameProject({ level, blocks: [{ type: "data-table", sourceList: "users", fields: "name=Nom,email=E-mail" }] }),
+    /vues de données sont disponibles dans les projets web/i,
+  );
 });
 
 
