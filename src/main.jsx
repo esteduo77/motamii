@@ -12,7 +12,7 @@ import { generateWebProject } from "./engine/blockEngine.js";
 import { generateGameProject } from "./engine/gameRuntime.js";
 import { convertEditorBlocks, getEditorEventHandlers, runEditorProject } from "./engine/editorRuntime.js";
 import { createPlaybackClock, runBlocks, stepPhysicsWorld } from "./engine/blockRuntime.js";
-import { findBlock as findBlockInTree, moveBlock, moveBlockToChain, moveBlockWithinChain, moveBlockRelativeToChain, insertBlockRelativeToChain, insertBlockIntoSlot, getBlockConnectionProfile, canConnectBlocks, moveConnectedStackRelativeToChain } from "./engine/blockTree.js";
+import { findBlock as findBlockInTree, moveBlock, moveBlockToChain, moveBlockWithinChain, moveBlockRelativeToChain, insertBlockRelativeToChain, insertBlockIntoSlot, getBlockConnectionProfile, canConnectBlocks, moveConnectedStackRelativeToChain, moveConnectedStackToTarget } from "./engine/blockTree.js";
 import { estimateProjectCosts, getCostServiceCatalog } from "./engine/costEstimator.js";
 import { getHorizontalSpeed, isJumpKey } from "./engine/gameControls.js";
 import { validateApiConnection, testPublicApiRequest } from "./engine/apiConnections.js";
@@ -867,14 +867,24 @@ function App() {
     }
     const sourceProfile = getBlockConnectionProfile(sourceType);
     if (target.parentId) {
-      setDropHint({ key: "slot:" + target.parentId + ":" + target.slot, valid: sourceProfile.kind === "command" || sourceProfile.kind === "cap" });
+      const source = dragId.current;
+      const isNewBlock = typeof source === "string" && source.startsWith("new:");
+      const valid = isNewBlock
+        ? sourceProfile.kind === "command" || sourceProfile.kind === "cap"
+        : moveConnectedStackToTarget(blocks, source, { parentId: target.parentId, slot: target.slot }) !== blocks;
+      setDropHint({ key: "slot:" + target.parentId + ":" + target.slot, valid });
       return;
     }
     if (target.blockId) {
       const targetBlock = findBlockInTree(blocks, target.blockId);
       const rect = event.currentTarget?.getBoundingClientRect?.();
       const position = rect && event.clientY >= rect.top + rect.height / 2 ? "after" : "before";
-      const valid = position === "before" ? canConnectBlocks(sourceType, targetBlock) : canConnectBlocks(targetBlock, sourceType);
+      const source = dragId.current;
+      const isNewBlock = typeof source === "string" && source.startsWith("new:");
+      const destinationChainId = event.currentTarget?.closest?.(".code-chain-column")?.dataset.chainId || activeChainId || "main";
+      const valid = isNewBlock
+        ? (position === "before" ? canConnectBlocks(sourceType, targetBlock) : canConnectBlocks(targetBlock, sourceType))
+        : moveConnectedStackToTarget(blocks, source, { blockId: target.blockId, position, chainId: destinationChainId }) !== blocks;
       setDropHint({ key: "block:" + target.blockId + ":" + position, valid });
       return;
     }
@@ -903,9 +913,11 @@ function App() {
         target.parentId == null && targetId ? { targetId, position } : null);
     } else {
       setBlocks((old) => {
-        const updated = target.parentId == null && targetId
-          ? moveConnectedStackRelativeToChain(old, source, targetId, position, destinationChainId)
-          : moveBlockToChain(old, source, { ...target, chainId: destinationChainId });
+        const updated = targetId
+          ? moveConnectedStackToTarget(old, source, { blockId: targetId, position, chainId: destinationChainId })
+          : target.parentId != null
+            ? moveConnectedStackToTarget(old, source, { parentId: target.parentId, slot: target.slot, index: target.index })
+            : moveConnectedStackToTarget(old, source, { chainId: destinationChainId });
         if (updated === old) notify("Connexion incompatible ou déplacement impossible.");
         return updated;
       });
@@ -1002,11 +1014,11 @@ function App() {
             const target = { parentId, slot: targetBlock.dataset.slot || null, index: Number(targetBlock.dataset.index), chainId: targetBlock.closest?.(".code-chain-column")?.dataset.chainId || activeChainId || "main" };
             const rect = targetBlock.getBoundingClientRect();
             const position = touch.clientY >= rect.top + rect.height / 2 ? "after" : "before";
-            setBlocks((old) => parentId == null
-              ? moveConnectedStackRelativeToChain(old, sourceId, targetBlock.dataset.blockId, position, target.chainId)
-              : moveBlockToChain(old, sourceId, target));
+            setBlocks((old) => moveConnectedStackToTarget(old, sourceId, {
+              blockId: targetBlock.dataset.blockId, position, chainId: target.chainId,
+            }));
           } else if (targetSlot) {
-            setBlocks((old) => moveBlockToChain(old, sourceId, { parentId: targetSlot.dataset.dropParent || null, slot: targetSlot.dataset.dropSlot || null, chainId: targetSlot.closest?.(".code-chain-column")?.dataset.chainId || activeChainId || "main" }));
+            setBlocks((old) => moveConnectedStackToTarget(old, sourceId, { parentId: targetSlot.dataset.dropParent || null, slot: targetSlot.dataset.dropSlot || null }));
           }
         }} onTouchCancel={() => { dragId.current = null; setDropHint(null); }} onKeyDown={(event) => {
           if (event.key === "ArrowUp" || event.key === "ArrowDown") {
