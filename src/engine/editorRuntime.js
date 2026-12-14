@@ -64,7 +64,11 @@ export function convertEditorBlocks(blocks = []) {
   const convert = (items, location = "racine") => items.flatMap((block, index) => {
     const where = location + " / bloc " + (index + 1);
     if (!block || typeof block !== "object") throw new Error(where + " est invalide.");
-    if (block.type.startsWith("event-") || block.type === "form-view") return [];
+    if (block.type.startsWith("event-")) return [];
+    if (block.type === "form-view") {
+      warnings.push(where + " (formulaire web) n'est pas pris en charge dans un jeu 2D exporté.");
+      return [];
+    }
     if (!supported.has(block.type)) {
       warnings.push(where + " (" + (block.label || block.type || "inconnu") + ") n'est pas encore exécutable.");
       return [];
