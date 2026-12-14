@@ -12,7 +12,7 @@ const escapeHtml = (value = "") => String(value).replace(/[&<>"']/g, (char) => (
 const quoteJs = (value) => JSON.stringify(value ?? "");
 const supportedTypes = new Set([
   "heading", "text", "button", "image", "section",
-  "variable", "local-save", "local-read", "game-score", "text-input", "generate-phone-number", "media-input", "list-create", "list-add", "list-remove", "api-json-to-list", "api-json-keys", "api-json-stringify", "api-json-display", "data-table", "data-cards", "form-view",
+  "variable", "local-save", "local-read", "game-score", "text-input", "generate-phone-number", "generate-email-address", "media-input", "list-create", "list-add", "list-remove", "api-json-to-list", "api-json-keys", "api-json-stringify", "api-json-display", "data-table", "data-cards", "form-view",
   "condition", "repeat", "wait", "auth-sign-up", "auth-sign-in", "auth-sign-out", "auth-get-profile", "auth-require-user", "auth-update-profile", "auth-update-email", "auth-reset-password", "auth-resend-verification",
   "video-play", "video-pause", "video-resume", "video-stop", "video-volume",
   "api-request", "api-json-value", "scroll-page", "scroll-to-element", "open-url", "navigate-url", "get-current-url", "get-url-parameter", "create-link",
@@ -275,6 +275,12 @@ function compileStatements(blocks, path = "root") {
       case "generate-phone-number": {
         const variableName = String(block.value || "").trim();
         statements.push("{ const digits = Array.from({ length: 9 }, () => Math.floor(Math.random() * 10)).join(\"\"); motamiiVars[" + quoteJs(variableName) + "] = \"+999 \" + digits.slice(0, 3) + \" \" + digits.slice(3, 6) + \" \" + digits.slice(6); }");
+        break;
+      }
+      case "generate-email-address": {
+        const variableName = String(block.value || "").trim();
+        const prefix = String(block.prefix || "utilisateur").toLowerCase().replace(/[^a-z0-9-]/g, "").replace(/^-+|-+$/g, "").slice(0, 24) || "utilisateur";
+        statements.push("{ const token = Math.random().toString(36).slice(2, 10).padEnd(8, \"0\"); motamiiVars[" + quoteJs(variableName) + "] = " + quoteJs(prefix + "-") + " + token + \"@example.invalid\"; }");
         break;
       }
       case "auth-sign-up":
