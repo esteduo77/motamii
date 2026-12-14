@@ -21,7 +21,6 @@ async function invoke(req) {
 const envKeys = [
   "SUPABASE_URL", "SUPABASE_ANON_KEY", "AI_GATEWAY_API_KEY",
   "VERCEL_OIDC_TOKEN", "MOTAMII_AI_MODEL",
-  "UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN",
 ];
 function setConfiguredEnv() {
   const previous = Object.fromEntries(envKeys.map((key) => [key, process.env[key]]));
@@ -30,8 +29,6 @@ function setConfiguredEnv() {
     SUPABASE_ANON_KEY: "public-test-key",
     AI_GATEWAY_API_KEY: "server-only-test-key",
     MOTAMII_AI_MODEL: "test-provider/test-model",
-    UPSTASH_REDIS_REST_URL: "https://redis.example",
-    UPSTASH_REDIS_REST_TOKEN: "server-only-redis-test-token",
   });
   return () => envKeys.forEach((key) => {
     if (previous[key] === undefined) delete process.env[key];
@@ -87,8 +84,7 @@ test("AI endpoint verifies Supabase identity, enforces quotas and calls the serv
     const address = String(url);
     calls.push({ address, options });
     if (address.endsWith("/auth/v1/user")) return { ok: true, json: async () => ({ id: "user-123" }) };
-    if (address.includes("/incr/")) return { ok: true, json: async () => ({ result: 1 }) };
-    if (address.includes("/expire/")) return { ok: true, json: async () => ({ result: 1 }) };
+    if (address.endsWith("/rest/v1/rpc/motamii_consume_ai_quota")) return { ok: true, json: async () => ({ allowed: true, minute_count: 1, daily_count: 1 }) };
     if (address.includes("/v1/chat/completions")) return {
       ok: true,
       json: async () => ({ choices: [{ message: { content: "Bonjour depuis le service IA." } }] }),
@@ -107,7 +103,9 @@ test("AI endpoint verifies Supabase identity, enforces quotas and calls the serv
     const gatewayCall = calls.find((call) => call.address.includes("/v1/chat/completions"));
     assert.equal(gatewayCall.options.headers.Authorization, "Bearer server-only-test-key");
     assert.ok(calls.some((call) => call.address.endsWith("/auth/v1/user")));
-    assert.equal(calls.filter((call) => call.address.includes("/incr/")).length, 2);
+    const quotaCall = calls.find((call) => call.address.endsWith("/rest/v1/rpc/motamii_consume_ai_quota"));
+    assert.equal(quotaCall.options.headers.Authorization, "Bearer verified-user-token");
+    assert.equal(quotaCall.options.headers.apikey, "public-test-key");
   } finally {
     globalThis.fetch = originalFetch;
     restore();
@@ -122,7 +120,7 @@ test("AI endpoint blocks a user who exceeds the per-minute quota", async () => {
     const address = String(url);
     calls.push(address);
     if (address.endsWith("/auth/v1/user")) return { ok: true, json: async () => ({ id: "user-123" }) };
-    if (address.includes("/incr/")) return { ok: true, json: async () => ({ result: 6 }) };
+    if (address.endsWith("/rest/v1/rpc/motamii_consume_ai_quota")) return { ok: true, json: async () => ({ allowed: false, minute_count: 6, daily_count: 6 }) };
     throw new Error("Unexpected request " + address);
   };
   try {
