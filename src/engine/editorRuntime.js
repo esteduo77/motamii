@@ -378,7 +378,15 @@ export function convertEditorBlocks(blocks = []) {
         if (!Number.isFinite(volume) || volume < 0 || volume > 1) throw new Error(where + " : le volume doit être compris entre 0 et 1.");
         const name = block.type === "music-play" ? "music" : String(block.name || "son").trim();
         if (!name || name.length > 80) throw new Error(where + " : nom audio invalide.");
-        return [{ type: block.type, name, src, volume, loop: block.type === "music-play" || Boolean(block.loop) }];
+        const timelineStartMs = block.timelineStartMs === undefined ? undefined : Number(block.timelineStartMs);
+        const timelineDurationMs = block.timelineDurationMs === undefined ? undefined : Number(block.timelineDurationMs);
+        if (timelineStartMs !== undefined && (!Number.isFinite(timelineStartMs) || timelineStartMs < 0 || timelineStartMs > 600000)) throw new Error(where + " : début de piste audio invalide.");
+        if (timelineDurationMs !== undefined && (!Number.isFinite(timelineDurationMs) || timelineDurationMs < 100 || timelineDurationMs > 10000)) throw new Error(where + " : durée de piste audio invalide.");
+        return [{
+          type: block.type, name, src, volume, loop: block.type === "music-play" || Boolean(block.loop),
+          ...(timelineStartMs !== undefined ? { timelineStartMs } : {}),
+          ...(timelineDurationMs !== undefined ? { timelineDurationMs } : {}),
+        }];
       }
       case "video-play": {
         const src = String(block.src || block.value || "").trim();
@@ -391,7 +399,15 @@ export function convertEditorBlocks(blocks = []) {
         if (!src || (!remote && !dataVideo && !relative)) throw new Error(where + " : indique une URL HTTP(S) ou un chemin vidéo relatif valide (MP4, WebM, OGV ou M4V).");
         if (!name || name.length > 80) throw new Error(where + " : nom vidéo invalide.");
         if (!Number.isFinite(volume) || volume < 0 || volume > 1) throw new Error(where + " : le volume vidéo doit être compris entre 0 et 1.");
-        return [{ type: "video-play", name, src, volume, loop: Boolean(block.loop), controls: block.controls !== false }];
+        const timelineStartMs = block.timelineStartMs === undefined ? undefined : Number(block.timelineStartMs);
+        const timelineDurationMs = block.timelineDurationMs === undefined ? undefined : Number(block.timelineDurationMs);
+        if (timelineStartMs !== undefined && (!Number.isFinite(timelineStartMs) || timelineStartMs < 0 || timelineStartMs > 600000)) throw new Error(where + " : début de piste vidéo invalide.");
+        if (timelineDurationMs !== undefined && (!Number.isFinite(timelineDurationMs) || timelineDurationMs < 100 || timelineDurationMs > 600000)) throw new Error(where + " : durée de piste vidéo invalide.");
+        return [{
+          type: "video-play", name, src, volume, loop: Boolean(block.loop), controls: block.controls !== false,
+          ...(timelineStartMs !== undefined ? { timelineStartMs } : {}),
+          ...(timelineDurationMs !== undefined ? { timelineDurationMs } : {}),
+        }];
       }
       case "video-pause":
       case "video-resume":
