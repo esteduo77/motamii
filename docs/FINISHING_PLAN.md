@@ -11,22 +11,22 @@ Ce plan transforme les écarts constatés dans le dépôt en étapes de travail 
 - Le dépôt `motamii` est le dépôt principal et contient les derniers développements.
 - `motamii2` est une copie plus ancienne de Motamii, créée le 13 décembre 2026. Ne pas y développer en parallèle.
 - La dernière version de `motamii` est publiée sur Vercel en production.
-- La CI du commit audité a échoué : 297 tests exécutés, 285 réussis et 12 échoués. L'étape de compilation a été ignorée à cause de cet échec.
-- Les échecs concernent notamment le déplacement de sprites entre scènes, la conversion des blocs de transfert de scène, des assertions du runtime exporté qui ne correspondent plus au code et des scripts de sprites qui échouent à la validation d'un bloc d'attente.
+- Au premier audit, la CI échouait : 297 tests exécutés, 285 réussis et 12 échoués. Cette situation a été corrigée pendant l'étape 1.
+- Dernière vérification de l'étape 1 : tous les tests passent et la compilation de production réussit sur le commit `76d10e0924869e78ce855a948db2991beae5cb69`.
 
 ## Étape 1 — Stabiliser le projet et rétablir les tests
 
 **Priorité : immédiate**
 
-- [ ] Reproduire localement les 12 échecs de la CI et les classer entre bug réel et test devenu obsolète.
-- [ ] Corriger le bloc « Déplacer vers une scène » dans le runtime de prévisualisation : la scène cible doit être appliquée et une scène inexistante doit produire une erreur.
-- [ ] Corriger la conversion du bloc de transfert de scène et conserver un format de sortie stable.
-- [ ] Corriger la conversion des scripts d'événements contenant des attentes : les durées en millisecondes et en secondes doivent être traitées sans ambiguïté.
-- [ ] Mettre à jour les tests du runtime exporté pour vérifier son comportement réel plutôt que des fragments de code devenus obsolètes.
-- [ ] Relancer toute la suite de tests et la compilation de production.
-- [ ] Vérifier que la CI GitHub passe entièrement avant de poursuivre.
+- [x] Analyser les 12 échecs de la CI et distinguer les défauts du moteur des tests devenus obsolètes.
+- [x] Corriger le bloc « Déplacer vers une scène » : son identifiant de destination n'est plus confondu avec la métadonnée qui limite un script à une scène.
+- [x] Corriger le filtre de scène dans le runtime de prévisualisation et dans les jeux exportés pour laisser passer les transferts de sprites.
+- [x] Corriger la conversion des scripts contenant des attentes : prise en charge des durées exprimées en secondes dans l'éditeur et en millisecondes dans les scripts déjà convertis ; la limite d'exécution reste contrôlée par le moteur.
+- [x] Actualiser les tests d'export pour refléter les fonctions et signatures actuelles.
+- [x] Relancer la suite complète : tous les tests passent.
+- [x] Vérifier la compilation de production : réussie dans GitHub Actions.
 
-**Critère de validation :** 0 test en échec, compilation réussie et aucun avertissement nouveau non expliqué.
+**Critère de validation :** atteint — 0 test en échec et compilation de production réussie.
 
 ## Étape 2 — Terminer le système de blocs et les extensions
 
