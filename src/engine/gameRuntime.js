@@ -249,6 +249,24 @@ const EVENTS = ${safeJson(eventHandlers)};
     return input;
   }
 
+  function parseGameJsonPath(path = "") {
+    const source = String(path ?? "").trim();
+    if (!source) return [];
+    const parts = source.replaceAll("[", ".").replaceAll("]", "").split(".");
+    const forbidden = new Set(["__proto__", "prototype", "constructor"]);
+    if (parts.some((part) => !part || forbidden.has(part))) throw new Error("Chemin JSON invalide ou interdit.");
+    return parts;
+  }
+
+  function getGameJsonPath(source, path = "") {
+    let value = source;
+    for (const key of parseGameJsonPath(path)) {
+      if (value === null || value === undefined || !Object.prototype.hasOwnProperty.call(Object(value), key)) return undefined;
+      value = value[key];
+    }
+    return value;
+  }
+
   function applyAudioAction(action) {
     const key = action.channel === "music" ? "music" : "sound:" + action.name;
     if (action.type === "stop") {
@@ -362,6 +380,74 @@ const EVENTS = ${safeJson(eventHandlers)};
         if (lifecycle) await lifecycle.waitWhilePaused();
         if (stoppedHere || generation !== timelineGeneration || lifecycle?.stopped) return;
         switch (block.type) {
+          case "api-request": {
+            const method = String(block.method || "GET").toUpperCase();
+            const responseVariable = String(block.responseVariable || "").trim();
+            const statusVariable = String(block.statusVariable || "apiStatus").trim();
+            const errorVariable = String(block.errorVariable || "apiError").trim();
+            const body = String(block.body || "");
+            let url;
+            try { url = new URL(String(block.url || "")); } catch { throw new Error("URL API invalide."); }
+            const headers = block.headers || {};
+            const validHeaders = headers && typeof headers === "object" && !Array.isArray(headers)
+              && Object.keys(headers).length <= 30
+              && Object.entries(headers).every(([key, value]) =>
+                /^[!#$%&'*+.^_|~0-9A-Za-z-]+$/.test(key) && typeof value === "string"
+                && value.length <= 2000 && !/(authorization|cookie|api[-_]?key|token|secret)/i.test(key));
+            if (!["http:", "https:"].includes(url.protocol)
+              || !["GET", "POST", "PUT", "PATCH", "DELETE"].includes(method)
+              || !responseVariable || !statusVariable || !errorVariable || !validHeaders
+              || body.length > 50000 || (["GET", "DELETE"].includes(method) && body)) {
+              throw new Error("Configuration de requête API invalide.");
+            }
+            try {
+              const response = await fetch(url.href, {
+                method,
+                headers,
+                ...(body && !["GET", "DELETE"].includes(method) ? { body } : {}),
+              });
+              const raw = await response.text();
+              if (raw.length > 100000) throw new Error("La réponse API dépasse la taille autorisée.");
+              let data = raw;
+              try { data = raw ? JSON.parse(raw) : null; } catch {}
+              variables[responseVariable] = data;
+              variables[statusVariable] = Number(response.status) || 0;
+              variables[errorVariable] = response.ok ? "" : "HTTP " + response.status;
+            } catch (error) {
+              variables[responseVariable] = null;
+              variables[statusVariable] = 0;
+              variables[errorVariable] = String(error?.message || error).slice(0, 1000);
+            }
+            break;
+          }
+          case "api-json-value": {
+            const value = getGameJsonPath(variables[block.sourceVariable], block.path || "");
+            variables[block.targetVariable] = value === undefined ? null : value;
+            break;
+          }
+          case "api-json-keys": {
+            const value = getGameJsonPath(variables[block.sourceVariable], block.path || "");
+            if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Le chemin choisi ne désigne pas un objet JSON.");
+            lists[block.targetList] = Object.keys(value);
+            break;
+          }
+          case "api-json-to-list": {
+            const value = getGameJsonPath(variables[block.sourceVariable], block.path || "");
+            if (!Array.isArray(value)) throw new Error("Le chemin choisi ne désigne pas une liste JSON.");
+            if (value.length > 10000) throw new Error("Cette liste dépasse la limite de 10 000 éléments.");
+            lists[block.targetList] = value;
+            break;
+          }
+          case "api-json-stringify": {
+            const value = getGameJsonPath(variables[block.sourceVariable], block.path || "");
+            variables[block.targetVariable] = value === undefined ? "" : JSON.stringify(value, null, 2);
+            break;
+          }
+          case "api-json-display": {
+            const value = getGameJsonPath(variables[block.sourceVariable], block.path || "");
+            console.log(value === undefined ? "" : (typeof value === "string" ? value : JSON.stringify(value, null, 2)));
+            break;
+          }
           case "set-variable": variables[block.name] = valueOf(block.value); break;
           case "change-variable": variables[block.name] = (Number(variables[block.name]) || 0) + (Number(valueOf(block.value)) || 0); break;
           case "list-create": lists[block.name] = []; break;
