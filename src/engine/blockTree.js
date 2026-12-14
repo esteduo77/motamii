@@ -233,7 +233,10 @@ export function moveConnectedStackToTarget(tree, sourceId, target = {}) {
     ...movedBlocks,
     ...destinationStack.slice(insertionIndex),
   ];
-  if (!validateChainConnections(destinationStack).valid) return tree;
+  const validationStack = destinationParentId == null
+    ? destinationStack.filter((block) => (block.chainId || "main") === destinationChainId)
+    : destinationStack;
+  if (!validateChainConnections(validationStack).valid) return tree;
 
   const result = replaceStackAtLocation(stripped, destinationParentId, destinationSlot, destinationStack);
   return result === stripped && destinationParentId != null ? tree : result;
