@@ -244,7 +244,7 @@ test("rejects incompatible root-stack moves instead of visually connecting inval
   const original = [
     { id: "event", type: "event-click", chainId: "main" },
     { id: "command", type: "text", chainId: "main" },
-    { id: "other", type: "text", chainId: "other" },
+    { id: "other", type: "variable", chainId: "other" },
   ];
   assert.equal(moveBlockToChain(original, "other", { index: 1, chainId: "main" }), original);
   const withCap = [
