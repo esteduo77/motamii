@@ -336,6 +336,50 @@ function formatBlocksAsCode(items, depth = 0) {
   }
   return lines;
 }
+const tutorialSteps = [
+  { title: "Découvre la bibliothèque", text: "Choisis une catégorie, puis repère le bloc dont tu as besoin.", blocks: ["Événements", "Au chargement", "Quand la page démarre"], focus: 0 },
+  { title: "Ajoute un bloc", text: "Clique sur un bloc ou fais-le glisser dans l’espace de programmation.", blocks: ["Au chargement", "Afficher un texte", "Bienvenue !"], focus: 1 },
+  { title: "Assemble ton programme", text: "Place les blocs les uns sous les autres pour créer une suite d’instructions.", blocks: ["Au chargement", "Définir le score à 0", "Afficher « Prêt ! »"], focus: 2 },
+  { title: "Ajoute de la logique", text: "Utilise les conditions et les répétitions pour rendre ton projet interactif.", blocks: ["Quand on clique", "Si score > 10", "Alors : niveau suivant"], focus: 1 },
+  { title: "Lance ton projet", text: "Ouvre l’aperçu et lance l’exécution pour voir le résultat de tes blocs.", blocks: ["Ton programme est prêt", "▶ Exécuter", "Observe le résultat"], focus: 1 },
+];
+
+function BlockTutorial() {
+  const [open, setOpen] = useState(false);
+  const [step, setStep] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  useEffect(() => {
+    if (!playing || !open) return undefined;
+    const timer = window.setInterval(() => setStep((current) => (current + 1) % tutorialSteps.length), 3000);
+    return () => window.clearInterval(timer);
+  }, [playing, open]);
+  const current = tutorialSteps[step];
+  return (
+    <section className={open ? "block-tutorial is-open" : "block-tutorial"} aria-label="Tutoriel de prise en main">
+      <div className="block-tutorial-intro">
+        <span className="block-tutorial-icon"><Play size={18}/></span>
+        <div className="block-tutorial-heading"><strong>Bien démarrer avec Motamii</strong><small>Un mini-tutoriel animé pour apprendre à utiliser les blocs.</small></div>
+        <button className="tutorial-toggle" type="button" onClick={() => { setOpen((value) => !value); setPlaying(false); }}>{open ? "Masquer le tutoriel" : "Voir le tutoriel"} <span>{open ? "−" : "＋"}</span></button>
+      </div>
+      {open && <div className="block-tutorial-content">
+        <div className="tutorial-demo" aria-live="polite">
+          <div className="tutorial-demo-top"><span><i/> Bibliothèque</span><span>Espace de programmation</span></div>
+          <div className="tutorial-demo-columns">
+            <div className="tutorial-demo-library"><small>ÉVÉNEMENTS</small><div className={step === 0 ? "tutorial-demo-block highlighted" : "tutorial-demo-block"}>⚡ Au chargement</div><div className="tutorial-demo-block muted">⌨ Touche enfoncée</div><div className="tutorial-demo-block muted">🖱 Au clic</div></div>
+            <div className="tutorial-demo-workspace">
+              {current.blocks.map((block, index) => <div key={block + index} className={index === current.focus ? "tutorial-demo-block active" : "tutorial-demo-block"} style={{ animationDelay: (index * 110) + "ms" }}>{block}</div>)}
+              <span className="tutorial-demo-cursor"><MousePointer2 size={17}/></span>
+            </div>
+          </div>
+        </div>
+        <div className="tutorial-explanation"><div><span className="tutorial-step-count">ÉTAPE {step + 1} / {tutorialSteps.length}</span><h3>{current.title}</h3><p>{current.text}</p><div className="tutorial-progress" role="progressbar" aria-valuemin={1} aria-valuemax={tutorialSteps.length} aria-valuenow={step + 1}><span style={{ width: (((step + 1) / tutorialSteps.length) * 100) + "%" }}/></div></div>
+          <div className="tutorial-controls"><button type="button" onClick={() => { setPlaying(false); setStep((value) => (value + tutorialSteps.length - 1) % tutorialSteps.length); }} aria-label="Étape précédente">‹</button><button type="button" className="tutorial-play" onClick={() => setPlaying((value) => !value)}>{playing ? "Ⅱ Pause" : "▶ Lecture"}</button><button type="button" onClick={() => { setPlaying(false); setStep((value) => (value + 1) % tutorialSteps.length); }} aria-label="Étape suivante">›</button></div>
+        </div>
+      </div>}
+    </section>
+  );
+}
+
 function App() {
   const [blocks, setBlocks] = useState(initialBlocks);
   const [spriteWorkspaces, setSpriteWorkspaces] = useState({});
@@ -1841,6 +1885,7 @@ function App() {
 
   return (
     <div className="app-shell">
+      <BlockTutorial />
       <input ref={projectFileInput} type="file" accept=".motamii,.json,application/json" hidden onChange={importProjectFile} />
       <header className="topbar">
         <a className="brand" href="#" aria-label="Motamii Studio"><span className="brand-mark"><Blocks size={21}/></span><span>motamii<span className="brand-light"> studio</span></span></a>
