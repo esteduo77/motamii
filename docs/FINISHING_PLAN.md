@@ -116,6 +116,7 @@ Ce plan transforme les écarts constatés dans le dépôt en étapes de travail 
 - [ ] Vérifier le glisser-déposer des blocs à la souris et au toucher.
 - [x] Renforcer la validation des connecteurs lors des déplacements entre chaînes et ajouter les emplacements imbriqués pour les événements d’entrée de scène et de sprite.
 - [x] Déplacer une pile complète (bloc sélectionné et suite connectée) entre colonnes, blocs imbriqués et logements de conditions/boucles, à la souris et au toucher ; valider la pile entière avant insertion.
+- [x] Insérer un nouveau bloc de la bibliothèque exactement avant/après un bloc dans une pile imbriquée, y compris au glisser-déposer tactile.
 - [x] Calculer l'indication de compatibilité à partir de la destination complète, y compris les blocs déjà présents, plutôt qu'à partir du seul bloc survolé.
 - [x] Renforcer le défilement vertical des panneaux, de la bibliothèque et de la zone de code, avec inertie et gestes tactiles.
 - [ ] Vérifier visuellement le défilement et les connexions puzzle sur ordinateur, iPad et téléphone.
