@@ -1146,3 +1146,18 @@ test("notifies sprite activation for newly created visible sprites and clones", 
   assert.equal(activated[1].sprite.x, 15);
   assert.deepEqual(activated[1].spriteNames, ["hero", "hero-copy"]);
 });
+
+
+test("AI generation forwards the current authenticated Supabase access token", async () => {
+  let headers;
+  await runBlocks([
+    { type: "ai-generate", endpoint: "https://motamii.vercel.app/api/ai", prompt: "Bonjour", responseVariable: "answer" },
+  ], {
+    auth: { getAccessToken: () => "signed-in-session-token" },
+    fetch: async (_url, init) => {
+      headers = init.headers;
+      return { ok: true, status: 200, text: async () => JSON.stringify({ text: "Bonjour !" }) };
+    },
+  });
+  assert.equal(headers.Authorization, "Bearer signed-in-session-token");
+});
