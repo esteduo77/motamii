@@ -332,7 +332,8 @@ export async function runBlocks(blocks, options = {}) {
           if (!/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(String(block.targetVariable || "")) || !String(block.parameter || "").trim()) throw new Error("Paramètre URL invalide.");
           context.variables[block.targetVariable] = new URL(String(options.currentUrl || "https://motamii.invalid/")).searchParams.get(String(block.parameter));
           break;
-        case "ai-generate": {
+        case "ai-generate":
+        case "ai-summarize": {
           const endpoint = String(block.endpoint || "").trim();
           const responseVariable = String(block.responseVariable || "aiResponse").trim();
           const statusVariable = String(block.statusVariable || "aiStatus").trim();
@@ -354,7 +355,7 @@ export async function runBlocks(blocks, options = {}) {
               },
               body: JSON.stringify({
                 prompt: String(getValue(block.prompt, context) ?? ""),
-                systemPrompt: String(block.systemPrompt || ""),
+                systemPrompt: String(block.systemPrompt || (block.type === "ai-summarize" ? "Résume fidèlement le texte fourni en conservant les idées principales." : "")),
                 model: String(block.model || "default"),
                 temperature,
               }),
