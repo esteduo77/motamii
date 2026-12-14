@@ -1391,6 +1391,47 @@ const AUTH_CONFIG = ${safeJson(runtimeAuthConfig)};
             entry.sprite.physics = { vx: values[0], vy: values[1], gravity: values[2], bounce: values[3], grounded: false };
             break;
           }
+          case "physics-step": {
+            const entry = sprites.get(String(block.name || ""));
+            if (!entry || !entry.sprite.physics) throw new Error("Objet physique introuvable : " + String(block.name || ""));
+            const deltaMs = Number(block.deltaMs ?? 16.67);
+            const minX = Number(block.minX ?? 0), maxX = Number(block.maxX ?? 600);
+            const minY = Number(block.minY ?? 0), maxY = Number(block.maxY ?? 400);
+            if (!Number.isFinite(deltaMs) || deltaMs < 1 || deltaMs > 100 || ![minX, maxX, minY, maxY].every(Number.isFinite) || minX > maxX || minY > maxY) {
+              throw new Error("Pas de temps (1–100 ms) ou limites physiques invalides.");
+            }
+            const sprite = entry.sprite;
+            const physics = sprite.physics;
+            const dt = deltaMs / 1000;
+            const radius = Math.max(0, Number(sprite.radius) || 0);
+            const previousY = sprite.y;
+            physics.grounded = false;
+            physics.vy = Math.min(10000, physics.vy + physics.gravity * dt);
+            sprite.x += physics.vx * dt;
+            sprite.y += physics.vy * dt;
+            const left = minX + radius, right = maxX - radius;
+            const top = minY + radius, bottom = maxY - radius;
+            if (left > right) sprite.x = (minX + maxX) / 2;
+            else if (sprite.x < left) { sprite.x = left; physics.vx = Math.abs(physics.vx) * physics.bounce; }
+            else if (sprite.x > right) { sprite.x = right; physics.vx = -Math.abs(physics.vx) * physics.bounce; }
+            if (top > bottom) { sprite.y = (minY + maxY) / 2; physics.vy = 0; }
+            else if (sprite.y < top) { sprite.y = top; physics.vy = Math.abs(physics.vy) * physics.bounce; }
+            else if (physics.vy >= 0) {
+              for (const { platform } of platforms.values()) {
+                if ((platform.sceneId || "scene-1") !== activeSceneId) continue;
+                const horizontal = sprite.x + radius > platform.x && sprite.x - radius < platform.x + platform.width;
+                if (horizontal && previousY + radius <= platform.y && sprite.y + radius >= platform.y) {
+                  sprite.y = platform.y - radius;
+                  physics.vy = 0;
+                  physics.grounded = true;
+                }
+              }
+            }
+            if (sprite.y >= bottom) { sprite.y = bottom; physics.vy = -Math.abs(physics.vy) * physics.bounce; }
+            renderSprite(entry);
+            updateCamera();
+            break;
+          }
           case "jump-sprite": {
             const entry = sprites.get(String(block.name || ""));
             if (!entry || !entry.sprite.physics) throw new Error("Objet physique introuvable : " + String(block.name || ""));
@@ -1455,6 +1496,39 @@ const AUTH_CONFIG = ${safeJson(runtimeAuthConfig)};
             node.style.height = values[3] + "px";
             world.append(node);
             platforms.set(name, { node, platform: { name, sceneId: activeSceneId, x: values[0], y: values[1], width: values[2], height: values[3] } });
+            break;
+          }
+          case "scroll-page": {
+            const destination = block.destination || "top";
+            const top = destination === "bottom" ? document.documentElement.scrollHeight
+              : destination === "position" ? Number(block.y) : 0;
+            window.scrollTo({ top: Math.max(0, top), behavior: block.behavior === "instant" ? "instant" : "smooth" });
+            break;
+          }
+          case "scroll-to-element": {
+            const element = document.getElementById(String(block.elementId || ""));
+            if (element) element.scrollIntoView({ behavior: block.behavior === "instant" ? "instant" : "smooth", block: block.align || "start" });
+            break;
+          }
+          case "open-url":
+          case "navigate-url": {
+            const url = new URL(String(block.url || ""));
+            if (!["http:", "https:"].includes(url.protocol)) throw new Error("Seules les URL HTTP(S) sont autorisées.");
+            if (block.target === "same") window.location.assign(url.href);
+            else window.open(url.href, "_blank", "noopener,noreferrer");
+            break;
+          }
+          case "get-current-url": {
+            const name = String(block.targetVariable || "").trim();
+            if (!/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(name)) throw new Error("Nom de variable URL invalide.");
+            variables[name] = window.location.href;
+            break;
+          }
+          case "get-url-parameter": {
+            const name = String(block.targetVariable || "").trim();
+            const parameter = String(block.parameter || "").trim();
+            if (!/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(name) || !parameter) throw new Error("Paramètre URL invalide.");
+            variables[name] = new URL(window.location.href).searchParams.get(parameter) ?? "";
             break;
           }
           case "log": console.log(String(valueOf(block.value) ?? "")); break;
