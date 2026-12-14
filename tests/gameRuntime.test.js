@@ -638,3 +638,23 @@ test("exports imported scene background images and restores each scene backgroun
   assert.ok(output.includes("data:image/png;base64,AAAA"));
   assert.ok(output.includes("https://example.com/cave.webp"));
 });
+
+
+test("exports text input, email validation and demo-only phone placeholders", () => {
+  const { files } = generateGameProject({
+    level,
+    blocks: [
+      { type: "input", name: "answer", prompt: "Ton choix ?", inputKind: "text" },
+      { type: "validate-email", name: "emailValid", address: { kind: "variable", name: "email" } },
+      { type: "generate-phone-number", name: "demoPhone" },
+    ],
+  });
+  const source = files["main.js"];
+  assert.doesNotThrow(() => new vm.Script(source));
+  assert.match(source, /async function requestGameInput\(block\)/);
+  assert.match(source, /field\.type = kind/);
+  assert.match(source, /case "input"/);
+  assert.match(source, /case "validate-email"/);
+  assert.match(source, /case "generate-phone-number"/);
+  assert.match(source, /\+999 /);
+});
