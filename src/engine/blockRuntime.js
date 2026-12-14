@@ -344,9 +344,14 @@ export async function runBlocks(blocks, options = {}) {
           const fetcher = options.fetch || globalThis.fetch;
           if (typeof fetcher !== "function") throw new Error("La fonction fetch n’est pas disponible dans cet environnement.");
           try {
+            const accessToken = await options.auth?.getAccessToken?.();
             const response = await fetcher(endpoint, {
               method: "POST",
-              headers: { "Content-Type": "application/json", "Accept": "application/json" },
+              headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+                ...(accessToken ? { Authorization: "Bearer " + accessToken } : {}),
+              },
               body: JSON.stringify({
                 prompt: String(getValue(block.prompt, context) ?? ""),
                 systemPrompt: String(block.systemPrompt || ""),
