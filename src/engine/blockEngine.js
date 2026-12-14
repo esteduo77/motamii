@@ -102,9 +102,22 @@ export function validateBlocks(blocks = []) {
     if (block.type === "form-view") {
       try { validateFormBlock(block); } catch (error) { errors.push(position + " : " + error.message); }
     }
-    if (block.type === "api-json-to-list") {
-      if (!/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(String(block.sourceVariable || "")) || !/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(String(block.targetList || ""))) errors.push(position + " : variables ou liste JSON invalides.");
+    if (["api-json-value", "api-json-keys", "api-json-to-list", "api-json-stringify", "api-json-display"].includes(block.type)) {
+      const names = [block.sourceVariable];
+      if (["api-json-value", "api-json-stringify"].includes(block.type)) names.push(block.targetVariable);
+      if (["api-json-keys", "api-json-to-list"].includes(block.type)) names.push(block.targetList);
+      if (!names.every((name) => /^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(String(name || "")))) errors.push(position + " : variables ou liste JSON invalides.");
       try { parseJsonPath(block.path || ""); } catch { errors.push(position + " : chemin JSON invalide ou interdit."); }
+    }
+    if (block.type === "api-request") {
+      const method = String(block.method || "GET").toUpperCase();
+      const headers = parseApiHeaders(block.headers);
+      const url = String(block.url || "").trim();
+      if (!isSafeApiUrl(url) || !["GET", "POST", "PUT", "PATCH", "DELETE"].includes(method) || headers === null
+        || String(block.body || "").length > 50000 || (["GET", "DELETE"].includes(method) && String(block.body || ""))
+        || ![block.responseVariable, block.statusVariable || "apiStatus", block.errorVariable || "apiError"].every((name) => /^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(String(name || "")))) {
+        errors.push(position + " : paramètres de requête API invalides. Vérifie URL HTTP(S), méthode, en-têtes sans secrets, corps et variables de résultat.");
+      }
     }
     if (block.type === "media-input") {
       if (!/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(String(block.value || ""))) errors.push(position + " : nom de variable média invalide.");
