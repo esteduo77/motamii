@@ -1111,6 +1111,14 @@ const AUTH_CONFIG = ${safeJson(runtimeAuthConfig)};
             variables[name] = "+999 " + digits.slice(0, 3) + " " + digits.slice(3, 6) + " " + digits.slice(6);
             break;
           }
+          case "generate-email-address": {
+            const name = String(block.name || "").trim();
+            if (!/^[\\\\p{L}_$][\\\\p{L}\\\\p{N}_$-]{0,79}$/u.test(name)) throw new Error("Nom de variable d’adresse e-mail invalide.");
+            const prefix = String(block.prefix || "utilisateur").toLowerCase().replace(/[^a-z0-9-]/g, "").replace(/^-+|-+$/g, "").slice(0, 24) || "utilisateur";
+            const token = Array.from({ length: 8 }, () => Math.floor(Math.random() * 10)).join("");
+            variables[name] = prefix + "-" + token + "@example.invalid";
+            break;
+          }
           case "text-concat": variables[block.name] = String(valueOf(block.first) ?? "") + String(valueOf(block.second) ?? ""); break;
           case "text-length": variables[block.name] = Array.from(String(valueOf(block.source) ?? "")).length; break;
           case "text-replace": variables[block.name] = String(valueOf(block.source) ?? "").split(String(block.search ?? "")).join(String(block.replacement ?? "")); break;
