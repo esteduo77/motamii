@@ -11,18 +11,25 @@ export function generateGameProject({ name = "Jeu Motamii", level, blocks = [], 
   const project = parseLevelProject(level);
   const runtimeAuthConfig = authConfig ? validateAuthConfig(authConfig) : null;
   if (runtimeAuthConfig && runtimeAuthConfig.provider !== "supabase") throw new Error("Les jeux exportés prennent actuellement en charge Supabase Auth uniquement.");
+  const collectNestedBlocks = (items) => (items || []).flatMap((block) => block && typeof block === "object"
+    ? [block, ...collectNestedBlocks(block.then), ...collectNestedBlocks(block.else), ...collectNestedBlocks(block.body)]
+    : []);
+  const allEditorBlocks = collectNestedBlocks(blocks);
   const compiled = convertEditorBlocks(blocks);
   const supportedEventTypes = new Set([
     "event-key-down", "event-key-up", "event-click", "event-double-click",
     "event-pointer-down", "event-pointer-up", "event-scene-enter", "event-sprite-enter",
   ]);
-  const eventBlocks = blocks.filter((block) => block && String(block.type || "").startsWith("event-"));
+  const eventBlocks = allEditorBlocks.filter((block) => String(block.type || "").startsWith("event-"));
   const unsupportedEvents = eventBlocks
     .filter((block) => !supportedEventTypes.has(block.type))
     .map((block) => "Événement non pris en charge : " + block.type);
+  const unsupportedViews = allEditorBlocks
+    .filter((block) => ["data-table", "data-cards"].includes(block.type))
+    .map((block) => block.type + " : les vues de données sont disponibles dans les projets web, pas dans les jeux 2D.");
   const eventRecords = getEditorEventHandlers(blocks);
   const eventWarnings = eventRecords.flatMap((handler) => handler.warnings || []);
-  const exportWarnings = [...compiled.warnings, ...eventWarnings, ...unsupportedEvents];
+  const exportWarnings = [...compiled.warnings, ...eventWarnings, ...unsupportedEvents, ...unsupportedViews];
   if (exportWarnings.length) {
     const error = new Error("Export interrompu : certains blocs ne sont pas pris en charge dans les jeux 2D. " + exportWarnings.join(" "));
     error.warnings = exportWarnings;
