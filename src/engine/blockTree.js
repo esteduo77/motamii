@@ -15,6 +15,8 @@ const CHILD_SLOTS = {
   "event-double-click": ["body"],
   "event-pointer-down": ["body"],
   "event-pointer-up": ["body"],
+  "event-scene-enter": ["body"],
+  "event-sprite-enter": ["body"],
 };
 
 function containsId(block, id) {
@@ -149,7 +151,9 @@ export function moveBlockToChain(tree, sourceId, target = {}) {
     found = true;
     return { ...block, chainId };
   });
-  return found ? next : moved;
+  if (!found) return moved;
+  const destination = next.filter((block) => (block.chainId || "main") === (chainId || "main"));
+  return validateChainConnections(destination).valid ? next : tree;
 }
 
 export function findBlock(tree, id) {
