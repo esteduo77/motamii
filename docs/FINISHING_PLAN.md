@@ -11,7 +11,7 @@ Ce plan transforme les écarts constatés dans le dépôt en étapes de travail 
 
 - Le dépôt `motamii` est le dépôt principal et contient les derniers développements.
 - `motamii2` est une copie plus ancienne de Motamii, créée le 13 décembre 2026. Ne pas y développer en parallèle.
-- Le dépôt `main` contient les dernières corrections d’export, les validations de connecteurs et l’endpoint IA sécurisé. Les derniers tests CI passent sur le commit `adf99327aebc2614465a5c4eb4fea0943445ba61` (323/323 tests et compilation réussie). Les tests automatiques passent sur le commit `6296ec7c1a930e6d7bc5e9500256d9af097c5972` (323/323 tests, 0 échec, compilation réussie). Le dernier correctif multijoueur attend son déploiement Vercel.
+- Le dépôt `main` contient les dernières corrections d’export, les validations de connecteurs et l’endpoint IA sécurisé. Les derniers tests CI passent sur le commit `adf99327aebc2614465a5c4eb4fea0943445ba61` (323/323 tests et compilation réussie). Les tests automatiques passent sur le commit `6296ec7c1a930e6d7bc5e9500256d9af097c5972` (323/323 tests, 0 échec, compilation réussie). Le dernier correctif multijoueur a été validé par la CI ; le déploiement Vercel attend la levée de la limite quotidienne de déploiements API.
 - Au premier audit, la CI échouait : 297 tests exécutés, 285 réussis et 12 échoués. Cette situation a été corrigée pendant l'étape 1.
 - Dernière vérification de l'étape 1 : tous les tests passent et la compilation de production réussit sur le commit `76d10e0924869e78ce855a948db2991beae5cb69`.
 
@@ -115,9 +115,10 @@ Ce plan transforme les écarts constatés dans le dépôt en étapes de travail 
 
 - [ ] Vérifier le glisser-déposer des blocs à la souris et au toucher.
 - [x] Renforcer la validation des connecteurs lors des déplacements entre chaînes et ajouter les emplacements imbriqués pour les événements d’entrée de scène et de sprite.
-- [ ] Terminer les connexions visuelles et tactiles de type puzzle dans tous les cas de glisser-déposer.
+- [x] Déplacer une pile complète (bloc sélectionné et suite connectée) entre colonnes, blocs imbriqués et logements de conditions/boucles, à la souris et au toucher ; valider la pile entière avant insertion.
+- [x] Calculer l'indication de compatibilité à partir de la destination complète, y compris les blocs déjà présents, plutôt qu'à partir du seul bloc survolé.
 - [x] Renforcer le défilement vertical des panneaux, de la bibliothèque et de la zone de code, avec inertie et gestes tactiles.
-- [ ] Vérifier visuellement le défilement sur ordinateur, iPad et téléphone.
+- [ ] Vérifier visuellement le défilement et les connexions puzzle sur ordinateur, iPad et téléphone.
 - [ ] Tester l'éditeur sur iPad et sur téléphone : sélection, clavier, zoom, aperçu et panneaux.
 - [ ] Vérifier que la scène entière reste visible dans l'aperçu et que les commandes tactiles sont configurables.
 - [ ] Améliorer les messages d'erreur et les indications lorsqu'une action est impossible.
@@ -144,7 +145,8 @@ Ce plan transforme les écarts constatés dans le dépôt en étapes de travail 
 
 **Priorité : finale**
 
-- [x] Exécuter tous les tests unitaires sur le commit `15fb5525a4cda34c1c1d340e26d753582a2101c6` : GitHub Actions réussie.
+- [x] Exécuter tous les tests unitaires sur le commit `1580b72e1421f9e5587aa10d365c1bc4701a4b81` : 328/328 réussis dans GitHub Actions.
+- [x] Compiler l'application sur ce commit : compilation réussie dans GitHub Actions.
 - [x] Exécuter la compilation de production sur ce commit : réussie.
 - [x] Vérifier le déploiement Vercel de ce commit : état `READY`, cible production, alias `motamii.vercel.app`.
 - [ ] Vérifier les parcours principaux dans un navigateur ordinateur, sur iPad et sur téléphone.
