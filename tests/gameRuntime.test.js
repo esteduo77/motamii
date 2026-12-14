@@ -254,7 +254,7 @@ test("exports synchronized timeline scheduling for sprite and audio clips", () =
   assert.match(output, /timelineDurationMs/);
   assert.match(output, /seekMs: elapsed/);
   assert.match(output, /case "video-play": \{/);
-  assert.match(output, /scheduleTimelineTask\(block\.timelineStartMs, play\)/);
+  assert.match(output, /scheduleTimelineTask\(timing\.start, play\)/);
   assert.match(output, /applyVideoAction\(\{ type: "stop", name: block\.name \|\| "video" \}\)/);
   assert.match(output, /await waitForTimelineTasks\(\)/);
   assert.match(output, /game-playback-toggle/);
