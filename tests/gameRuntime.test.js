@@ -645,7 +645,7 @@ test("exports text input, email validation and demo-only phone placeholders", ()
   const { files } = generateGameProject({
     level,
     blocks: [
-      { type: "input", name: "answer", prompt: "Ton choix ?", inputKind: "text" },
+      { type: "text-input", value: "answer", prompt: "Ton choix ?", inputKind: "text" },
       { type: "validate-email", value: "emailValid", address: "$email" },
       { type: "generate-phone-number", value: "demoPhone" },
     ],
