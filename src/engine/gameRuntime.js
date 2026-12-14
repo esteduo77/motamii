@@ -212,7 +212,8 @@ const AUTH_CONFIG = ${safeJson(runtimeAuthConfig)};
     cancelTimelineTasks();
     timelineOffsetMs = target;
     timelineAnchor = performance.now();
-    restoreRuntimeCheckpoint(target);
+    const restored = restoreRuntimeCheckpoint(target);
+    if (restored) rescheduleTimelineActions(target);
     updatePlaybackControls();
     return true;
   }
@@ -942,17 +943,10 @@ const AUTH_CONFIG = ${safeJson(runtimeAuthConfig)};
           case "list-create": lists[block.name] = []; break;
           case "list-add": if (!Array.isArray(lists[block.name])) lists[block.name] = []; lists[block.name].push(valueOf(block.value)); break;
           case "list-remove": if (Array.isArray(lists[block.name])) lists[block.name].splice(block.index, 1); break;
-          case "video-play": {
-            const timing = resolveMediaTimeline(block);
-            const play = () => {
-              const elapsed = Math.max(0, timelineElapsed() - timing.start);
-              if (elapsed >= timing.duration) return;
-              applyVideoAction({ type: "play", name: block.name || "video", src: block.src, volume: block.volume, loop: block.loop, controls: block.controls, seekMs: elapsed });
-              scheduleTimelineTask(timing.start + timing.duration, () => applyVideoAction({ type: "stop", name: block.name || "video" }));
-            };
-            scheduleTimelineTask(timing.start, play);
+          case "video-play":
+            activeMediaBlocks.set(block, block);
+            scheduleMediaBlock(block);
             break;
-          }
           case "video-pause":
           case "video-resume":
           case "video-stop":
@@ -962,19 +956,10 @@ const AUTH_CONFIG = ${safeJson(runtimeAuthConfig)};
             applyVideoAction({ type: "volume", name: block.name || "video", volume: block.volume });
             break;
           case "audio-play":
-          case "music-play": {
-            const channel = block.type === "music-play" ? "music" : "sound";
-            const name = block.type === "music-play" ? "music" : block.name;
-            const timing = resolveMediaTimeline(block);
-            const play = () => {
-              const elapsed = Math.max(0, timelineElapsed() - timing.start);
-              if (elapsed >= timing.duration) return;
-              applyAudioAction({ type: "play", channel, name, src: block.src, volume: block.volume, loop: channel === "music" || block.loop, seekMs: elapsed });
-              scheduleTimelineTask(timing.start + timing.duration, () => applyAudioAction({ type: "stop", channel, name }));
-            };
-            scheduleTimelineTask(timing.start, play);
+          case "music-play":
+            activeMediaBlocks.set(block, block);
+            scheduleMediaBlock(block);
             break;
-          }
           case "audio-stop":
             applyAudioAction({ type: "stop", channel: "sound", name: block.name });
             break;
@@ -1201,39 +1186,9 @@ const AUTH_CONFIG = ${safeJson(runtimeAuthConfig)};
             break;
           }
           case "tween-sprite": {
-            const entry = sprites.get(String(block.name || "sprite"));
-            if (!entry) throw new Error("Objet introuvable : " + String(block.name || "sprite"));
-            const duration = Number(block.duration), fields = ["x", "y", "width", "height", "degrees"];
-            const targets = fields.filter((field) => block[field] !== undefined);
-            if (!Number.isFinite(duration) || duration < 40 || duration > 10000 || !targets.length || !["linear", "ease-in", "ease-out", "ease-in-out"].includes(block.easing || "linear")) throw new Error("Paramètres d’image clé invalides.");
-            const starts = Object.fromEntries(targets.map((field) => [field, field === "degrees" ? Number(entry.sprite.direction) || 0 : Number(entry.sprite[field] ?? (field === "width" || field === "height" ? entry.sprite.radius * 2 : 0))]));
-            const ends = Object.fromEntries(targets.map((field) => [field, Number(block[field])]));
-            if (targets.some((field) => !Number.isFinite(ends[field]) || (["width", "height"].includes(field) && (ends[field] < 1 || ends[field] > 2000)))) throw new Error("Valeurs cibles d’image clé invalides.");
-            const generation = timelineGeneration;
-            const animate = async () => {
-              if (generation !== timelineGeneration) return;
-              const elapsed = block.timelineStartMs === undefined ? 0 : Math.max(0, timelineElapsed() - Number(block.timelineStartMs));
-              if (elapsed >= duration) {
-                for (const field of targets) { if (field === "degrees") entry.sprite.direction = ((ends[field] % 360) + 360) % 360; else entry.sprite[field] = ends[field]; }
-                renderSprite(entry); return;
-              }
-              const remaining = duration - elapsed;
-              const steps = Math.max(1, Math.ceil(remaining / 16));
-              const ease = (t) => block.easing === "ease-in" ? t * t : block.easing === "ease-out" ? 1 - (1 - t) * (1 - t) : block.easing === "ease-in-out" ? t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2 : t;
-              const initialProgress = elapsed / duration;
-              for (let step = 1; step <= steps && !stopped && generation === timelineGeneration; step += 1) {
-                const progress = ease(initialProgress + (1 - initialProgress) * step / steps);
-                for (const field of targets) {
-                  const value = starts[field] + (ends[field] - starts[field]) * progress;
-                  if (field === "degrees") entry.sprite.direction = ((value % 360) + 360) % 360; else entry.sprite[field] = value;
-                }
-                renderSprite(entry);
-                await timelineSleep(Math.min(16, remaining / steps), generation);
-                if (generation !== timelineGeneration) return;
-              }
-            };
-            if (block.timelineStartMs !== undefined) scheduleTimelineTask(block.timelineStartMs, animate);
-            else await animate();
+            if (block.timelineStartMs !== undefined) activeTimelineTweens.set(block, block);
+            const tweenTask = scheduleTimelineTween(block);
+            if (block.timelineStartMs === undefined && tweenTask) await tweenTask;
             break;
           }
           case "animate-sprite": {
@@ -1783,6 +1738,7 @@ const AUTH_CONFIG = ${safeJson(runtimeAuthConfig)};
     timelineOffsetMs = checkpoint.atMs;
     timelineAnchor = performance.now();
     const restored = restoreRuntimeCheckpoint(checkpoint);
+    if (restored) rescheduleTimelineActions(checkpoint.atMs);
     activeCheckpointIndex = index;
     updatePlaybackControls();
     return restored;
