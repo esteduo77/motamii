@@ -544,6 +544,32 @@ test("exports Supabase auth and private cloud-variable blocks with public config
   assert.match(output, /Configure Supabase Auth dans Motamii/);
 });
 
+test("exports Supabase realtime room blocks in standalone games", () => {
+  const authConfig = { provider: "supabase", endpoint: "https://demo.supabase.co", publicKey: "sb_publishable_demo" };
+  const blocks = [
+    { type: "room-create", appId: "game-1", roomName: "Test", maxPlayers: 4, roomVariable: "gameRoom", codeVariable: "roomCode", statusVariable: "roomStatus" },
+    { type: "room-join", roomCode: "$inviteCode", roomVariable: "gameRoom", statusVariable: "roomStatus" },
+    { type: "room-get-players", roomId: "$gameRoom.room_id", playersVariable: "players", statusVariable: "roomStatus" },
+    { type: "room-send-event", roomId: "$gameRoom.room_id", eventName: "player-ready", payload: "$playerData", statusVariable: "roomStatus" },
+    { type: "room-listen", roomId: "$gameRoom.room_id", eventVariable: "lastEvent", playersVariable: "players", presenceVariable: "onlinePlayers", stateVariable: "remoteState", statusVariable: "roomStatus" },
+    { type: "room-sync-state", roomId: "$gameRoom.room_id", state: "$gameState", intervalMs: 250, statusVariable: "roomStatus" },
+    { type: "room-leave", roomId: "$gameRoom.room_id", statusVariable: "roomStatus" },
+  ];
+  const output = generateGameProject({ level, blocks, authConfig }).files["main.js"];
+  assert.doesNotThrow(() => new vm.Script(output));
+  for (const type of ["room-create", "room-join", "room-get-players", "room-send-event", "room-listen", "room-sync-state", "room-leave"]) {
+    assert.match(output, new RegExp('case "' + type + '":'));
+  }
+  assert.match(output, /motamii_create_game_room/);
+  assert.match(output, /motamii_join_game_room/);
+  assert.match(output, /motamii_leave_game_room/);
+  assert.match(output, /motamii_game_room_events/);
+  assert.match(output, /motamii_game_room_players/);
+  assert.match(output, /import\("https:\/\/esm\.sh\/@supabase\/supabase-js@2"\)/);
+  assert.match(output, /channel\.track\(/);
+  assert.match(output, /motamii_state_sync/);
+});
+
 test("rejects secret keys when preparing a game export", () => {
   assert.throws(() => generateGameProject({
     level,
