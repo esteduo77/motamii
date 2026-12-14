@@ -1176,3 +1176,12 @@ test("AI generation forwards the current authenticated Supabase access token", a
   });
   assert.equal(headers.Authorization, "Bearer signed-in-session-token");
 });
+
+test("generates a clearly non-deliverable example email address", async () => {
+  const values = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8];
+  const result = await runBlocks([
+    { type: "generate-email-address", name: "testEmail", prefix: "Alice !!!" },
+  ], { random: () => values.shift() });
+  assert.equal(result.variables.testEmail, "alice-12345678@example.invalid");
+  assert.match(result.variables.testEmail, /@example\.invalid$/);
+});
