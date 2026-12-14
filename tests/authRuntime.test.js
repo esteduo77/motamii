@@ -129,9 +129,10 @@ test("writes cloud variables with the authenticated owner id required by RLS", a
   await client.signIn("cloud@example.com", "password123");
   assert.equal(await client.setCloudVariable("app-one", "best-score", 125), true);
   assert.equal(calls[1].url, "https://demo.supabase.co/rest/v1/motamii_user_variables?on_conflict=user_id%2Capp_id%2Cvariable_key");
-  assert.deepEqual(JSON.parse(calls[1].init.body), {
+  const payload = JSON.parse(calls[1].init.body);
+  assert.deepEqual({ user_id: payload.user_id, app_id: payload.app_id, variable_key: payload.variable_key, value: payload.value }, {
     user_id: "owner-42", app_id: "app-one", variable_key: "best-score", value: 125,
-    updated_at: JSON.parse(calls[1].init.body).updated_at,
   });
+  assert.equal(typeof payload.updated_at, "string");
   assert.equal(calls[1].init.headers.Authorization, "Bearer cloud-access");
 });
