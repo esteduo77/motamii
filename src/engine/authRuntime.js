@@ -232,8 +232,19 @@ export function createSupabaseAuthClient(config, options = {}) {
       if (!session) return null;
       return { user: session.user || null, expires_at: session.expires_at || null };
     },
-    getAccessToken() {
-      return session?.access_token || null;
+    async getAccessToken() {
+      if (!session?.access_token) return null;
+      const expiresAt = Number(session.expires_at || 0);
+      if (expiresAt && expiresAt * 1000 <= Date.now() + 60_000 && session.refresh_token) {
+        const refreshed = await request("/auth/v1/token?grant_type=refresh_token", {
+          method: "POST",
+          body: { refresh_token: session.refresh_token },
+        });
+        if (!refreshed?.access_token) throw new Error("La session Supabase n’a pas pu être renouvelée.");
+        session = { ...session, ...refreshed, expires_at: refreshed.expires_at || Math.floor(Date.now() / 1000 + Number(refreshed.expires_in || 3600)) };
+        realtime?.realtime?.setAuth?.(session.access_token);
+      }
+      return session.access_token;
     },
   };
 }
