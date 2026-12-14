@@ -511,11 +511,18 @@ const AUTH_CONFIG = ${safeJson(runtimeAuthConfig)};
   }
   async function stopRoomSubscription(roomId) {
     const id = roomUuid(roomId);
+    const timer = roomSyncLoops.get(id);
+    if (timer) { clearInterval(timer); roomSyncLoops.delete(id); }
     const stop = roomSubscriptions.get(id);
     roomSubscriptions.delete(id);
     if (stop) await stop();
-    const timer = roomSyncLoops.get(id);
-    if (timer) { clearInterval(timer); roomSyncLoops.delete(id); }
+  }
+  async function cleanupGameRealtime() {
+    for (const timer of roomSyncLoops.values()) clearInterval(timer);
+    roomSyncLoops.clear();
+    const stops = [...roomSubscriptions.values()];
+    roomSubscriptions.clear();
+    await Promise.allSettled(stops.map((stop) => Promise.resolve().then(stop)));
   }
   async function subscribeGameRoom(roomId, block) {
     const id = roomUuid(roomId);
@@ -729,7 +736,10 @@ const AUTH_CONFIG = ${safeJson(runtimeAuthConfig)};
     }
     videoPlayers.clear();
   }
-  window.addEventListener("pagehide", cleanupGameMedia, { once: true });
+  window.addEventListener("pagehide", () => {
+    cleanupGameMedia();
+    void cleanupGameRealtime();
+  }, { once: true });
 
   function testCondition(condition) {
     if (!condition || typeof condition !== "object" || !condition.operator) return Boolean(valueOf(condition));
@@ -955,14 +965,20 @@ const AUTH_CONFIG = ${safeJson(runtimeAuthConfig)};
             try {
               const roomId = roomUuid(valueOf(block.roomId));
               const intervalMs = Math.max(100, Math.min(2000, Number(block.intervalMs || 250)));
-              const stateValue = valueOf(block.state);
+              let sendingState = false;
               const sendState = async () => {
-                if (!authSession?.access_token || stopped) return;
-                const encoded = JSON.stringify(stateValue ?? null);
-                if (encoded.length > 16000) throw new Error("État synchronisé trop volumineux.");
-                await roomRequest("/rest/v1/motamii_game_room_events", { method: "POST", headers: { Prefer: "return=minimal" }, body: {
-                  room_id: roomId, sender_id: authSession.user.id, event_name: "motamii_state_sync", payload: { state: stateValue ?? null },
-                } });
+                if (!authSession?.access_token || stopped || sendingState) return;
+                sendingState = true;
+                try {
+                  const stateValue = valueOf(block.state);
+                  const encoded = JSON.stringify(stateValue ?? null);
+                  if (encoded.length > 16000) throw new Error("État synchronisé trop volumineux.");
+                  await roomRequest("/rest/v1/motamii_game_room_events", { method: "POST", headers: { Prefer: "return=minimal" }, body: {
+                    room_id: roomId, sender_id: authSession.user.id, event_name: "motamii_state_sync", payload: { state: stateValue ?? null },
+                  } });
+                } finally {
+                  sendingState = false;
+                }
               };
               const previous = roomSyncLoops.get(roomId);
               if (previous) clearInterval(previous);
@@ -2274,7 +2290,7 @@ const AUTH_CONFIG = ${safeJson(runtimeAuthConfig)};
     resume: resumeTimeline,
     seek: seekTimeline,
     run: () => runScript(PROGRAM),
-    stop: () => { stopped = true; stopAllSpriteScripts(); window.clearInterval(playbackUiTimer); if (animationFrame) window.cancelAnimationFrame(animationFrame); for (const [timer, resolve] of timelineTimers) { window.clearTimeout(timer); resolve(); } timelineTimers.clear(); keys.clear(); for (const player of audioPlayers.values()) player.pause(); audioPlayers.clear(); for (const player of videoPlayers.values()) { player.pause(); player.remove(); } videoPlayers.clear(); mediaPlayingBeforePause.clear(); },
+    stop: () => { stopped = true; void cleanupGameRealtime(); stopAllSpriteScripts(); window.clearInterval(playbackUiTimer); if (animationFrame) window.cancelAnimationFrame(animationFrame); for (const [timer, resolve] of timelineTimers) { window.clearTimeout(timer); resolve(); } timelineTimers.clear(); keys.clear(); for (const player of audioPlayers.values()) player.pause(); audioPlayers.clear(); for (const player of videoPlayers.values()) { player.pause(); player.remove(); } videoPlayers.clear(); mediaPlayingBeforePause.clear(); },
   };
 })();`;
 
