@@ -342,10 +342,10 @@ test("validates only the destination root column when columns are interleaved", 
 });
 
 test("prevents moving a connected stack into one of its own descendants", () => {
-  const original = [{ id: "repeat", type: "repeat", body: [
-    { id: "a", type: "text" }, { id: "b", type: "text" },
+  const original = [{ id: "outer", type: "repeat", body: [
+    { id: "inner", type: "repeat", body: [] },
   ] }];
-  assert.equal(moveConnectedStackToTarget(original, "a", {
-    parentId: "repeat", slot: "body",
+  assert.equal(moveConnectedStackToTarget(original, "outer", {
+    parentId: "inner", slot: "body",
   }), original);
 });
