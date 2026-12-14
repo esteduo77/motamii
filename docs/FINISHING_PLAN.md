@@ -76,7 +76,8 @@ Ce plan transforme les écarts constatés dans le dépôt en étapes de travail 
 - [x] Afficher les clips vidéo actifs lors du déplacement manuel du curseur, sans lancer automatiquement leur lecture.
 - [x] Synchroniser les pistes audio, musique et vidéo sur l’horloge de lecture des jeux exportés, avec des décalages par piste identiques à l’aperçu.
 - [x] Conserver et valider les heures de départ et durées des clips lors de la conversion des blocs de l’éditeur.
-- [ ] Corriger les limites du retour arrière : les tâches audio planifiées et les animations doivent être restaurées correctement.
+- [x] Restaurer les clips audio/vidéo et les animations planifiées après un déplacement du curseur ou un retour à un point de contrôle.
+- [ ] Vérifier en lecture réelle les cas de boucles, de branchements conditionnels et les effets externes lors d’un retour arrière.
 - [ ] Distinguer clairement les blocs rejouables des actions externes qui ne peuvent pas être annulées.
 - [ ] Vérifier lecture, pause, reprise, vitesse, déplacement du curseur et arrêt dans l'aperçu et dans les jeux exportés.
 - [ ] Tester les timelines longues et les changements de scène pendant la lecture.
