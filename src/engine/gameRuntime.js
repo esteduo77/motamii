@@ -406,6 +406,50 @@ const EVENTS = ${safeJson(eventHandlers)};
           case "text-length": variables[block.name] = Array.from(String(valueOf(block.source) ?? "")).length; break;
           case "text-replace": variables[block.name] = String(valueOf(block.source) ?? "").split(String(block.search ?? "")).join(String(block.replacement ?? "")); break;
           case "text-split": variables[block.name] = String(valueOf(block.source) ?? "").split(String(block.separator ?? ",")); break;
+          case "ai-generate": {
+            const endpoint = String(block.endpoint || "").trim();
+            const responseVariable = String(block.responseVariable || "aiResponse").trim();
+            const statusVariable = String(block.statusVariable || "aiStatus").trim();
+            const errorVariable = String(block.errorVariable || "aiError").trim();
+            const temperature = Number(block.temperature ?? 0.7);
+            const validName = (name) => /^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(name);
+            let parsed;
+            try { parsed = new URL(endpoint); } catch { throw new Error("Adresse du service IA invalide."); }
+            if (!["http:", "https:"].includes(parsed.protocol)
+              || ![responseVariable, statusVariable, errorVariable].every(validName)
+              || !Number.isFinite(temperature) || temperature < 0 || temperature > 1
+              || String(block.prompt ?? "").length > 12000
+              || String(block.systemPrompt || "").length > 4000) {
+              throw new Error("Configuration du bloc IA invalide.");
+            }
+            try {
+              const response = await fetch(parsed.href, {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                body: JSON.stringify({
+                  prompt: String(valueOf(block.prompt) ?? ""),
+                  systemPrompt: String(block.systemPrompt || ""),
+                  model: String(block.model || "default"),
+                  temperature,
+                }),
+              });
+              const raw = await response.text();
+              if (raw.length > 100000) throw new Error("La réponse du service IA dépasse la taille autorisée.");
+              let data;
+              try { data = raw ? JSON.parse(raw) : null; } catch { data = { text: raw }; }
+              if (!response.ok) throw new Error("HTTP " + response.status);
+              const answer = typeof data === "string" ? data : data?.text ?? data?.output ?? data?.response;
+              if (typeof answer !== "string") throw new Error("Le service IA doit renvoyer un champ texte : text, output ou response.");
+              variables[responseVariable] = answer.slice(0, 50000);
+              variables[statusVariable] = "success";
+              variables[errorVariable] = "";
+            } catch (error) {
+              variables[responseVariable] = "";
+              variables[statusVariable] = "error";
+              variables[errorVariable] = String(error?.message || error).slice(0, 1000);
+            }
+            break;
+          }
           case "sprite-create": {
             const name = String(block.name || "").trim();
             const x = Number(valueOf(block.x)), y = Number(valueOf(block.y));
