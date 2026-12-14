@@ -389,6 +389,7 @@ test("exports AI generation and summary blocks with response and error variables
   assert.match(output, /case "ai-generate":\s*case "ai-summarize"/);
   assert.match(output, /block\.type === "ai-summarize" \? "Résume fidèlement le texte fourni/);
   assert.match(output, /await fetch\(parsed\.href/);
+  assert.match(output, /Authorization: "Bearer " \+ authSession\.access_token/);
   assert.match(output, /systemPrompt: String\(block\.systemPrompt \|\| \(block\.type === "ai-summarize"/);
   assert.match(output, /variables\[responseVariable\] = answer\.slice\(0, 50000\)/);
   assert.match(output, /variables\[statusVariable\] = "success"/);
