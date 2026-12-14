@@ -192,7 +192,7 @@ const templates = {
   "audio-volume": { label: "Régler le volume", channel: "sound", name: "clic", volume: "0.7" },
   "music-play": { label: "Jouer une musique", src: "assets/musique.mp3", volume: "0.5" },
   "music-stop": { label: "Arrêter la musique" },
-  "video-play": { label: "Lire une vidéo", name: "video", src: "assets/video.mp4", volume: "1", loop: false, controls: true },
+  "video-play": { label: "Lire une vidéo", name: "video", src: "assets/video.mp4", volume: "1", loop: false, controls: true, timelineStartMs: 0, timelineDurationMs: 3000 },
   "video-pause": { label: "Mettre en pause", name: "video" },
   "video-resume": { label: "Reprendre la vidéo", name: "video" },
   "video-stop": { label: "Arrêter la vidéo", name: "video" },
