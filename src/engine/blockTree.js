@@ -110,7 +110,10 @@ export function moveBlock(tree, sourceId, target = {}) {
   if (!extracted.moved) return tree;
 
   if (parentId == null) {
-    return insertBlock(extracted.items, extracted.moved, destinationIndex);
+    const result = insertBlock(extracted.items, extracted.moved, destinationIndex);
+    const sourceChainId = source.chainId || "main";
+    const destinationStack = result.filter((block) => (block.chainId || "main") === sourceChainId);
+    return validateChainConnections(destinationStack).valid ? result : tree;
   }
 
   let inserted = false;
