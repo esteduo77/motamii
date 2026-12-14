@@ -129,6 +129,7 @@ export function validateBlocks(blocks = []) {
       if (String(block.prompt || "").length > 500) errors.push(position + " : question trop longue (500 caractères maximum).");
     }
     if (block.type === "generate-phone-number" && !/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(String(block.value || ""))) errors.push(position + " : nom de variable de numéro invalide.");
+    if (block.type === "generate-email-address" && (!/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(String(block.value || "")) || String(block.prefix || "utilisateur").length > 24)) errors.push(position + " : nom de variable ou préfixe d’adresse e-mail invalide.");
     if (block.type === "auth-require-user" && !/^[\p{L}_$][\p{L}\p{N}_$-]{0,79}$/u.test(String(block.userVariable || "authUser"))) errors.push(position + " : nom de variable utilisateur invalide.");
     if (["auth-sign-up", "auth-sign-in"].includes(block.type)) {
       if (!String(block.email || "").trim() || !String(block.password || "").startsWith("$")) errors.push(position + " : indique un e-mail et un mot de passe provenant d’une variable ($password).");
