@@ -238,3 +238,32 @@ test("dragging a lower block moves only its own tail", () => {
   const result = moveConnectedStackRelativeToChain(original, "two", "one", "before", "a");
   assert.deepEqual(result.map((block) => block.id), ["hat", "two", "three", "one"]);
 });
+
+
+test("rejects incompatible root-stack moves instead of visually connecting invalid blocks", () => {
+  const original = [
+    { id: "event", type: "event-click", chainId: "main" },
+    { id: "command", type: "text", chainId: "main" },
+    { id: "other", type: "text", chainId: "other" },
+  ];
+  assert.equal(moveBlockToChain(original, "other", { index: 1, chainId: "main" }), original);
+  const withCap = [
+    { id: "command", type: "text", chainId: "main" },
+    { id: "cap", type: "stop-script", chainId: "main" },
+    { id: "next", type: "text", chainId: "other" },
+  ];
+  assert.equal(moveBlockToChain(withCap, "next", { index: 2, chainId: "main" }), withCap);
+});
+
+test("supports scene-entry and sprite-entry event bodies as nested command stacks", () => {
+  const original = [
+    { id: "scene-event", type: "event-scene-enter", body: [] },
+    { id: "sprite-event", type: "event-sprite-enter", body: [] },
+    { id: "command", type: "text" },
+  ];
+  const inScene = moveBlock(original, "command", { parentId: "scene-event", slot: "body" });
+  assert.equal(inScene[0].body[0].id, "command");
+  const inSprite = moveBlock(inScene, "command", { parentId: "sprite-event", slot: "body" });
+  assert.equal(inSprite[1].body[0].id, "command");
+  assert.deepEqual(inSprite[0].body, []);
+});
