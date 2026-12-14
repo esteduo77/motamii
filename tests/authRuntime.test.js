@@ -118,3 +118,20 @@ test("retracks room presence after a Realtime reconnect", async () => {
   await unsubscribe();
   assert.equal(removed, true);
 });
+
+
+test("writes cloud variables with the authenticated owner id required by RLS", async () => {
+  const calls = [];
+  const client = createSupabaseAuthClient(config, { fetch: mockFetch([
+    { status: 200, body: { access_token: "cloud-access", user: { id: "owner-42", email: "cloud@example.com" } } },
+    { status: 201, body: {} },
+  ], calls) });
+  await client.signIn("cloud@example.com", "password123");
+  assert.equal(await client.setCloudVariable("app-one", "best-score", 125), true);
+  assert.equal(calls[1].url, "https://demo.supabase.co/rest/v1/motamii_user_variables?on_conflict=user_id%2Capp_id%2Cvariable_key");
+  assert.deepEqual(JSON.parse(calls[1].init.body), {
+    user_id: "owner-42", app_id: "app-one", variable_key: "best-score", value: 125,
+    updated_at: JSON.parse(calls[1].init.body).updated_at,
+  });
+  assert.equal(calls[1].init.headers.Authorization, "Bearer cloud-access");
+});
