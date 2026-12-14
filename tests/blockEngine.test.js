@@ -407,6 +407,36 @@ test("exports authenticated email changes and email-change verification callback
   assert.equal(validateBlocks([{ type: "auth-update-email", email: "not-an-email" }]).valid, false);
 });
 
+test("exports all JSON helper blocks in web projects with safe nested paths", () => {
+  const result = generateWebProject({ blocks: [
+    { type: "variable", value: "apiResponse", initial: { records: [{ name: "Motamii" }], meta: { page: 1, total: 3 } } },
+    { type: "api-json-value", sourceVariable: "apiResponse", path: "records[0].name", targetVariable: "firstName" },
+    { type: "api-json-keys", sourceVariable: "apiResponse", path: "meta", targetList: "metaKeys" },
+    { type: "api-json-to-list", sourceVariable: "apiResponse", path: "records", targetList: "records" },
+    { type: "api-json-stringify", sourceVariable: "apiResponse", path: "meta", targetVariable: "metaText" },
+    { type: "api-json-display", sourceVariable: "apiResponse", path: "records[0]" },
+  ] });
+  const js = result.files["main.js"];
+  assert.match(js, /motamiiVars\["firstName"\]/);
+  assert.match(js, /motamiiLists\["metaKeys"\]/);
+  assert.match(js, /motamiiLists\["records"\]/);
+  assert.match(js, /motamiiVars\["metaText"\]/);
+  assert.match(js, /document\.createElement\('pre'\)/);
+  assert.match(js, /records.*0.*name/);
+  assert.doesNotThrow(() => new vm.Script(js));
+  assert.equal(validateBlocks([
+    { type: "api-json-keys", sourceVariable: "apiResponse", targetList: "keys", path: "meta" },
+    { type: "api-json-stringify", sourceVariable: "apiResponse", targetVariable: "json", path: "meta" },
+    { type: "api-json-display", sourceVariable: "apiResponse", path: "meta" },
+  ]).valid, true);
+});
+
+test("rejects prototype-polluting paths in web JSON helpers", () => {
+  assert.equal(validateBlocks([
+    { type: "api-json-keys", sourceVariable: "data", targetList: "keys", path: "__proto__.constructor" },
+  ]).valid, false);
+});
+
 test("exports a fictional non-routable phone number generator", () => {
   const result = generateWebProject({ blocks: [
     { type: "generate-phone-number", value: "phoneNumber" },
