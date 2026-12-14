@@ -1500,9 +1500,10 @@ function App() {
     while (Object.prototype.hasOwnProperty.call(previewSprites, nextName)) {
       nextName = "Nouveau sprite " + (Number(nextName.replace("Nouveau sprite ", "")) + 1);
     }
+    const costumeId = Date.now();
     setSpriteName(nextName);
-    setSpriteCostumes([{ id: Date.now(), name: "Costume 1", shapes: [], durationMs: 180 }]);
-    setActiveCostume(Date.now());
+    setSpriteCostumes([{ id: costumeId, name: "Costume 1", shapes: [], durationMs: 180 }]);
+    setActiveCostume(costumeId);
     setSelectedShapeId(null);
     setIsCostumePreviewPlaying(false);
     setSpriteTool("circle");
