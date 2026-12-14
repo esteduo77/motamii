@@ -199,7 +199,7 @@ test("exports runtime scene creation, switching and background changes", () => {
   assert.match(output, /runEvent\("event-scene-enter", sceneId\)/);
   assert.match(output, /runSceneSpriteEvents\(sceneId\)/);
   assert.match(output, /runSceneSpriteEvents\(activeSceneId\)/);
-  assert.match(output, /switchScene\(activeSceneId\);\s*void \(async \(\) => \{\s*await runEvent\("event-scene-enter", activeSceneId\)/);
+  assert.match(output, /switchScene\(activeSceneId\);\s*bindSpriteScriptControls\(\);\s*void \(async \(\) => \{\s*await runEvent\("event-scene-enter", activeSceneId\)/);
   assert.match(output, /case "scene-set-background"/);
   assert.match(output, /runtime-scene-/);
   assert.match(output, /const createScene = \(\) =>/);
