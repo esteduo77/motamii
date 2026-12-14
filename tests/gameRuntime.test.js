@@ -709,3 +709,14 @@ test("exports manual physics and browser navigation helpers for games", () => {
   assert.match(source, /noopener,noreferrer/);
   assert.match(source, /searchParams\.get/);
 });
+
+test("exports a non-deliverable example email address generator", () => {
+  const { files } = generateGameProject({
+    level,
+    blocks: [{ type: "generate-email-address", value: "testEmail", prefix: "demo" }],
+  });
+  const source = files["main.js"];
+  assert.doesNotThrow(() => new vm.Script(source));
+  assert.match(source, /case "generate-email-address"/);
+  assert.match(source, /@example\.invalid/);
+});
