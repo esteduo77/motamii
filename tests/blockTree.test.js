@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { findBlock, moveBlock, moveBlockToChain, moveBlockWithinChain, moveBlockRelativeToChain, insertBlockRelativeToChain, insertBlockIntoSlot, getBlockConnectionProfile, canConnectBlocks, validateChainConnections, moveConnectedStackRelativeToChain } from "../src/engine/blockTree.js";
+import { findBlock, moveBlock, moveBlockToChain, moveBlockWithinChain, moveBlockRelativeToChain, insertBlockRelativeToChain, insertBlockIntoSlot, getBlockConnectionProfile, canConnectBlocks, validateChainConnections, moveConnectedStackRelativeToChain, moveConnectedStackToTarget } from "../src/engine/blockTree.js";
 
 const tree = () => [
   { id: "if", type: "condition", then: [{ id: "a", type: "text" }], else: [] },
@@ -281,4 +281,71 @@ test("rejects direct root moves that break command connector order", () => {
     { id: "tail", type: "text", chainId: "main" },
   ];
   assert.equal(moveBlock(withCap, "tail", { index: 2 }), withCap);
+});
+
+
+test("moving a root block into a nested socket carries its connected tail", () => {
+  const original = [
+    { id: "if", type: "condition", then: [], else: [] },
+    { id: "a", type: "text", chainId: "source" },
+    { id: "b", type: "text", chainId: "source" },
+    { id: "other", type: "text", chainId: "elsewhere" },
+  ];
+  const result = moveConnectedStackToTarget(original, "a", { parentId: "if", slot: "then" });
+  assert.deepEqual(result[0].then.map((block) => block.id), ["a", "b"]);
+  assert.equal(result.some((block) => block.id === "a" || block.id === "b"), false);
+  assert.equal(result.find((block) => block.id === "other").id, "other");
+});
+
+test("moving a nested block to a root column carries the remaining nested stack", () => {
+  const original = [
+    { id: "if", type: "condition", then: [
+      { id: "a", type: "text" }, { id: "b", type: "text" },
+    ], else: [] },
+    { id: "target", type: "text", chainId: "main" },
+  ];
+  const result = moveConnectedStackToTarget(original, "a", {
+    blockId: "target", position: "after", chainId: "main",
+  });
+  assert.deepEqual(result.map((block) => block.id), ["if", "target", "a", "b"]);
+  assert.deepEqual(result[0].then, []);
+  assert.deepEqual(result.slice(1).map((block) => block.chainId), ["main", "main", "main"]);
+});
+
+test("moving a nested block between sockets carries its complete tail", () => {
+  const original = [
+    { id: "source", type: "repeat", body: [
+      { id: "a", type: "text" }, { id: "b", type: "text" },
+    ] },
+    { id: "destination", type: "condition", then: [
+      { id: "existing", type: "text" },
+    ], else: [] },
+  ];
+  const result = moveConnectedStackToTarget(original, "a", {
+    parentId: "destination", slot: "then", index: 0,
+  });
+  assert.deepEqual(result[1].then.map((block) => block.id), ["a", "b", "existing"]);
+  assert.deepEqual(result[0].body, []);
+});
+
+test("validates only the destination root column when columns are interleaved", () => {
+  const original = [
+    { id: "event", type: "event-click", chainId: "destination" },
+    { id: "source", type: "text", chainId: "source" },
+    { id: "next", type: "text", chainId: "destination" },
+  ];
+  const result = moveConnectedStackToTarget(original, "source", {
+    blockId: "event", position: "after", chainId: "destination",
+  });
+  assert.notEqual(result, original);
+  assert.deepEqual(result.filter((block) => block.chainId === "destination").map((block) => block.id), ["event", "source", "next"]);
+});
+
+test("prevents moving a connected stack into one of its own descendants", () => {
+  const original = [{ id: "repeat", type: "repeat", body: [
+    { id: "a", type: "text" }, { id: "b", type: "text" },
+  ] }];
+  assert.equal(moveConnectedStackToTarget(original, "a", {
+    parentId: "repeat", slot: "body",
+  }), original);
 });
