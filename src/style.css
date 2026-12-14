@@ -1995,3 +1995,70 @@ body { background: #d3d3d3; }
 /* Keep the onboarding tutorial visible in the editor layout. */
 .block-tutorial{display:block!important;position:relative;z-index:30;flex:0 0 auto;width:100%;min-height:60px;background:#f8f9ff!important;color:#20243a!important;border-bottom:1px solid #e6e9f2!important;visibility:visible!important;opacity:1!important}
 .block-tutorial-intro,.block-tutorial-content{visibility:visible!important;opacity:1!important}
+
+
+/* Scroll containers: keep every editor panel reachable in both directions. */
+.workspace {
+  min-height: 0;
+}
+.workspace > .toolbox,
+.workspace > .right-panel,
+.workspace > .editor-area {
+  min-height: 0;
+}
+.workspace > .toolbox,
+.workspace > .right-panel {
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-gutter: stable;
+}
+.workspace > .editor-area {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.workspace .block-canvas {
+  flex: 1 1 0;
+  min-height: 0;
+  height: 0;
+  overflow-x: auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y pinch-zoom;
+  scrollbar-gutter: stable;
+}
+.workspace .stack-columns {
+  min-height: min-content;
+}
+@media (max-width: 760px) {
+  .workspace {
+    min-height: 0;
+  }
+  .workspace > .toolbox {
+    height: auto;
+    max-height: 280px;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+  .workspace > .editor-area {
+    height: 560px;
+    min-height: 560px;
+    overflow: hidden;
+  }
+  .workspace .block-canvas {
+    height: 0;
+    min-height: 0;
+    flex: 1 1 0;
+    overscroll-behavior-y: contain;
+  }
+  .workspace > .right-panel {
+    height: auto;
+    max-height: 320px;
+    overflow-y: auto;
+  }
+}
