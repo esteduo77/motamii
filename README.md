@@ -256,7 +256,7 @@ Le bouton **Exporter jeu 2D** génère trois fichiers indépendants : `index.htm
 
 Le runtime est embarqué dans les fichiers générés : il ne nécessite ni serveur Motamii, ni compte, ni connexion cloud. Les costumes qui sont des images intégrées en data URI sont conservés.
 
-**Limites de cette version :** les blocs logiques et les effets de parallaxe ne sont pas encore reproduits dans le jeu autonome. L’export classique du site web reste distinct de **Exporter jeu 2D**.
+**Limites de cette version :** la résolution de collisions reste simplifiée (formes circulaires et plateformes statiques). Les conditions, répétitions, événements, effets de parallaxe, scènes et commandes principales sont portés dans le jeu autonome. L’export classique du site web reste distinct de **Exporter jeu 2D**.
 
 ## Contrôles et physique dans le jeu exporté
 
@@ -272,7 +272,7 @@ Les sprites ayant une physique activée et appartenant à la scène active se he
 
 Lorsqu’un sprite possède plusieurs costumes dans son niveau, le moteur autonome passe automatiquement au costume suivant toutes les 180 ms. L’animation est limitée aux costumes enregistrés dans le fichier de niveau et ne dépend d’aucun service externe.
 
-Les collisions ne gèrent pas encore les sprites sans physique, les formes de collision personnalisées ou les masses différentes. Le défilement automatique des costumes n’est pas encore commandé par les blocs « Animer un objet » ; les blocs logiques et événements ne sont pas encore exportés.
+Les collisions ne gèrent pas encore les formes personnalisées ou les masses différentes. Les blocs « Animer un objet » et les séquences interpolées disposent de traitements dans l’export 2D ; leur lecture complète avec boucles, conditions et retours arrière reste à tester dans un navigateur.
 
 
 ## Blocs logiques et événements dans le jeu 2D exporté
@@ -518,7 +518,7 @@ Les blocs **Enregistrer une variable cloud**, **Écrire dans le cloud**, **Lire 
 - Les valeurs sont stockées en JSONB. Un nom de variable peut être transmis avec une référence `$nomVariable`.
 - Les blocs fonctionnent dans l’aperçu de l’éditeur si Supabase Auth est configuré et si l’utilisateur est connecté.
 
-Cette première version ne fournit pas encore de variables partagées entre plusieurs comptes : chaque utilisateur lit et modifie uniquement ses propres valeurs. Elle n’est pas encore incluse dans les exports web ou jeu autonomes. L’identifiant d’application doit être identique dans tous les blocs qui partagent les mêmes données.
+Cette première version ne fournit pas encore de variables partagées entre plusieurs comptes : chaque utilisateur lit et modifie uniquement ses propres valeurs. Les blocs cloud sont inclus dans les jeux 2D exportés avec Supabase Auth configuré ; ils ne sont pas encore générés dans les sites web autonomes. L’identifiant d’application doit être identique dans tous les blocs qui partagent les mêmes données.
 
 
 Le panneau de présence en direct affiche les participants connectés dans l'aperçu du jeu. La validation des noms de variables multijoueurs accepte les caractères Unicode ; le client Realtime est initialisé uniquement lorsqu'un abonnement à un salon est demandé.
@@ -535,7 +535,7 @@ Le bloc **Synchroniser l’état du jeu** peut être placé dans la boucle princ
 
 ### Affichage des personnages distants dans l’aperçu multijoueur
 
-Quand un bloc **Synchroniser l’état du jeu** publie un objet `state` contenant `sprites`, Motamii affiche les sprites des autres joueurs dans l’aperçu du jeu. Chaque entrée de `sprites` est un objet indexé par nom et peut contenir `x`, `y`, `width`, `height`, `radius`, `direction`, `appearance`, `visible` et `sceneId`. Le nom du joueur peut être fourni dans `playerName` ou `displayName`. Les mises à jour reçues sont animées par une transition visuelle courte. Les sprites distants sont limités à 32 par joueur et 8 joueurs affichés ; les images d’apparence acceptées sont les Data URL et URL HTTP(S). Cela concerne l’aperçu Motamii : l’export autonome multijoueur et l’interpolation/prédiction réseau avancée restent à développer.
+Quand un bloc **Synchroniser l’état du jeu** publie un objet `state` contenant `sprites`, Motamii affiche les sprites des autres joueurs dans l’aperçu du jeu. Chaque entrée de `sprites` est un objet indexé par nom et peut contenir `x`, `y`, `width`, `height`, `radius`, `direction`, `appearance`, `visible` et `sceneId`. Le nom du joueur peut être fourni dans `playerName` ou `displayName`. Les mises à jour reçues sont animées par une transition visuelle courte. Les sprites distants sont limités à 32 par joueur et 8 joueurs affichés ; les images d’apparence acceptées sont les Data URL et URL HTTP(S). Les blocs de salon, présence, événements et synchronisation d’instantanés disposent aussi d’un runtime dans les jeux 2D exportés. Il reste à valider le fonctionnement avec deux comptes réels, la reconnexion, les limites de débit et les fermetures de salon. L’interpolation et la prédiction réseau avancées restent à développer.
 
 
 Les sprites distants peuvent aussi transmettre `animation` (ou `animationState`) avec l’une des valeurs `idle`, `walk`, `run` ou `jump`. L’aperçu applique alors une animation CSS légère.
@@ -561,7 +561,7 @@ La timeline des images clés inclut aussi une **prévisualisation temporelle** d
 
 ### Timeline globale multi-pistes
 
-Sous l’espace de travail, la timeline globale rassemble les séquences d’images clés de chaque sprite, les suites de costumes associées aux blocs de création de sprite et les blocs de lecture audio/musique. Les pistes partagent une même échelle de temps et un curseur de lecture commun ; les clips sont sélectionnables pour revenir au bloc correspondant dans l’inspecteur. Les durées des costumes et des séquences de mouvement proviennent des réglages du projet. Les repères audio sont volontairement indicatifs (700 ms par repère) : cette vue ne remplace pas encore le déclenchement audio du programme ni une timeline d’arrangement audio éditable.
+Sous l’espace de travail, la timeline globale rassemble les séquences d’images clés de chaque sprite, les suites de costumes associées aux blocs de création de sprite et les blocs de lecture audio/musique. Les pistes partagent une même échelle de temps et un curseur de lecture commun ; les clips sont sélectionnables pour revenir au bloc correspondant dans l’inspecteur. Les durées des costumes et des séquences de mouvement proviennent des réglages du projet. Les décalages audio, musique et vidéo sont conservés dans les blocs et utilisent une horloge commune dans l’aperçu et les jeux 2D exportés. Le déplacement du curseur ne lance pas automatiquement les médias ; il restaure leur position lors d’une reprise.
 
 
 ### Blocs IA
@@ -578,7 +578,7 @@ La catégorie « IA & assistants » contient **Demander à l’IA** et **Résume
 
 ### Édition directe des clips de la timeline globale
 
-Les clips de la timeline globale peuvent être déplacés par glisser-déposer dans leur piste. Les boutons − et + raccourcissent ou allongent chaque clip par pas de 100 ms. Les placements et durées sont enregistrés dans les données du bloc (durées des costumes, images clés et métadonnées des clips audio) afin de rester présents dans le projet. Cette édition règle pour l’instant l’arrangement visuel ; elle ne transforme pas encore l’ordre d’exécution des blocs ni ne déclenche les sons et animations selon le curseur global.
+Les clips de la timeline globale peuvent être déplacés par glisser-déposer dans leur piste. Les boutons − et + raccourcissent ou allongent chaque clip par pas de 100 ms. Les placements et durées sont enregistrés dans les données du bloc (durées des costumes, images clés et métadonnées des clips audio) afin de rester présents dans le projet. Les heures de départ et durées éditées sont enregistrées dans les blocs et pilotent les sons, musiques, vidéos et mouvements interpolés dans les runtimes pris en charge. Les cas complexes avec boucles, conditions et effets externes restent à valider.
 
 
 
@@ -586,7 +586,7 @@ Les clips de la timeline globale peuvent être déplacés par glisser-déposer d
 
 L’interpréteur sait maintenant capturer un instantané versionné après chaque bloc de premier niveau terminé. Il conserve les variables, listes, sprites, plateformes, scènes, scène active, événements, journal de sortie et compteur d’instructions. Un appel ultérieur à `runBlocks` peut recevoir cet instantané via `resumeSnapshot` et reprendre au prochain bloc de premier niveau, sans réexécuter les blocs déjà terminés. Les instantanés sont également transmis au callback `onCheckpoint`.
 
-Cette première étape est volontairement limitée aux frontières entre blocs de premier niveau : elle ne capture pas encore la position à l’intérieur d’une boucle ou d’une branche, les attentes en cours, les connexions réseau, ni l’état des médias. Le lecteur de la timeline de l’interface n’utilise pas encore ces instantanés ; le repositionnement actuel conserve donc sa limitation de rejouer les blocs ordinaires depuis le début. Le lecteur de timeline conserve maintenant les checkpoints sûrs pendant l’exécution et, lors d’un repositionnement en pause, reprend depuis le dernier checkpoint antérieur au curseur au lieu de rejouer ce préfixe. Pour éviter de perdre des animations déjà programmées, l’interface ne retient que les checkpoints dont le préfixe ne contient pas de piste d’animation de sprite (mouvement interpolé ou animation de costume) ni de clip audio explicitement placé sur la timeline. Les checkpoints conservent aussi l’état des lecteurs audio et vidéo actifs (source, position, volume, boucle et vitesse). Lors d’une reprise à un autre instant, Motamii restaure ces médias et avance leur position selon le temps écoulé ; les médias déjà terminés sont ignorés. Les clips audio planifiés et les animations de sprites restent exclus des checkpoints tant que leur ordonnanceur ne sait pas sérialiser et reconstruire toutes leurs tâches. Les checkpoints couvrent maintenant aussi l’intérieur des branches conditionnelles `if`, y compris les `if` imbriqués : la reprise continue dans la branche choisie puis reprend après chaque bloc conditionnel parent sans réexécuter les instructions déjà terminées. Les checkpoints sont également enregistrés dans les boucles `repeat` et `while` avec leur index d’itération ; la reprise termine l’itération courante puis poursuit les suivantes sans rejouer les précédentes. La reprise des tâches asynchrones et la restauration complète des médias restent à faire.
+Cette première étape est volontairement limitée aux frontières entre blocs de premier niveau : elle ne capture pas encore la position à l’intérieur d’une boucle ou d’une branche, les attentes en cours, les connexions réseau, ni l’état des médias. Le lecteur de la timeline de l’interface n’utilise pas encore ces instantanés ; le repositionnement actuel conserve donc sa limitation de rejouer les blocs ordinaires depuis le début. Le lecteur de timeline conserve maintenant les checkpoints sûrs pendant l’exécution et, lors d’un repositionnement en pause, reprend depuis le dernier checkpoint antérieur au curseur au lieu de rejouer ce préfixe. Pour éviter de perdre des animations déjà programmées, l’interface ne retient que les checkpoints dont le préfixe ne contient pas de piste d’animation de sprite (mouvement interpolé ou animation de costume) ni de clip audio explicitement placé sur la timeline. Les checkpoints conservent aussi l’état des lecteurs audio et vidéo actifs (source, position, volume, boucle et vitesse). Lors d’une reprise à un autre instant, Motamii restaure ces médias et avance leur position selon le temps écoulé ; les médias déjà terminés sont ignorés. Les clips audio planifiés et les animations de sprites restent exclus des checkpoints tant que leur ordonnanceur ne sait pas sérialiser et reconstruire toutes leurs tâches. Les checkpoints couvrent les blocs ordinaires et plusieurs structures de contrôle. Les clips médias et mouvements explicitement planifiés disposent d’une restauration après seek et retour à un point de contrôle. La reprise exacte au milieu d’une attente, d’un effet réseau, d’un salon multijoueur ou d’une branche complexe n’est pas encore garantie ; les effets externes ne peuvent pas toujours être annulés.
 
 ### Déclenchement des clips audio depuis la timeline
 
