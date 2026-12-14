@@ -249,6 +249,50 @@ const EVENTS = ${safeJson(eventHandlers)};
     return input;
   }
 
+  async function chooseGameMedia(kind = "all") {
+    const accepted = {
+      image: "image/png,image/jpeg,image/webp,image/gif",
+      audio: "audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/aac,audio/webm",
+      video: "video/mp4,video/webm,video/ogg,video/x-m4v",
+      all: "image/png,image/jpeg,image/webp,image/gif,audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/aac,audio/webm,video/mp4,video/webm,video/ogg,video/x-m4v",
+    };
+    if (!Object.prototype.hasOwnProperty.call(accepted, kind)) throw new Error("Type de média non pris en charge.");
+    return new Promise((resolve, reject) => {
+      const picker = document.createElement("input");
+      picker.type = "file";
+      picker.accept = accepted[kind];
+      picker.hidden = true;
+      document.body.appendChild(picker);
+      let settled = false;
+      const finish = (value, error) => {
+        if (settled) return;
+        settled = true;
+        picker.remove();
+        if (error) reject(error);
+        else resolve(value);
+      };
+      picker.addEventListener("cancel", () => finish(null), { once: true });
+      picker.addEventListener("change", () => {
+        const file = picker.files && picker.files[0];
+        if (!file) return finish(null);
+        if (!Object.values(accepted).some((types) => types.split(",").includes(file.type))
+          || (kind !== "all" && !file.type.startsWith(kind + "/"))) {
+          return finish(null, new Error("Le type de fichier choisi ne correspond pas au bloc."));
+        }
+        if (file.size > 8 * 1024 * 1024) return finish(null, new Error("Le fichier média dépasse la limite de 8 Mo."));
+        const reader = new FileReader();
+        reader.onerror = () => finish(null, new Error("Impossible de lire ce fichier média."));
+        reader.onload = () => finish({
+          dataUrl: String(reader.result || ""),
+          name: String(file.name || "").slice(0, 255),
+          type: file.type,
+        });
+        reader.readAsDataURL(file);
+      }, { once: true });
+      picker.click();
+    });
+  }
+
   function parseGameJsonPath(path = "") {
     const source = String(path ?? "").trim();
     if (!source) return [];
@@ -380,6 +424,18 @@ const EVENTS = ${safeJson(eventHandlers)};
         if (lifecycle) await lifecycle.waitWhilePaused();
         if (stoppedHere || generation !== timelineGeneration || lifecycle?.stopped) return;
         switch (block.type) {
+          case "media-input": {
+            const name = String(block.name || "").trim();
+            const kind = String(block.mediaKind || "all");
+            if (!/^[\\p{L}_$][\\p{L}\\p{N}_$-]{0,79}$/u.test(name)) throw new Error("Nom de variable média invalide.");
+            const media = await chooseGameMedia(kind);
+            if (media) {
+              variables[name] = media.dataUrl;
+              variables[name + "Name"] = media.name;
+              variables[name + "Type"] = media.type;
+            }
+            break;
+          }
           case "api-request": {
             const method = String(block.method || "GET").toUpperCase();
             const responseVariable = String(block.responseVariable || "").trim();
