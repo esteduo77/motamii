@@ -199,7 +199,7 @@ export function createSupabaseAuthClient(config, options = {}) {
       });
     },
     async setCloudVariable(appId, key, value) {
-      if (!session?.access_token) throw new Error("Connecte un utilisateur avant d’enregistrer une variable cloud.");
+      if (!session?.access_token || !session.user?.id) throw new Error("Connecte un utilisateur avant d’enregistrer une variable cloud.");
       const application = String(appId || "").trim();
       const variableKey = String(key ?? "").trim();
       if (!application || application.length > 120 || !variableKey || variableKey.length > 120) throw new Error("Identifiant d’application ou nom de variable cloud invalide (1 à 120 caractères).");
