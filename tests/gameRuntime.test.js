@@ -503,7 +503,7 @@ test("exported API requests reject credentials in browser headers", () => {
     level,
     blocks: [{ type: "api-request", url: "https://example.com/data", method: "GET", headers: '{"Accept":"application/json"}', responseVariable: "data", statusVariable: "status", errorVariable: "error" }],
   }).files["main.js"];
-  assert.match(output, /!\/(authorization\|cookie\|api\[-_\]\?key\|token\|secret)\/i\.test\(key\)/);
+  assert.ok(output.includes("!/(authorization|cookie|api[-_]?key|token|secret)/i.test(key)"));
   assert.match(output, /body\.length > 50000/);
   assert.match(output, /raw\.length > 100000/);
 });
