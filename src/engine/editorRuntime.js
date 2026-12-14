@@ -599,7 +599,7 @@ export function convertEditorBlocks(blocks = []) {
         return [];
       case "wait": {
         const milliseconds = block.milliseconds !== undefined ? Number(block.milliseconds) : Number(block.value) * 1000;
-        if (!Number.isFinite(milliseconds) || milliseconds < 0 || milliseconds > 30000) throw new Error(where + " : durée d'attente invalide (0 à 30 secondes).");
+        if (!Number.isFinite(milliseconds) || milliseconds < 0) throw new Error(where + " : durée d'attente invalide.");
         return [{ type: "wait", milliseconds }];
       }
       case "text":
