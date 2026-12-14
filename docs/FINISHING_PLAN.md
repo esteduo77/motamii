@@ -40,7 +40,8 @@ Ce plan transforme les écarts constatés dans le dépôt en étapes de travail 
 - [x] Porter les blocs Temps réel dans les jeux exportés : création/rejoindre/quitter les salons, liste des joueurs, événements, présence et canal privé Supabase.
 - [x] Ajouter l’envoi périodique de l’état du jeu et la réception des états distants via les événements de salon.
 - [ ] Vérifier le multijoueur avec deux vrais comptes et deux navigateurs, y compris reconnexion, fermeture de salon et limites de débit.
-- [ ] Terminer les blocs Web & API : requêtes, extraction JSON, conversion en listes et affichage des données.
+- [x] Terminer les blocs Web & API dans les projets web : requêtes HTTP, lecture de valeurs, clés d’objets, conversion en listes, formatage et affichage JSON.
+- [x] Ajouter les blocs JSON manquants au générateur web, corriger les chemins avec index de tableau et valider les noms de variables, URL, en-têtes et chemins interdits.
 - [x] Ajouter les requêtes HTTP et les blocs JSON dans le runtime des jeux exportés, avec validation des en-têtes et limites de taille des réponses.
 - [ ] Vérifier les requêtes sur des services réels (CORS, erreurs réseau et formats de réponse) et compléter les fonctions restantes.
 - [ ] Terminer les blocs Média : import et lecture audio/vidéo, pause, arrêt, volume et comportement dans les exports.
