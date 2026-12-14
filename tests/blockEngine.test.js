@@ -448,3 +448,14 @@ test("exports a fictional non-routable phone number generator", () => {
   assert.doesNotThrow(() => new vm.Script(js));
   assert.equal(validateBlocks([{ type: "generate-phone-number", value: "" }]).valid, false);
 });
+
+test("exports a non-deliverable example email address generator for web projects", () => {
+  const result = generateWebProject({ blocks: [
+    { type: "generate-email-address", value: "testEmail", prefix: "demo" },
+  ] });
+  const js = result.files["main.js"];
+  assert.match(js, /@example\.invalid/);
+  assert.match(js, /motamiiVars\["testEmail"\]/);
+  assert.doesNotThrow(() => new vm.Script(js));
+  assert.equal(validateBlocks([{ type: "generate-email-address", value: "" }]).valid, false);
+});
