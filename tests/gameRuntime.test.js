@@ -316,6 +316,28 @@ test("exports synchronized timeline scheduling for sprite and audio clips", () =
   assert.match(output, /stoppedHere \|\| generation !== timelineGeneration/);
 });
 
+test("keeps timeline media and tweens schedulable inside loops and conditions", () => {
+  const blocks = [
+    { type: "sprite-create", name: "hero", x: 80, y: 80, appearance: "🐱" },
+    { type: "repeat", value: 2, body: [
+      { type: "tween-sprite", name: "hero", x: 220, duration: 400, timelineStartMs: 100 },
+    ] },
+    { type: "if", condition: { left: 1, operator: "==", right: 1 }, then: [
+      { type: "audio-play", name: "success", src: "success.mp3", timelineStartMs: 250, timelineDurationMs: 600 },
+    ], else: [
+      { type: "video-play", name: "fallback", src: "fallback.mp4", timelineStartMs: 250, timelineDurationMs: 1200 },
+    ] },
+  ];
+  const output = generateGameProject({ level, blocks }).files["main.js"];
+  assert.doesNotThrow(() => new vm.Script(output));
+  assert.match(output, /case "repeat":/);
+  assert.match(output, /case "if": await execute\(testCondition\(block\.condition\) \? block\.then : block\.else \|\| \[\]\)/);
+  assert.match(output, /timelineTweenOrigins\.get\(block\)/);
+  assert.match(output, /if \(!activeTimelineTweens\.has\(block\)\)/);
+  assert.match(output, /rescheduleTimelineActions\(target\)/);
+  assert.match(output, /rescheduleTimelineActions\(checkpoint\.atMs\)/);
+});
+
 test("exports sound effects and background music controls", () => {
   const blocks = [
     { type: "audio-play", name: "clic", src: "assets/clic.mp3", volume: 0.8 },
