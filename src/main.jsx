@@ -22,6 +22,8 @@ import { renderDataViewHtml } from "./engine/dataViews.js";
 import { parseFormFields } from "./engine/formBuilder.js";
 import { validateAuthConfig, getAuthProviderCatalog } from "./engine/authConfig.js";
 import { createSupabaseAuthClient } from "./engine/authRuntime.js";
+import { saveProjectToMotamii, listMotamiiProjects, downloadMotamiiProject } from "./lib/motamiiStorage.js";
+import { supabase } from "./lib/supabase.js";
 import { getTimelinePreviewState } from "./engine/timelinePreview.js";
 import { createSpriteScriptManager } from "./engine/spriteScriptManager.js";
 
@@ -383,6 +385,12 @@ function BlockTutorial() {
 }
 
 function App() {
+  const [accountSession, setAccountSession] = useState(null);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [accountMode, setAccountMode] = useState("signin");
+  const [accountEmail, setAccountEmail] = useState("");
+  const [accountPassword, setAccountPassword] = useState("");
+  const [accountBusy, setAccountBusy] = useState(false);
   const [blocks, setBlocks] = useState(initialBlocks);
   const [spriteWorkspaces, setSpriteWorkspaces] = useState({});
   const [activeCodeSprite, setActiveCodeSprite] = useState("__global__");
@@ -404,6 +412,12 @@ function App() {
   const runControllerRef = useRef(null);
   const playbackClockRef = useRef(null);
   const checkpointHistoryRef = useRef([]);
+  useEffect(() => {
+    if (!supabase) return undefined;
+    supabase.auth.getSession().then(({ data }) => setAccountSession(data?.session || null));
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => setAccountSession(session));
+    return () => subscription.unsubscribe();
+  }, []);
   useEffect(() => { checkpointHistoryRef.current = []; }, [blocks]);
   const [executionLog, setExecutionLog] = useState([]);
   const [onlineRoomPlayers, setOnlineRoomPlayers] = useState([]);
@@ -1086,6 +1100,95 @@ function App() {
       notify("Projet Motamii exporté. Tu pourras le réimporter pour continuer.");
     } catch (error) {
       notify("Export du projet impossible : " + error.message);
+    }
+  };
+
+  const submitMotamiiAccount = async (event) => {
+    event.preventDefault();
+    if (!supabase) {
+      notify("La connexion commune n'est pas encore configurée sur l'hébergement de Studio.");
+      return;
+    }
+    setAccountBusy(true);
+    try {
+      const result = accountMode === "signup"
+        ? await supabase.auth.signUp({ email: accountEmail.trim(), password: accountPassword })
+        : await supabase.auth.signInWithPassword({ email: accountEmail.trim(), password: accountPassword });
+      if (result.error) throw result.error;
+      if (result.data?.session) {
+        setAccountSession(result.data.session);
+        setAccountOpen(false);
+        setAccountPassword("");
+        notify("Connexion Motamii réussie.");
+      } else if (accountMode === "signup") {
+        setAccountPassword("");
+        notify("Compte créé. Vérifie ton e-mail si une confirmation est demandée, puis connecte-toi.");
+      } else {
+        notify("Connexion reçue, mais aucune session active n'a été fournie.");
+      }
+    } catch (error) {
+      notify("Connexion Motamii impossible : " + error.message);
+    } finally {
+      setAccountBusy(false);
+    }
+  };
+
+  const signOutMotamiiAccount = async () => {
+    if (!supabase) return;
+    setAccountBusy(true);
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      setAccountSession(null);
+      setAccountPassword("");
+      setAccountOpen(false);
+      notify("Déconnexion Motamii effectuée.");
+    } catch (error) {
+      notify("Déconnexion impossible : " + error.message);
+    } finally {
+      setAccountBusy(false);
+    }
+  };
+
+  const saveToMotamiiStorage = async () => {
+    try {
+      const project = {
+        format: "motamii-project",
+        version: 1,
+        name: projectName || "Mon projet",
+        blocks,
+        spriteWorkspaces: { ...spriteWorkspaces, [activeCodeSprite]: blocks },
+        level: JSON.parse(serializeLevelProject({ worldSize, scenes: previewScenes, activeSceneId, sprites: previewSprites, platforms: previewPlatforms, controlledSpriteName, parallaxPreset })),
+        exportedAt: new Date().toISOString(),
+      };
+      const item = await saveProjectToMotamii(project);
+      notify("Projet enregistré dans Motamii Stockage : " + item.name);
+    } catch (error) {
+      notify("Enregistrement Motamii impossible : " + error.message);
+    }
+  };
+
+  const openFromMotamiiStorage = async () => {
+    try {
+      const projects = await listMotamiiProjects();
+      if (!projects.length) {
+        notify("Aucun projet Studio trouvé dans ton Motamii Stockage.");
+        return;
+      }
+      const choices = projects.map((item, index) => (index + 1) + ". " + item.name).join("\n");
+      const answer = window.prompt("Choisis le numéro du projet à ouvrir :\n\n" + choices, "1");
+      if (answer === null) return;
+      const index = Number(answer) - 1;
+      if (!Number.isInteger(index) || index < 0 || index >= projects.length) {
+        notify("Numéro de projet invalide.");
+        return;
+      }
+      const item = projects[index];
+      const blob = await downloadMotamiiProject(item.id);
+      const file = new File([blob], item.name, { type: "application/json" });
+      await importProjectFile({ target: { files: [file], value: "" } });
+    } catch (error) {
+      notify("Ouverture depuis Motamii impossible : " + error.message);
     }
   };
 
@@ -1936,13 +2039,35 @@ function App() {
         <a className="brand" href="#" aria-label="Motamii Studio"><span className="brand-mark"><Blocks size={21}/></span><span>motamii<span className="brand-light"> studio</span></span></a>
         <div className="project-title"><span className="status-dot"/><input value={projectName} onChange={(e) => setProjectName(e.target.value)} aria-label="Nom du projet"/><span className="saved-label">Session temporaire</span></div>
         <div className="top-actions">
+          <button className="top-button export" onClick={() => setAccountOpen(true)}><ShieldCheck size={16}/> {accountSession?.user?.email || "Compte Motamii"}</button>
           <button className="top-button export" onClick={() => projectFileInput.current?.click()}><Upload size={16}/> Importer un projet</button>
+          <button className="top-button export" onClick={openFromMotamiiStorage}><Cloud size={16}/> Ouvrir stockage</button>
+          <button className="top-button export" onClick={saveToMotamiiStorage}><Cloud size={16}/> Enregistrer dans Motamii</button>
           <button className="top-button export" onClick={exportProjectFile}><Download size={16}/> Sauvegarder projet</button>
           <button className="top-button export" onClick={exportHtml}><Download size={16}/> Exporter</button><button className="top-button export" onClick={exportGame} title="Générer un jeu 2D autonome"><Gamepad2 size={16}/> Exporter jeu 2D</button>
           <button className="top-button publish" onClick={() => { setRightTab("costs"); notify("La publication n’est pas encore activée. Vérifie les coûts estimés ici."); }}><Rocket size={16}/> Publier</button>
         </div>
       </header>
 
+      {accountOpen && <div className="motamii-account-backdrop" onClick={() => setAccountOpen(false)}>
+        <section className="motamii-account-panel" role="dialog" aria-modal="true" aria-labelledby="motamii-account-title" onClick={(event) => event.stopPropagation()}>
+          <button className="motamii-account-close" type="button" onClick={() => setAccountOpen(false)} aria-label="Fermer">×</button>
+          <div className="motamii-account-heading"><ShieldCheck size={22}/><div><h2 id="motamii-account-title">Compte Motamii</h2><p>Le même compte que Motamii Stockage.</p></div></div>
+          {!supabase ? <p>La connexion commune n'est pas encore configurée sur l'hébergement de Studio. Les variables Supabase doivent être ajoutées avant de pouvoir se connecter.</p> : accountSession?.user ? <div className="motamii-account-signed">
+            <p>Connecté en tant que</p><strong>{accountSession.user.email}</strong>
+            <button type="button" className="top-button publish" disabled={accountBusy} onClick={signOutMotamiiAccount}>Se déconnecter</button>
+          </div> : <form onSubmit={submitMotamiiAccount} className="motamii-account-form">
+            <div className="motamii-account-switch">
+              <button type="button" className={accountMode === "signin" ? "active" : ""} onClick={() => setAccountMode("signin")}>Se connecter</button>
+              <button type="button" className={accountMode === "signup" ? "active" : ""} onClick={() => setAccountMode("signup")}>Créer un compte</button>
+            </div>
+            <label>E-mail<input type="email" required autoComplete="email" value={accountEmail} onChange={(event) => setAccountEmail(event.target.value)} /></label>
+            <label>Mot de passe<input type="password" required minLength={6} autoComplete={accountMode === "signin" ? "current-password" : "new-password"} value={accountPassword} onChange={(event) => setAccountPassword(event.target.value)} /></label>
+            <button type="submit" className="top-button publish" disabled={accountBusy}>{accountBusy ? "Patiente..." : accountMode === "signin" ? "Se connecter" : "Créer mon compte"}</button>
+            <p>Si la confirmation par e-mail est activée, il faudra confirmer l'adresse avant la première connexion.</p>
+          </form>}
+        </section>
+      </div>}
       <BlockTutorial />
       <div className="subbar">
         <nav className="motamii-main-tabs" aria-label="Navigation Motamii"><button className={tab === "blocks" && rightTab !== "sprites" && rightTab !== "costs" ? "motamii-tab-active" : ""} onClick={() => { setTab("blocks"); setRightTab("properties"); }}>Codes</button><button className={rightTab === "sprites" ? "motamii-tab-active" : ""} onClick={() => { setRightTab("sprites"); setWorkspaceView("all"); setPreviewMode("scene"); }}>Icônes d’app</button><button className={rightTab === "costs" ? "motamii-tab-active" : ""} onClick={() => setRightTab("costs")}>Paiement</button></nav>
