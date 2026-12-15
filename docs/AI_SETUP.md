@@ -17,9 +17,7 @@ Production (et Preview si nécessaire) :
 | `AI_GATEWAY_API_KEY` | Clé privée Vercel AI Gateway (facultative si OIDC Vercel est actif dans la fonction) |
 | `MOTAMII_AI_MODEL` | Identifiant exact `provider/model` présent dans le catalogue AI Gateway (`openai/gpt-4.1-mini` est sélectionné dans Vercel) |
 
-`VERCEL_OIDC_TOKEN` peut remplacer `AI_GATEWAY_API_KEY` si le jeton OIDC est effectivement
-disponible dans l'environnement de la fonction. Ne pas ajouter de clé de
-service Supabase au navigateur.
+En production et en Preview, Vercel transmet le jeton OIDC à la fonction dans l’en-tête entrant `x-vercel-oidc-token`. L’API Motamii le lit directement ; `VERCEL_OIDC_TOKEN` reste un recours pour les environnements où il est fourni comme variable. Ne pas ajouter de clé de service Supabase au navigateur.
 
 ## Protections déjà intégrées
 
@@ -44,4 +42,4 @@ service Supabase au navigateur.
 5. Redéployer Motamii.
 6. Tester une demande depuis un compte de test, puis vérifier les limites et les journaux côté Vercel.
 
-Le modèle est sélectionné dans Vercel. Il reste à vérifier que `VERCEL_OIDC_TOKEN` est bien disponible dans les fonctions de production, ou à configurer une clé AI Gateway privée. Aucune clé n'a été créée et aucun appel payant n'a été effectué. Tant que l'authentification Gateway n'est pas disponible, /api/ai renvoie une erreur de configuration et ne lance aucune génération.
+Le modèle est sélectionné dans Vercel. L’API utilise maintenant l’en-tête OIDC injecté par Vercel Functions ; un test automatisé vérifie ce chemin sans clé statique. Aucune clé AI Gateway n’a été créée. Il reste à valider un appel réel après le prochain déploiement.
