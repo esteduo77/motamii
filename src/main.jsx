@@ -462,7 +462,7 @@ function App() {
   const [controlledSpriteName, setControlledSpriteName] = useState("");
   const [worldSize, setWorldSize] = useState({ width: 2000, height: 1200 });
   const [parallaxPreset, setParallaxPreset] = useState("forest");
-  const [cameraViewport, setCameraViewport] = useState({ width: 800, height: 420 });
+  const [cameraViewport, setCameraViewport] = useState({ width: 480, height: 360 });
   const cameraViewportRef = useRef(null);
   const pressedGameKeys = useRef(new Set());
   const [spriteName, setSpriteName] = useState("Nouveau sprite");
@@ -644,7 +644,7 @@ function App() {
       }
     : {};
   const displayedPreviewSprites = { ...savedPreviewSprites, ...spriteDraftPreview };
-  const scenePreviewScale = Math.max(0.05, Math.min((device === "mobile" ? 360 : 480) / Math.max(1, Number(worldSize.width) || 2000), (device === "mobile" ? 640 : 360) / Math.max(1, Number(worldSize.height) || 1200)));
+  const scenePreviewScale = Math.max(0.01, Math.min(Math.max(1, cameraViewport.width) / Math.max(1, Number(worldSize.width) || 2000), Math.max(1, cameraViewport.height) / Math.max(1, Number(worldSize.height) || 1200)));
   useEffect(() => {
     if (!globalTimelinePlaying) return undefined;
     let start = null;
