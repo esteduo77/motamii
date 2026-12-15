@@ -2053,7 +2053,7 @@ function App() {
         <section className="motamii-account-panel" role="dialog" aria-modal="true" aria-labelledby="motamii-account-title" onClick={(event) => event.stopPropagation()}>
           <button className="motamii-account-close" type="button" onClick={() => setAccountOpen(false)} aria-label="Fermer">×</button>
           <div className="motamii-account-heading"><ShieldCheck size={22}/><div><h2 id="motamii-account-title">Compte Motamii</h2><p>Le même compte que Motamii Stockage.</p></div></div>
-          {accountSession?.user ? <div className="motamii-account-signed">
+          {!supabase ? <p>La connexion commune n'est pas encore configurée sur l'hébergement de Studio. Les variables Supabase doivent être ajoutées avant de pouvoir se connecter.</p> : accountSession?.user ? <div className="motamii-account-signed">
             <p>Connecté en tant que</p><strong>{accountSession.user.email}</strong>
             <button type="button" className="top-button publish" disabled={accountBusy} onClick={signOutMotamiiAccount}>Se déconnecter</button>
           </div> : <form onSubmit={submitMotamiiAccount} className="motamii-account-form">
