@@ -2062,3 +2062,53 @@ body { background: #d3d3d3; }
     overflow-y: auto;
   }
 }
+
+
+/* Responsive preview frames: preserve the scene aspect ratio and scale it
+   to the actual available viewport instead of clipping fixed-size frames. */
+.preview-section .preview-browser:not(.mobile-preview) .game-camera-viewport,
+.preview-section-focused .preview-browser:not(.mobile-preview) .game-camera-viewport {
+  width: min(480px, 100%);
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  aspect-ratio: 4 / 3;
+  flex: 0 1 480px;
+  margin-inline: auto;
+}
+.preview-section .preview-browser.mobile-preview .game-camera-viewport,
+.preview-section-focused .preview-browser.mobile-preview .game-camera-viewport {
+  width: min(360px, 100%);
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  aspect-ratio: 9 / 16;
+  flex: 0 1 360px;
+  margin-inline: auto;
+}
+.preview-section .game-camera-viewport .site-preview.game-world-layer,
+.preview-section-focused .game-camera-viewport .site-preview.game-world-layer {
+  max-width: none;
+  transform-origin: center center;
+  margin: 0 !important;
+}
+.preview-section .preview-stage,
+.preview-section-focused .preview-stage {
+  min-width: 0;
+  width: 100%;
+  overflow: auto;
+}
+.preview-section .preview-browser,
+.preview-section-focused .preview-browser {
+  min-width: 0;
+}
+@media (max-width: 760px) {
+  .preview-section .preview-browser:not(.mobile-preview) .game-camera-viewport,
+  .preview-section-focused .preview-browser:not(.mobile-preview) .game-camera-viewport {
+    width: min(480px, 100%);
+  }
+}
