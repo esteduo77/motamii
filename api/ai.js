@@ -50,7 +50,9 @@ export default async function handler(req, res) {
 
   const supabaseUrl = String(process.env.SUPABASE_URL || "").replace(/\/$/, "");
   const supabaseKey = process.env.SUPABASE_ANON_KEY;
-  const gatewayKey = process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN;
+  const oidcHeader = req.headers?.["x-vercel-oidc-token"];
+  const oidcToken = Array.isArray(oidcHeader) ? oidcHeader[0] : oidcHeader;
+  const gatewayKey = process.env.AI_GATEWAY_API_KEY || oidcToken || process.env.VERCEL_OIDC_TOKEN;
   const model = process.env.MOTAMII_AI_MODEL;
   if (!supabaseUrl || !supabaseKey || !gatewayKey || !model) {
     return send(res, 503, { error: "Le service IA sécurisé n'est pas encore configuré côté serveur." });
