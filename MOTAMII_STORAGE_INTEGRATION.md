@@ -22,6 +22,7 @@ Après modification des variables, redéployer Studio. Les utilisateurs déjà e
 
 ## Fonctions ajoutées dans Studio
 
+- Petit panneau **Compte Motamii** pour créer un compte ou se connecter avec Supabase Auth ; il écoute aussi les changements de session.
 - **Enregistrer dans Motamii** : crée un fichier projet `.motamii` dans l'espace privé de l'utilisateur.
 - **Ouvrir stockage** : liste les projets `.motamii`, puis télécharge et importe le projet choisi.
 - L'export/import local existant reste disponible.
