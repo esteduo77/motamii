@@ -22,6 +22,7 @@ import { renderDataViewHtml } from "./engine/dataViews.js";
 import { parseFormFields } from "./engine/formBuilder.js";
 import { validateAuthConfig, getAuthProviderCatalog } from "./engine/authConfig.js";
 import { createSupabaseAuthClient } from "./engine/authRuntime.js";
+import { saveProjectToMotamii, listMotamiiProjects, downloadMotamiiProject } from "./lib/motamiiStorage.js";
 import { getTimelinePreviewState } from "./engine/timelinePreview.js";
 import { createSpriteScriptManager } from "./engine/spriteScriptManager.js";
 
@@ -1089,6 +1090,48 @@ function App() {
     }
   };
 
+  const saveToMotamiiStorage = async () => {
+    try {
+      const project = {
+        format: "motamii-project",
+        version: 1,
+        name: projectName || "Mon projet",
+        blocks,
+        spriteWorkspaces: { ...spriteWorkspaces, [activeCodeSprite]: blocks },
+        level: JSON.parse(serializeLevelProject({ worldSize, scenes: previewScenes, activeSceneId, sprites: previewSprites, platforms: previewPlatforms, controlledSpriteName, parallaxPreset })),
+        exportedAt: new Date().toISOString(),
+      };
+      const item = await saveProjectToMotamii(project);
+      notify("Projet enregistré dans Motamii Stockage : " + item.name);
+    } catch (error) {
+      notify("Enregistrement Motamii impossible : " + error.message);
+    }
+  };
+
+  const openFromMotamiiStorage = async () => {
+    try {
+      const projects = await listMotamiiProjects();
+      if (!projects.length) {
+        notify("Aucun projet Studio trouvé dans ton Motamii Stockage.");
+        return;
+      }
+      const choices = projects.map((item, index) => (index + 1) + ". " + item.name).join("\\n");
+      const answer = window.prompt("Choisis le numéro du projet à ouvrir :\\n\\n" + choices, "1");
+      if (answer === null) return;
+      const index = Number(answer) - 1;
+      if (!Number.isInteger(index) || index < 0 || index >= projects.length) {
+        notify("Numéro de projet invalide.");
+        return;
+      }
+      const item = projects[index];
+      const blob = await downloadMotamiiProject(item.id);
+      const file = new File([blob], item.name, { type: "application/json" });
+      await importProjectFile({ target: { files: [file], value: "" } });
+    } catch (error) {
+      notify("Ouverture depuis Motamii impossible : " + error.message);
+    }
+  };
+
   const importProjectFile = async (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -1937,6 +1980,8 @@ function App() {
         <div className="project-title"><span className="status-dot"/><input value={projectName} onChange={(e) => setProjectName(e.target.value)} aria-label="Nom du projet"/><span className="saved-label">Session temporaire</span></div>
         <div className="top-actions">
           <button className="top-button export" onClick={() => projectFileInput.current?.click()}><Upload size={16}/> Importer un projet</button>
+          <button className="top-button export" onClick={openFromMotamiiStorage}><Cloud size={16}/> Ouvrir stockage</button>
+          <button className="top-button export" onClick={saveToMotamiiStorage}><Cloud size={16}/> Enregistrer dans Motamii</button>
           <button className="top-button export" onClick={exportProjectFile}><Download size={16}/> Sauvegarder projet</button>
           <button className="top-button export" onClick={exportHtml}><Download size={16}/> Exporter</button><button className="top-button export" onClick={exportGame} title="Générer un jeu 2D autonome"><Gamepad2 size={16}/> Exporter jeu 2D</button>
           <button className="top-button publish" onClick={() => { setRightTab("costs"); notify("La publication n’est pas encore activée. Vérifie les coûts estimés ici."); }}><Rocket size={16}/> Publier</button>
