@@ -14,17 +14,18 @@ function makeResponse() {
   };
 }
 
-function request(body = {}, authorization = "Bearer test-user-token") {
-  return { method: "POST", headers: { authorization }, body };
+function request(body = {}, authorization = "Bearer test-user-token", extraHeaders = {}) {
+  return { method: "POST", headers: { authorization, ...extraHeaders }, body };
 }
 
-function configureEnvironment() {
+function configureEnvironment({ envOidc = true } = {}) {
   const keys = ["SUPABASE_URL", "SUPABASE_ANON_KEY", "AI_GATEWAY_API_KEY", "VERCEL_OIDC_TOKEN", "MOTAMII_AI_MODEL"];
   const previous = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
   process.env.SUPABASE_URL = "https://motamii.supabase.co";
   process.env.SUPABASE_ANON_KEY = "public-test-key";
   delete process.env.AI_GATEWAY_API_KEY;
-  process.env.VERCEL_OIDC_TOKEN = "test-oidc-token";
+  if (envOidc) process.env.VERCEL_OIDC_TOKEN = "test-oidc-token";
+  else delete process.env.VERCEL_OIDC_TOKEN;
   process.env.MOTAMII_AI_MODEL = "openai/gpt-4.1-mini";
   return () => keys.forEach((key) => {
     if (previous[key] === undefined) delete process.env[key];
@@ -32,13 +33,13 @@ function configureEnvironment() {
   });
 }
 
-async function invoke(body, fetchMock, authorization) {
-  const restore = configureEnvironment();
+async function invoke(body, fetchMock, authorization, { headers = {}, envOidc = true } = {}) {
+  const restore = configureEnvironment({ envOidc });
   const originalFetch = globalThis.fetch;
   globalThis.fetch = fetchMock;
   try {
     const res = makeResponse();
-    await handler(request(body, authorization), res);
+    await handler(request(body, authorization, headers), res);
     return res;
   } finally {
     globalThis.fetch = originalFetch;
@@ -72,7 +73,7 @@ test("AI endpoint validates prompts before making external requests", async () =
   assert.equal(calls, 0);
 });
 
-test("AI endpoint validates the Supabase session, consumes quota and calls the configured Gateway model", async () => {
+test("AI endpoint uses the Vercel Function OIDC request header when no API key is configured", async () => {
   const calls = [];
   const res = await invoke({ prompt: "Explique les scènes.", systemPrompt: "Réponds en français." }, async (url, init) => {
     calls.push({ url: String(url), init });
@@ -84,13 +85,13 @@ test("AI endpoint validates the Supabase session, consumes quota and calls the c
     }
     assert.equal(String(url), "https://ai-gateway.vercel.sh/v1/chat/completions");
     return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: "Une scène est un arrière-plan indépendant." } }] }) };
-  });
+  }, undefined, { headers: { "x-vercel-oidc-token": "test-injected-oidc-token" }, envOidc: false });
   assert.equal(res.statusCode, 200);
   assert.equal(res.json().text, "Une scène est un arrière-plan indépendant.");
   assert.equal(res.json().model, "openai/gpt-4.1-mini");
   assert.equal(calls.length, 3);
   assert.equal(calls[0].init.headers.Authorization, "Bearer test-user-token");
-  assert.equal(calls[2].init.headers.Authorization, "Bearer test-oidc-token");
+  assert.equal(calls[2].init.headers.Authorization, "Bearer test-injected-oidc-token");
   assert.equal(JSON.parse(calls[2].init.body).model, "openai/gpt-4.1-mini");
 });
 
