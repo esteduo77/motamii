@@ -22,6 +22,7 @@ import { renderDataViewHtml } from "./engine/dataViews.js";
 import { parseFormFields } from "./engine/formBuilder.js";
 import { validateAuthConfig, getAuthProviderCatalog } from "./engine/authConfig.js";
 import { createSupabaseAuthClient } from "./engine/authRuntime.js";
+import { createMotamiiFilesClient } from "./engine/motamiiFiles.js";
 import { getTimelinePreviewState } from "./engine/timelinePreview.js";
 import { createSpriteScriptManager } from "./engine/spriteScriptManager.js";
 
@@ -499,6 +500,9 @@ function App() {
   const [authDraft, setAuthDraft] = useState({ provider: "supabase", endpoint: "", publicKey: "" });
   const [authConfig, setAuthConfig] = useState(null);
   const authClientRef = useRef(null);
+  const [motamiiFiles, setMotamiiFiles] = useState([]);
+  const [motamiiFilesBusy, setMotamiiFilesBusy] = useState(false);
+  const [motamiiFilesError, setMotamiiFilesError] = useState("");
   const [apiConnectionDraft, setApiConnectionDraft] = useState({ name: "", baseUrl: "", headers: '{"Accept":"application/json"}' });
   const [apiTestDraft, setApiTestDraft] = useState({ url: "https://jsonplaceholder.typicode.com/todos/1", method: "GET", headers: '{"Accept":"application/json"}', body: "" });
   const [apiTestResult, setApiTestResult] = useState(null);
@@ -714,6 +718,27 @@ function App() {
   const saveAuthConfig = () => {
     try { const config = validateAuthConfig(authDraft); setAuthConfig(config); authClientRef.current = null; notify("Configuration d’authentification validée pour cette session."); }
     catch (error) { notify(error.message); }
+  };
+  const loadMotamiiFiles = async () => {
+    if (!authConfig || authConfig.provider !== "supabase") { notify("Configure Supabase dans l’onglet Comptes avant de charger tes fichiers."); return; }
+    if (!authClientRef.current) { notify("Connecte-toi d’abord avec un bloc « Connecter un utilisateur », puis relance le projet."); return; }
+    setMotamiiFilesBusy(true);
+    setMotamiiFilesError("");
+    try {
+      const filesClient = createMotamiiFilesClient({ authClient: authClientRef.current, publicKey: authConfig.publicKey });
+      const items = await filesClient.listItems();
+      setMotamiiFiles(items);
+      notify(items.length + " élément(s) récupéré(s) depuis Motamii Files.");
+    } catch (error) {
+      setMotamiiFilesError(error.message || "Impossible de charger la bibliothèque.");
+    } finally { setMotamiiFilesBusy(false); }
+  };
+  const downloadMotamiiFile = async (item) => {
+    try {
+      const filesClient = createMotamiiFilesClient({ authClient: authClientRef.current, publicKey: authConfig?.publicKey });
+      const url = await filesClient.getDownloadUrl(item.id);
+      window.open(url, "_blank", "noopener,noreferrer");
+    } catch (error) { notify(error.message || "Téléchargement impossible."); }
   };
   const runApiTest = async () => {
     setApiTestBusy(true);
@@ -1995,6 +2020,15 @@ function App() {
             <label className="field-label">{getAuthProviderCatalog().find((item) => item.id === authDraft.provider)?.keyLabel || "Identifiant public"}<input value={authDraft.publicKey} onChange={(e) => setAuthDraft((old) => ({ ...old, publicKey: e.target.value }))} placeholder="Clé publique uniquement" autoComplete="off"/></label>
             <button className="run-button" onClick={saveAuthConfig}><ShieldCheck size={14}/> Valider la configuration</button>
             {authConfig && <div className="api-connection-card"><div><b>{getAuthProviderCatalog().find((item) => item.id === authConfig.provider)?.label}</b><code>{authConfig.endpoint}</code><small>Identifiant public configuré · aucune clé secrète enregistrée</small></div><span className="api-test-success">Validé</span></div>}
+            <section className="api-tester motamii-files-library">
+              <div className="property-heading"><div><small>PASSERELLE CLOUD</small><h3>Mes fichiers Motamii</h3></div><span className="property-symbol"><Cloud size={18}/></span></div>
+              <p className="cost-intro">Retrouve ici les fichiers de ton compte Motamii. Utilise le même compte et connecte-toi avec un bloc d’authentification avant de charger la bibliothèque.</p>
+              <button className="run-button" onClick={loadMotamiiFiles} disabled={motamiiFilesBusy}>{motamiiFilesBusy ? "Chargement…" : "Actualiser mes fichiers"}</button>
+              {motamiiFilesError && <p className="cost-disclaimer" role="alert">{motamiiFilesError}</p>}
+              <div className="api-connection-list"><b>Bibliothèque · {motamiiFiles.length}</b>
+                {motamiiFiles.length ? motamiiFiles.map((item) => <article className="api-connection-card" key={item.id}><div><b>{item.name || "Élément sans nom"}</b><small>{item.kind === "note" ? "Note" : "Fichier"} · {item.folder || "Général"}</small></div>{item.kind === "file" && <button className="run-button" onClick={() => downloadMotamiiFile(item)}>Télécharger</button>}</article>) : <div className="cost-empty">Aucun élément chargé. Appuie sur « Actualiser mes fichiers ».</div>}
+              </div>
+            </section>
             <p className="cost-disclaimer">{getAuthProviderCatalog().find((item) => item.id === authDraft.provider)?.note}</p>
             <p className="cost-disclaimer">Les blocs de comptes, de profil et de récupération d’e-mail sont disponibles dans l’aperçu et dans les exports web et jeux avec Supabase Auth uniquement. Le profil peut enregistrer un nom affiché et une URL d’avatar HTTPS ; le fichier image doit déjà être hébergé. La récupération envoie un e-mail : la page de retour pour définir un nouveau mot de passe doit encore être configurée dans une étape ultérieure. Firebase, Clerk et les API personnalisées ne sont pas encore reliés au moteur. La configuration publique est intégrée à l’export du jeu ; la session reste en mémoire pendant son exécution et n’est pas sauvegardée par Motamii. N’utilise jamais une clé secrète ou service-role dans le navigateur.</p>
           </div> : rightTab === "api" ? <div className="api-manager-panel">
