@@ -1176,7 +1176,7 @@ function App() {
         return;
       }
       const choices = projects.map((item, index) => (index + 1) + ". " + item.name).join("\n");
-      const answer = window.prompt("Choisis le numéro du projet à ouvrir :\\n\\n" + choices, "1");
+      const answer = window.prompt("Choisis le numéro du projet à ouvrir :\n\n" + choices, "1");
       if (answer === null) return;
       const index = Number(answer) - 1;
       if (!Number.isInteger(index) || index < 0 || index >= projects.length) {
