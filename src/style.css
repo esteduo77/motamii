@@ -2062,3 +2062,25 @@ body { background: #d3d3d3; }
     overflow-y: auto;
   }
 }
+
+
+/* Motamii shared account panel */
+.motamii-account-backdrop{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:20px;background:#080a12bb;backdrop-filter:blur(5px)}
+.motamii-account-panel{position:relative;width:min(100%,420px);padding:26px;border:1px solid #3b3e50;border-radius:18px;background:#191c29;color:#f4f4fa;box-shadow:0 24px 80px #0009}
+.motamii-account-close{position:absolute;top:12px;right:14px;width:32px;height:32px;border:1px solid #393d50;border-radius:9px;background:#242838;color:#cfd1df;font-size:23px;line-height:1;cursor:pointer}
+.motamii-account-heading{display:flex;align-items:center;gap:12px;margin:0 28px 22px 0;color:#bbaaff}
+.motamii-account-heading h2{margin:0;color:#fff;font-size:19px}
+.motamii-account-heading p,.motamii-account-form>p,.motamii-account-signed p{margin:5px 0 0;color:#999eb2;font-size:12px;line-height:1.5}
+.motamii-account-form{display:grid;gap:14px}
+.motamii-account-form label{display:grid;gap:7px;color:#c8cada;font-size:12px;font-weight:600}
+.motamii-account-form input{width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #3b4055;border-radius:9px;background:#111522;color:#fff;outline:none}
+.motamii-account-form input:focus{border-color:#8b72f4;box-shadow:0 0 0 3px #8b72f422}
+.motamii-account-switch{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border-radius:10px;background:#111522}
+.motamii-account-switch button{padding:9px 7px;border:0;border-radius:7px;background:transparent;color:#a8acc0;font-size:12px;cursor:pointer}
+.motamii-account-switch button.active{background:#393052;color:#e3dcff}
+.motamii-account-form .top-button,.motamii-account-signed .top-button{justify-content:center;padding:11px}
+.motamii-account-form .top-button:disabled,.motamii-account-signed .top-button:disabled{opacity:.55;cursor:wait}
+.motamii-account-signed{display:grid;gap:12px}
+.motamii-account-signed strong{overflow-wrap:anywhere;color:#fff}
+@media(max-width:900px){.topbar{gap:12px;padding:0 12px}.brand{min-width:auto}.top-actions{gap:5px}.top-actions .top-button{padding:7px 8px;font-size:10px}.top-actions .top-button svg{width:14px;height:14px}}
+@media(max-width:620px){.topbar{height:auto;min-height:66px;flex-wrap:wrap;padding:10px 12px}.project-title{order:3;max-width:none;flex-basis:100%}.top-actions{flex-wrap:wrap}.top-actions .top-button{font-size:10px}}
