@@ -382,6 +382,29 @@ function BlockTutorial() {
   );
 }
 
+function getNextSpritePosition(sprites = {}, worldSize = {}) {
+  const existing = Object.values(sprites || {});
+  const width = Math.max(640, Number(worldSize.width) || 2000);
+  const height = Math.max(420, Number(worldSize.height) || 1200);
+  const spacing = 110;
+  const columns = Math.max(1, Math.floor((width - 100) / spacing));
+  const rows = Math.max(1, Math.floor((height - 100) / spacing));
+  for (let index = 0; index < columns * rows; index += 1) {
+    const candidate = {
+      x: 80 + (index % columns) * spacing,
+      y: 80 + Math.floor(index / columns) * spacing,
+    };
+    const isFree = existing.every((sprite) => {
+      const x = Number(sprite?.x) || 0;
+      const y = Number(sprite?.y) || 0;
+      const clearance = Math.max(64, (Number(sprite?.radius) || 24) + 40);
+      return Math.hypot(x - candidate.x, y - candidate.y) >= clearance;
+    });
+    if (isFree) return candidate;
+  }
+  return { x: 80 + existing.length * 24, y: 80 + existing.length * 24 };
+}
+
 function App() {
   const [blocks, setBlocks] = useState(initialBlocks);
   const [spriteWorkspaces, setSpriteWorkspaces] = useState({});
@@ -462,7 +485,7 @@ function App() {
   const [controlledSpriteName, setControlledSpriteName] = useState("");
   const [worldSize, setWorldSize] = useState({ width: 2000, height: 1200 });
   const [parallaxPreset, setParallaxPreset] = useState("forest");
-  const [cameraViewport, setCameraViewport] = useState({ width: 800, height: 420 });
+  const [cameraViewport, setCameraViewport] = useState({ width: 480, height: 360 });
   const cameraViewportRef = useRef(null);
   const pressedGameKeys = useRef(new Set());
   const [spriteName, setSpriteName] = useState("Nouveau sprite");
@@ -627,13 +650,14 @@ function App() {
   const displayedPreviewSceneId = runControllerRef.current || globalTimelineTime <= 0 ? activeSceneId : timelinePreviewState.activeSceneId;
   const savedPreviewSprites = runControllerRef.current ? previewSprites : timelinePreviewState.sprites;
   const spriteDraftName = spriteName.trim();
+  const spriteDraftPosition = getNextSpritePosition(previewSprites, worldSize);
   const spriteDraftPreview = rightTab === "sprites" && spriteDraftName && !previewSprites[spriteDraftName]
     ? {
         [spriteDraftName]: {
           name: spriteDraftName,
           sceneId: activeSceneId || "scene-1",
-          x: 150,
-          y: 110,
+          x: spriteDraftPosition.x,
+          y: spriteDraftPosition.y,
           direction: 0,
           radius: 24,
           visible: true,
@@ -644,7 +668,7 @@ function App() {
       }
     : {};
   const displayedPreviewSprites = { ...savedPreviewSprites, ...spriteDraftPreview };
-  const scenePreviewScale = Math.max(0.05, Math.min((device === "mobile" ? 360 : 480) / Math.max(1, Number(worldSize.width) || 2000), (device === "mobile" ? 640 : 360) / Math.max(1, Number(worldSize.height) || 1200)));
+  const scenePreviewScale = Math.max(0.01, Math.min(Math.max(1, cameraViewport.width) / Math.max(1, Number(worldSize.width) || 2000), Math.max(1, cameraViewport.height) / Math.max(1, Number(worldSize.height) || 1200)));
   useEffect(() => {
     if (!globalTimelinePlaying) return undefined;
     let start = null;
@@ -1611,6 +1635,7 @@ function App() {
     const costumes = spriteCostumes.map((costume) => (costume.shapes || []).length ? "data:image/svg+xml;charset=utf-8," + encodeURIComponent(buildCostumeSvg(costume.shapes || [])) : "⭐");
     const costumeDurations = spriteCostumes.map((costume) => Math.min(5000, Math.max(40, Number(costume.durationMs) || 180)));
     const appearance = costumes[0] || "⭐";
+    const nextPosition = getNextSpritePosition(previewSprites, worldSize);
     setPreviewSprites((old) => {
       const previous = old[name];
       return {
@@ -1619,8 +1644,8 @@ function App() {
           ...(previous || {}),
           name,
           sceneId: previous?.sceneId || activeSceneId || "scene-1",
-          x: Number.isFinite(Number(previous?.x)) ? previous.x : 150,
-          y: Number.isFinite(Number(previous?.y)) ? previous.y : 110,
+          x: Number.isFinite(Number(previous?.x)) ? previous.x : nextPosition.x,
+          y: Number.isFinite(Number(previous?.y)) ? previous.y : nextPosition.y,
           direction: previous?.direction || 0,
           appearance,
           costumes,
