@@ -1115,7 +1115,7 @@ function App() {
         notify("Aucun projet Studio trouvé dans ton Motamii Stockage.");
         return;
       }
-      const choices = projects.map((item, index) => (index + 1) + ". " + item.name).join("\\n");
+      const choices = projects.map((item, index) => (index + 1) + ". " + item.name).join("\n");
       const answer = window.prompt("Choisis le numéro du projet à ouvrir :\\n\\n" + choices, "1");
       if (answer === null) return;
       const index = Number(answer) - 1;
