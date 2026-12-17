@@ -36,9 +36,9 @@ La migration `supabase/migrations/20261217104500_motamii_shared_accounts.sql` es
 3. crée automatiquement le profil lors de l'inscription ;
 4. ajoute les profils manquants pour les comptes déjà existants ;
 5. active et force RLS ;
-6. autorise chaque compte à lire et modifier uniquement son propre profil.
+6. autorise chaque compte à lire son propre profil et à modifier uniquement les champs de présentation prévus.
 
-Les champs `display_name`, `avatar_url` et `locale` sont des données de présentation, jamais des rôles ou permissions. Les décisions d'accès reposent sur l'identité Auth vérifiée et des politiques RLS.
+Les champs `display_name`, `avatar_url` et `locale` sont des données de présentation, jamais des rôles ou permissions. Les décisions d'accès reposent sur l'identité Auth vérifiée et des politiques RLS. Les droits SQL de modification sont limités à ces trois champs ; `user_id`, `share_code` et les horodatages ne sont pas modifiables directement par les clients.
 
 ## Configuration de chaque plateforme
 
@@ -49,7 +49,7 @@ Utiliser la même configuration publique :
 
 Studio utilise déjà `VITE_SUPABASE_URL` et `VITE_SUPABASE_ANON_KEY` (le nom historique de variable accepte une clé publishable).
 Drive utilise `SUPABASE_URL` et `SUPABASE_PUBLISHABLE_KEY`.
-World n'a actuellement pas de compte intégré ; il devra ajouter le client Supabase et appeler le même contrat.
+World utilise déjà le projet central pour son Auth navigateur. Le PR World #2 ajoute le profil partagé et la récupération du mot de passe.
 
 ## Important : compte commun ne signifie pas encore SSO transparent
 
@@ -61,7 +61,7 @@ Le SSO transparent entre domaines nécessitera une étape dédiée (courtier d'i
 
 - **Studio** : projet central déjà configuré dans le client Supabase ; le module compte est ajouté ici, mais l'interface d'inscription/connexion reste à intégrer.
 - **Drive** : le dépôt contient déjà un module Auth Supabase. Sa configuration suivie dans Git pointe vers un autre projet Supabase (`okevhmzimpnwbxlcmeve`) auquel l'accès administrateur n'est pas disponible dans l'espace connecté. Le projet Drive visible dans cet espace (`ekgdcdpflxqdezlbdmkc`) ne contient actuellement aucune migration ni table publique. Ne pas remplacer la configuration ni migrer les utilisateurs/fichiers avant d'avoir confirmé quel projet contient les données réelles.
-- **World** : le README confirme qu'aucun compte ni sauvegarde en ligne n'est encore intégré.
+- **World** : l'application possède déjà les flux Auth de base (inscription, connexion, déconnexion et restauration de session) avec le projet central. Le PR #2 complète ces flux avec le profil partagé et la réinitialisation du mot de passe ; ces ajouts restent à vérifier et ne sont pas déployés.
 
 ## Déploiement prudent
 
@@ -69,8 +69,8 @@ Cette PR prépare le code et la migration, mais ne modifie pas la base de produc
 
 1. vérifier les URL de redirection autorisées dans Supabase Auth ;
 2. appliquer la migration sur le projet central après revue ;
-3. vérifier les politiques RLS et le déclencheur de création de profil ;
+3. vérifier les politiques RLS, les droits par colonne et le déclencheur de création de profil ;
 4. intégrer l'interface compte dans Studio ;
 5. confirmer la destination Supabase réelle de Drive et préparer sa migration sans perte ;
-6. intégrer le même client dans World ;
+6. vérifier puis intégrer le PR World #2 ;
 7. tester inscription, confirmation e-mail, connexion, réinitialisation, profil, déconnexion et isolation des données avec deux comptes de test.
