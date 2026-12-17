@@ -43,7 +43,7 @@ create policy "Users can update their own Motamii profile"
   using ((select auth.uid()) = user_id)
   with check ((select auth.uid()) = user_id);
 
-revoke all on table public.motamii_profiles from anon, authenticated;
+revoke all on table public.motamii_profiles from public, anon, authenticated;
 grant select on table public.motamii_profiles to authenticated;
 grant update (display_name, avatar_url, locale)
   on table public.motamii_profiles to authenticated;
@@ -52,7 +52,7 @@ create or replace function public.motamii_create_profile()
 returns trigger
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 begin
   insert into public.motamii_profiles (user_id, display_name)
@@ -84,7 +84,7 @@ on conflict (user_id) do nothing;
 create or replace function public.motamii_touch_profile_updated_at()
 returns trigger
 language plpgsql
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 begin
   new.updated_at := now();
