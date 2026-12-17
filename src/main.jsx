@@ -8,6 +8,7 @@ import {
   Volume2, VolumeX, Music, Image as ImageIcon, Maximize2, EyeOff, Video, ShieldCheck
 } from "lucide-react";
 import "./style.css";
+import AccountCenter from "./AccountCenter.jsx";
 import { generateWebProject } from "./engine/blockEngine.js";
 import { generateGameProject } from "./engine/gameRuntime.js";
 import { convertEditorBlocks, getEditorEventHandlers, runEditorProject } from "./engine/editorRuntime.js";
@@ -396,6 +397,7 @@ function App() {
   const [showMobileMovement, setShowMobileMovement] = useState(true);
   const [showMobileJump, setShowMobileJump] = useState(true);
   const [toast, setToast] = useState("");
+  const [accountCenterOpen, setAccountCenterOpen] = useState(false);
   const [runMessage, setRunMessage] = useState("");
   const [pendingInput, setPendingInput] = useState(null);
   const [inputValue, setInputValue] = useState("");
@@ -1936,6 +1938,7 @@ function App() {
         <a className="brand" href="#" aria-label="Motamii Studio"><span className="brand-mark"><Blocks size={21}/></span><span>motamii<span className="brand-light"> studio</span></span></a>
         <div className="project-title"><span className="status-dot"/><input value={projectName} onChange={(e) => setProjectName(e.target.value)} aria-label="Nom du projet"/><span className="saved-label">Session temporaire</span></div>
         <div className="top-actions">
+          <button className="top-button export" onClick={() => setAccountCenterOpen(true)}><ShieldCheck size={16}/> Mon compte</button>
           <button className="top-button export" onClick={() => projectFileInput.current?.click()}><Upload size={16}/> Importer un projet</button>
           <button className="top-button export" onClick={exportProjectFile}><Download size={16}/> Sauvegarder projet</button>
           <button className="top-button export" onClick={exportHtml}><Download size={16}/> Exporter</button><button className="top-button export" onClick={exportGame} title="Générer un jeu 2D autonome"><Gamepad2 size={16}/> Exporter jeu 2D</button>
@@ -2216,6 +2219,7 @@ function App() {
           </form>
         </div>}
       </section>}
+      {accountCenterOpen && <AccountCenter onClose={() => setAccountCenterOpen(false)} />}
       {toast && <div className="toast"><span className="toast-check">✓</span>{toast}</div>}
       <footer className="statusbar"><span><span className="status-green"/> Motamii Studio <span className="version">v0.1.0 · Prototype</span></span><span>Conçu pour créer sans coder <Sparkles size={13}/></span></footer>
     </div>
