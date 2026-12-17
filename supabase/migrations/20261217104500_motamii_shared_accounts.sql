@@ -44,7 +44,9 @@ create policy "Users can update their own Motamii profile"
   with check ((select auth.uid()) = user_id);
 
 revoke all on table public.motamii_profiles from anon, authenticated;
-grant select, update on table public.motamii_profiles to authenticated;
+grant select on table public.motamii_profiles to authenticated;
+grant update (display_name, avatar_url, locale)
+  on table public.motamii_profiles to authenticated;
 
 create or replace function public.motamii_create_profile()
 returns trigger
