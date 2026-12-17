@@ -8,6 +8,7 @@ import {
   Volume2, VolumeX, Music, Image as ImageIcon, Maximize2, EyeOff, Video, ShieldCheck
 } from "lucide-react";
 import "./style.css";
+import MotamiiAccountCenter from "./MotamiiAccountCenter.jsx";
 import { generateWebProject } from "./engine/blockEngine.js";
 import { generateGameProject } from "./engine/gameRuntime.js";
 import { convertEditorBlocks, getEditorEventHandlers, runEditorProject } from "./engine/editorRuntime.js";
@@ -383,6 +384,7 @@ function BlockTutorial() {
 }
 
 function App() {
+  const [accountCenterOpen, setAccountCenterOpen] = useState(false);
   const [blocks, setBlocks] = useState(initialBlocks);
   const [spriteWorkspaces, setSpriteWorkspaces] = useState({});
   const [activeCodeSprite, setActiveCodeSprite] = useState("__global__");
@@ -1936,12 +1938,14 @@ function App() {
         <a className="brand" href="#" aria-label="Motamii Studio"><span className="brand-mark"><Blocks size={21}/></span><span>motamii<span className="brand-light"> studio</span></span></a>
         <div className="project-title"><span className="status-dot"/><input value={projectName} onChange={(e) => setProjectName(e.target.value)} aria-label="Nom du projet"/><span className="saved-label">Session temporaire</span></div>
         <div className="top-actions">
+          <button className="top-button account-center-button" onClick={() => setAccountCenterOpen(true)}><UserCircle2 size={16}/> Compte</button>
           <button className="top-button export" onClick={() => projectFileInput.current?.click()}><Upload size={16}/> Importer un projet</button>
           <button className="top-button export" onClick={exportProjectFile}><Download size={16}/> Sauvegarder projet</button>
           <button className="top-button export" onClick={exportHtml}><Download size={16}/> Exporter</button><button className="top-button export" onClick={exportGame} title="Générer un jeu 2D autonome"><Gamepad2 size={16}/> Exporter jeu 2D</button>
           <button className="top-button publish" onClick={() => { setRightTab("costs"); notify("La publication n’est pas encore activée. Vérifie les coûts estimés ici."); }}><Rocket size={16}/> Publier</button>
         </div>
       </header>
+      {accountCenterOpen && <MotamiiAccountCenter onClose={() => setAccountCenterOpen(false)} />}
 
       <BlockTutorial />
       <div className="subbar">
