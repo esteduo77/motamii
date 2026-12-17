@@ -32,7 +32,7 @@ Le module `src/lib/account.js` expose :
 La migration `supabase/migrations/20261217104500_motamii_shared_accounts.sql` est additive :
 
 1. crée ou complète `motamii_profiles` ;
-2. conserve le `share_code` utilisé par Drive ;
+2. crée un `share_code` pour le profil commun ; les codes et fichiers qui seraient encore stockés dans le projet Drive séparé ne sont pas migrés par cette PR ;
 3. crée automatiquement le profil lors de l'inscription ;
 4. ajoute les profils manquants pour les comptes déjà existants ;
 5. active et force RLS ;
