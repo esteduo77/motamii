@@ -53,6 +53,8 @@ export default function AccountCenter({ onClose }) {
   useEffect(() => {
     let active = true;
     if (!isCloudConfigured) return undefined;
+    const recoveryParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    if (recoveryParams.get("type") === "recovery") setRecoveryMode(true);
     getMotamiiAccount()
       .then((currentUser) => {
         if (!active) return;
@@ -74,7 +76,6 @@ export default function AccountCenter({ onClose }) {
         setProfile(null);
         setDisplayName("");
       }
-      if (currentUser && event !== "PASSWORD_RECOVERY") refreshProfile(currentUser);
     });
     return () => {
       active = false;
