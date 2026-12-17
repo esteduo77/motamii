@@ -5,7 +5,7 @@ import {
   Globe2, HardDrive, Layers3, MousePointer2, Play, Plus, Rocket,
   Settings2, Smartphone, Sparkles, Trash2, Type, WandSparkles, History,
   X, Zap, Palette, Circle, Square, Star, Eraser, Move, Upload, Download as DownloadIcon, Pause,
-  Volume2, VolumeX, Music, Image as ImageIcon, Maximize2, EyeOff, Video, ShieldCheck
+  Volume2, VolumeX, Music, UserCircle2, Image as ImageIcon, Maximize2, EyeOff, Video, ShieldCheck
 } from "lucide-react";
 import "./style.css";
 import MotamiiAccountCenter from "./MotamiiAccountCenter.jsx";
