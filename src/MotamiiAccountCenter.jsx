@@ -57,8 +57,13 @@ export default function MotamiiAccountCenter({ onClose }) {
     if (!supabase) return undefined;
     const unsubscribe = onMotamiiAccountChange(({ user: nextUser }) => {
       setUser(nextUser);
-      if (!nextUser) setProfile(null);
-      else refreshAccount();
+      if (!nextUser) {
+        setProfile(null);
+      } else {
+        // Run profile reads after the auth callback returns to avoid holding the
+        // Supabase auth lock while issuing another Supabase request.
+        window.setTimeout(() => { void refreshAccount(); }, 0);
+      }
     });
     return unsubscribe;
   }, []);
