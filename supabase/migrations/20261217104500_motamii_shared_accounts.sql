@@ -1,6 +1,6 @@
 -- Motamii shared account foundation
 -- One Supabase Auth user is the canonical identity across Motamii platforms.
--- Additive migration: keeps existing auth.users and Drive share_code records.
+-- Additive migration: keeps existing auth.users. Drive data in another Supabase project is not migrated here.
 
 create table if not exists public.motamii_profiles (
   user_id uuid primary key references auth.users(id) on delete cascade,
