@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import "./account-center.css";
 import { ArrowLeft, CheckCircle2, KeyRound, LogOut, Mail, ShieldCheck, UserRound, X } from "lucide-react";
 import { isCloudConfigured, supabase } from "./lib/supabase.js";
 import {
