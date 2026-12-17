@@ -2062,3 +2062,26 @@ body { background: #d3d3d3; }
     overflow-y: auto;
   }
 }
+
+
+/* Centre de compte Motamii partagé */
+.account-center-button{display:inline-flex!important;align-items:center;gap:7px;border-color:#7865d8!important;background:#30294d!important;color:#f0edff!important}
+.account-center-button:hover{background:#403565!important}
+.motamii-account-backdrop{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:18px;background:rgba(7,9,16,.72);backdrop-filter:blur(8px)}
+.motamii-account-panel{width:min(100%,520px);max-height:min(90vh,760px);overflow:auto;border:1px solid #3c4258;border-radius:20px;background:#171b29;color:#eef0fa;box-shadow:0 28px 90px #0009}
+.motamii-account-header{display:flex;align-items:center;justify-content:space-between;padding:22px 24px;border-bottom:1px solid #30364a}
+.motamii-account-brand{display:flex;align-items:center;gap:12px}.motamii-account-brand>span{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:#30294d;color:#b8aaff}
+.motamii-account-brand small{color:#9e91e8;font-size:9px;font-weight:850;letter-spacing:.13em}.motamii-account-brand h2{margin:3px 0 0;font-size:20px}
+.motamii-account-close{display:grid;place-items:center;width:36px;height:36px;border:1px solid #3c4258;border-radius:10px;background:#22283a;color:#dfe2f2;cursor:pointer}
+.motamii-account-content{padding:22px 24px}.motamii-account-loading{display:flex;align-items:center;gap:10px;padding:34px;color:#c1c6d9}
+.motamii-account-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:20px}.motamii-account-tabs button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:42px;border:1px solid #3b4259;border-radius:10px;background:#22283a;color:#c5cadb;font-weight:700;cursor:pointer}.motamii-account-tabs button.active{border-color:#8572e6;background:#352d58;color:#fff}
+.motamii-account-form{display:grid;gap:14px}.motamii-account-form label{display:grid;gap:7px;color:#cdd2e3;font-size:12px;font-weight:700}.motamii-account-form label span{display:flex;align-items:center;gap:6px}
+.motamii-account-form input{width:100%;min-height:43px;padding:10px 12px;border:1px solid #3c4359;border-radius:9px;outline:none;background:#101522;color:#f4f5fb;font:inherit;font-weight:500}.motamii-account-form input:focus{border-color:#8a77ed;box-shadow:0 0 0 3px #8a77ed25}
+.motamii-account-primary,.motamii-account-secondary{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 14px;border:1px solid #806de0;border-radius:10px;background:#7460d3;color:white;font-weight:800;cursor:pointer}.motamii-account-secondary{border-color:#454c65;background:#252c40;color:#e3e6f4}.motamii-account-primary:disabled,.motamii-account-secondary:disabled,.motamii-account-footer button:disabled{opacity:.55;cursor:wait}
+.motamii-account-links{display:flex;justify-content:flex-end;margin-top:14px}.motamii-account-links button{border:0;background:transparent;color:#b9aaff;font-size:12px;font-weight:700;cursor:pointer}
+.motamii-account-privacy{display:flex;align-items:flex-start;gap:7px;margin:20px 0 0;color:#9da5bb;font-size:11px;line-height:1.5}.motamii-account-privacy svg{flex:0 0 auto;color:#a89af2}
+.motamii-account-notice,.motamii-account-error{margin:0 24px 20px;padding:11px 13px;border:1px solid #3d765f;border-radius:9px;background:#18352c;color:#b9f1d8;font-size:12px;line-height:1.5}.motamii-account-error{border-color:#804b58;background:#3b2029;color:#ffd0d8}
+.motamii-account-status{display:flex;align-items:center;gap:12px;margin-bottom:22px;padding:14px;border:1px solid #353d53;border-radius:13px;background:#202638}.motamii-account-avatar{display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;border-radius:50%;background:#7663d2;color:white;font-size:19px;font-weight:850}.motamii-account-status>div{display:grid;gap:3px;min-width:0;flex:1}.motamii-account-status>div b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.motamii-account-status small{color:#b4bbcf;font-size:11px}.motamii-account-status .motamii-account-id{color:#8e97b0;font-size:10px}.motamii-account-online{display:flex;align-items:center;gap:6px;color:#9ce3c2;font-size:10px;font-weight:750}.motamii-account-online i{width:7px;height:7px;border-radius:50%;background:#57d69a}
+.motamii-account-password{margin-top:20px;padding-top:18px;border-top:1px solid #343a4e}
+.motamii-account-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:22px;padding-top:17px;border-top:1px solid #343a4e}.motamii-account-footer>span{display:flex;align-items:center;gap:7px;color:#9da6bb;font-size:10px}.motamii-account-footer>span svg{color:#a89af2}.motamii-account-footer button{display:flex;align-items:center;gap:7px;min-height:36px;padding:8px 11px;border:1px solid #664451;border-radius:9px;background:#38232d;color:#ffd5dc;font-size:11px;font-weight:750;cursor:pointer}
+@media(max-width:600px){.motamii-account-backdrop{padding:8px;align-items:end}.motamii-account-panel{max-height:92vh;border-radius:18px 18px 12px 12px}.motamii-account-header{padding:17px 18px}.motamii-account-content{padding:18px}.motamii-account-notice,.motamii-account-error{margin-inline:18px}}
