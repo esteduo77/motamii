@@ -20,9 +20,6 @@ alter table public.motamii_profiles
   add column if not exists created_at timestamptz not null default now(),
   add column if not exists updated_at timestamptz not null default now();
 
-create unique index if not exists motamii_profiles_share_code_uidx
-  on public.motamii_profiles (share_code);
-
 alter table public.motamii_profiles enable row level security;
 alter table public.motamii_profiles force row level security;
 
